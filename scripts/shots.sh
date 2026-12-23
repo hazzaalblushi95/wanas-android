@@ -35,6 +35,9 @@ adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1; if adb shell cat /sd
 adb exec-out screencap -p > shots/03-home-dark.png
 adb shell uiautomator dump /sdcard/ui3.xml >/dev/null 2>&1; adb shell cat /sdcard/ui3.xml > shots/ui-home.xml
 
+echo "=== 3c) video playback ==="
+python3 scripts/find_and_tap.py "تشغيل الفيديو" && sleep 7 && adb exec-out screencap -p > shots/03c-video-playing.png
+
 echo "=== 3b) session restore after full restart ==="
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
