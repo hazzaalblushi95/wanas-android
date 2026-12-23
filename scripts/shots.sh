@@ -54,7 +54,8 @@ if [ "$FOUND" = "1" ]; then
   # البطاقة بتفضل نص الشاشة، فبنزحلق لحد ما الفيديو يبقى فوق وبعدين نضغط زر التشغيل من مكانه الجديد
   adb shell input swipe 540 1400 540 700 400; sleep 3
   adb shell uiautomator dump /sdcard/v1.xml >/dev/null 2>&1; adb shell cat /sdcard/v1.xml > shots/video-1.xml
-  python3 scripts/find_and_tap.py "تشغيل الفيديو" && sleep 9 && adb exec-out screencap -p > shots/03c-video-playing.png && echo "VIDEO_TAPPED"
+  python3 scripts/find_and_tap.py "تشغيل الفيديو" && sleep 1 && adb exec-out screencap -p > shots/03c-video-playing.png && echo "VIDEO_TAPPED"
+  adb shell uiautomator dump /sdcard/vp.xml >/dev/null 2>&1; adb shell cat /sdcard/vp.xml > shots/video-playing.xml
   adb shell uiautomator dump /sdcard/v2.xml >/dev/null 2>&1; adb shell cat /sdcard/v2.xml > shots/video-2.xml
   if grep -q "تشغيل الفيديو" shots/video-2.xml; then echo "VIDEO_STILL_PAUSED"; else echo "PLAY_AFTER_SCROLL"; fi
 else

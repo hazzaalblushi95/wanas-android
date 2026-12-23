@@ -137,7 +137,11 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
                 contentAlignment = Alignment.Center,
             ) {
                 IconButton(
-                    onClick = { player.playWhenReady = true; player.play() },
+                    onClick = {
+                        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+                        player.playWhenReady = true
+                        player.play()
+                    },
                     modifier = Modifier
                         .size(56.dp)
                         .clip(RoundedCornerShape(999.dp))
