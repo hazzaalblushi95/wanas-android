@@ -156,7 +156,7 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
                 }
             }
         }
-        Text(
+        if (app.wanas.BuildConfig.DEBUG) Text(
             text = stateName + (if (isPlaying) " · بيتشغل" else " · واقف"),
             style = MaterialTheme.typography.bodySmall,
             color = Color.White,

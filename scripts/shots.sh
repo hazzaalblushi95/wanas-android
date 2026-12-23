@@ -57,7 +57,7 @@ if [ "$FOUND" = "1" ]; then
   python3 scripts/find_and_tap.py "تشغيل الفيديو" && sleep 1 && adb exec-out screencap -p > shots/03c-video-playing.png && echo "VIDEO_TAPPED"
   adb shell uiautomator dump /sdcard/vp.xml >/dev/null 2>&1; adb shell cat /sdcard/vp.xml > shots/video-playing.xml
   adb shell uiautomator dump /sdcard/v2.xml >/dev/null 2>&1; adb shell cat /sdcard/v2.xml > shots/video-2.xml
-  if grep -q "تشغيل الفيديو" shots/video-2.xml; then echo "VIDEO_STILL_PAUSED"; else echo "PLAY_AFTER_SCROLL"; fi
+  if grep -q "بيتشغل" shots/video-playing.xml; then echo "VIDEO_PLAYING_CONFIRMED"; elif grep -q "ENDED" shots/video-playing.xml; then echo "VIDEO_PLAYED_TO_END"; else echo "VIDEO_NOT_PLAYING"; fi
 else
   echo "VIDEO_BUTTON_NOT_FOUND"
 fi
