@@ -35,6 +35,14 @@ adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1; if adb shell cat /sd
 adb exec-out screencap -p > shots/03-home-dark.png
 adb shell uiautomator dump /sdcard/ui3.xml >/dev/null 2>&1; adb shell cat /sdcard/ui3.xml > shots/ui-home.xml
 
+echo "=== 3b) session restore after full restart ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+adb shell uiautomator dump /sdcard/rst.xml >/dev/null 2>&1
+if adb shell cat /sdcard/rst.xml | grep -q "الموجز"; then echo "SESSION_RESTORED"; else echo "SESSION_LOST"; fi
+adb exec-out screencap -p > shots/03b-after-restart.png
+
 echo "=== 4) switch tab ==="
 python3 scripts/find_and_tap.py "الونسة" && sleep 5 && adb exec-out screencap -p > shots/04-tab-messages-dark.png
 python3 scripts/find_and_tap.py "الرئيسية" && sleep 3
