@@ -1,0 +1,77 @@
+package app.wanas.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import app.wanas.BuildConfig
+import app.wanas.R
+import app.wanas.data.SupabaseClient
+import kotlinx.coroutines.delay
+
+@Composable
+fun WanasApp() {
+    val context = LocalContext.current
+    val client = remember { SupabaseClient(context.applicationContext) }
+    var booted by remember { mutableStateOf(false) }
+    var signedIn by remember { mutableStateOf(false) }
+
+    // معاينة الشاشة الداخلية للتصوير على المحاكي فقط — بتشتغل في بيلد الديبج وبفلاج صريح.
+    val preview = if (BuildConfig.DEBUG) {
+        (context as? android.app.Activity)?.intent?.getStringExtra("preview")
+    } else null
+
+    LaunchedEffect(Unit) {
+        signedIn = client.hasSession || preview == "home"
+        delay(600)
+        booted = true
+    }
+
+    WanasTheme {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Surface(modifier = Modifier.fillMaxSize(), color = LocalWanasColors.current.background) {
+                when {
+                    !booted -> SplashScreen()
+                    !signedIn -> LoginScreen(client = client, onSignedIn = { signedIn = true })
+                    else -> HomeShell(client = client, onSignOut = {
+                        client.signOut()
+                        signedIn = false
+                    })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SplashScreen() {
+    val c = LocalWanasColors.current
+    Box(
+        modifier = Modifier.fillMaxSize().background(c.background),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.wanas_logo),
+            contentDescription = "WANAS",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(132.dp),
+        )
+    }
+}

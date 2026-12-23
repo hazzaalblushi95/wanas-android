@@ -1,0 +1,266 @@
+package app.wanas.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChatBubbles
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.outlined.ChatBubbles
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocalActivity
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.wanas.R
+import app.wanas.data.Profile
+import app.wanas.data.SupabaseClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private data class TabItem(
+    val label: String,
+    val icon: ImageVector,
+    val activeIcon: ImageVector,
+)
+
+/** نفس ترتيب ووسوم الشريط السفلي في app/(tabs)/_layout.tsx — من اليمين للشمال. */
+private val TABS = listOf(
+    TabItem("الرئيسية", Icons.Outlined.Home, Icons.Filled.Home),
+    TabItem("الفيديو", Icons.Outlined.PlayCircle, Icons.Filled.PlayCircle),
+    TabItem("المجالس", Icons.Outlined.Mic, Icons.Filled.Mic),
+    TabItem("الونسة", Icons.Outlined.ChatBubbles, Icons.Filled.ChatBubbles),
+    TabItem("الملف الشخصي", Icons.Outlined.Person, Icons.Filled.Person),
+)
+
+@Composable
+fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
+    val c = LocalWanasColors.current
+    var selected by remember { mutableIntStateOf(0) }
+    var profile by remember { mutableStateOf<Profile?>(null) }
+    var loadingProfile by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        profile = withContext(Dispatchers.IO) { client.profile() }
+        loadingProfile = false
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.background)
+            .windowInsetsPadding(WindowInsets.statusBars),
+    ) {
+        WanasHeader()
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (selected == 0) {
+                HomeTab(profile = profile, loading = loadingProfile)
+            } else {
+                PlaceholderTab(TABS[selected].label)
+            }
+        }
+        WanasBottomBar(selected = selected, onSelect = { selected = it })
+    }
+}
+
+@Composable
+private fun WanasHeader() {
+    val c = LocalWanasColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.wanas_icon),
+            contentDescription = "WANAS",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text("هتونسنا النهارده؟", style = MaterialTheme.typography.labelLarge, color = c.muted)
+        Spacer(Modifier.weight(1f))
+        HeaderIcon(Icons.Outlined.LocalActivity)
+        HeaderIcon(Icons.Outlined.NotificationsNone)
+        HeaderIcon(Icons.Outlined.Search)
+        HeaderIcon(Icons.Outlined.Menu)
+    }
+    Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.border))
+}
+
+@Composable
+private fun HeaderIcon(icon: ImageVector) {
+    val c = LocalWanasColors.current
+    Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+        Icon(imageVector = icon, contentDescription = null, tint = c.text, modifier = Modifier.size(24.dp))
+    }
+}
+
+@Composable
+private fun HomeTab(profile: Profile?, loading: Boolean) {
+    val c = LocalWanasColors.current
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(c.surface)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(c.goldSoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = (profile?.displayName ?: profile?.username ?: "و").trim().take(1),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = c.goldText,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(
+                    text = if (loading) "بنجيب حسابك…" else "أهلًا " + (profile?.displayName ?: profile?.username ?: "بيك"),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = c.text,
+                )
+                Text(
+                    text = if (profile != null) "متصل بحسابك على ونس" else "مفيش بيانات من السيرفر",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Text("الموجز", style = MaterialTheme.typography.titleLarge, color = c.text)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "المنشورات هتظهر هنا في المرحلة الجاية.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = c.muted,
+        )
+    }
+}
+
+@Composable
+private fun PlaceholderTab(title: String) {
+    val c = LocalWanasColors.current
+    Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(title, style = MaterialTheme.typography.titleLarge, color = c.text)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "الشاشة دي لسه فاضية — هتتبني في المرحلة الجاية.",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WanasBottomBar(selected: Int, onSelect: (Int) -> Unit) {
+    val c = LocalWanasColors.current
+    Column(modifier = Modifier.fillMaxWidth().background(c.background)) {
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.border))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .height(68.dp)
+                .padding(top = 8.dp, start = 3.dp, end = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TABS.forEachIndexed { index, item ->
+                BottomTab(
+                    item = item,
+                    selected = selected == index,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onSelect(index) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomTab(item: TabItem, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = LocalWanasColors.current
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) c.goldSoft else c.background)
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(
+                imageVector = if (selected) item.activeIcon else item.icon,
+                contentDescription = item.label,
+                tint = if (selected) c.gold else c.muted,
+                modifier = Modifier.size(26.dp),
+            )
+            Text(
+                text = item.label,
+                color = if (selected) c.goldText else c.muted,
+                fontSize = 9.5.sp,
+                fontFamily = Cairo,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.2).sp,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
