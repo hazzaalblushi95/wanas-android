@@ -35,13 +35,26 @@ adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1; if adb shell cat /sd
 adb exec-out screencap -p > shots/03-home-dark.png
 adb shell uiautomator dump /sdcard/ui3.xml >/dev/null 2>&1; adb shell cat /sdcard/ui3.xml > shots/ui-home.xml
 
-echo "=== 3c) video playback (scroll to the video card first) ==="
-adb shell input swipe 540 1800 540 700 300
+echo "=== 3c) video playback: scroll step by step until the play button is on screen ==="
+FOUND=0
+for i in 1 2 3 4 5 6; do
+  if python3 scripts/find_and_tap.py "تشغيل الفيديو" 1 >/dev/null 2>&1; then FOUND=1; break; fi
+  adb shell input swipe 540 1700 540 1100 250
+  sleep 2
+done
+if [ "$FOUND" = "1" ]; then
+  echo "VIDEO_TAPPED"
+  sleep 9
+  adb exec-out screencap -p > shots/03c-video-playing.png
+  adb shell uiautomator dump /sdcard/vid.xml >/dev/null 2>&1; adb shell cat /sdcard/vid.xml > shots/ui-video.xml
+else
+  echo "VIDEO_BUTTON_NOT_FOUND"
+  adb exec-out screencap -p > shots/03c-not-found.png
+fi
+adb shell input swipe 540 700 540 1900 250
+sleep 1
+adb shell input swipe 540 700 540 1900 250
 sleep 2
-adb shell input swipe 540 1800 540 700 300
-sleep 3
-python3 scripts/find_and_tap.py "تشغيل الفيديو" && sleep 8 && adb exec-out screencap -p > shots/03c-video-playing.png
-adb shell uiautomator dump /sdcard/vid.xml >/dev/null 2>&1; adb shell cat /sdcard/vid.xml > shots/ui-video.xml
 
 echo "=== 3b) session restore after full restart ==="
 adb shell am force-stop $PKG
