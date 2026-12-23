@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -29,6 +30,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -46,6 +50,7 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var isPlaying by remember(url) { mutableStateOf(false) }
     var ready by remember(url) { mutableStateOf(false) }
+    var stateName by remember(url) { mutableStateOf("IDLE") }
     // المقاس من الفيديو نفسه — مش 16:9 ثابت. الافتراضي 16:9 لحد ما الميتاداتا توصل.
     var ratio by remember(url) { mutableStateOf(16f / 9f) }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
@@ -73,6 +78,17 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
 
             override fun onPlaybackStateChanged(state: Int) {
                 ready = state == Player.STATE_READY
+                stateName = when (state) {
+                    Player.STATE_IDLE -> "IDLE"
+                    Player.STATE_BUFFERING -> "BUFFERING"
+                    Player.STATE_READY -> "READY"
+                    Player.STATE_ENDED -> "ENDED"
+                    else -> "?"
+                }
+            }
+
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                stateName = "ERROR:" + error.errorCodeName
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -94,10 +110,13 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val frameWidth = maxWidth
         val natural = if (ratio > 0f) frameWidth / ratio else frameWidth * 9f / 16f
-        val frameHeight = if (natural > maxHeight) maxHeight else natural
+        val capped = natural > maxHeight
+        val frameHeight = if (capped) maxHeight else natural
+        // لما الطول يتحدد بالسقف، العرض بيتحسب من الطول — وإلا الفيديو الرأسي بيتحط في إطار أعرض منه ويطلع شرايط سودا
+        val frameWidthDp = if (capped) frameHeight * ratio else frameWidth
         Box(
             modifier = Modifier
-                .fillMaxWidth()
+                .width(frameWidthDp)
                 .height(frameHeight)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color.Black),
@@ -117,7 +136,7 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
                 contentAlignment = Alignment.Center,
             ) {
                 IconButton(
-                    onClick = { player.play() },
+                    onClick = { player.playWhenReady = true; player.play() },
                     modifier = Modifier
                         .size(56.dp)
                         .clip(RoundedCornerShape(999.dp))
@@ -132,6 +151,17 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
                 }
             }
         }
+        Text(
+            text = stateName + (if (isPlaying) " · بيتشغل" else " · واقف"),
+            style = MaterialTheme.typography.bodySmall,
+            color = Color.White,
+            fontSize = 9.sp,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .background(Color.Black.copy(alpha = 0.6f))
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+                .semantics { contentDescription = "حالة الفيديو" },
+        )
         if (!ready) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                 Text(
