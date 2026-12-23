@@ -2,6 +2,9 @@ package app.wanas.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,11 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 
@@ -39,6 +44,10 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var isPlaying by remember(url) { mutableStateOf(false) }
     var ready by remember(url) { mutableStateOf(false) }
+    // المقاس من الفيديو نفسه — مش 16:9 ثابت. الافتراضي 16:9 لحد ما الميتاداتا توصل.
+    var ratio by remember(url) { mutableStateOf(16f / 9f) }
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val maxHeight = screenHeight * 0.65f
 
     if (url == null) {
         VideoPlaceholder("بنجهّز الفيديو…", modifier)
@@ -63,6 +72,13 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
             override fun onPlaybackStateChanged(state: Int) {
                 ready = state == Player.STATE_READY
             }
+
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.height > 0 && videoSize.width > 0) {
+                    val r = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                    if (r.isFinite() && r > 0f) ratio = r
+                }
+            }
         }
         player.addListener(listener)
         onDispose {
@@ -73,6 +89,9 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
 
     Box(
         modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(ratio)
+            .heightIn(max = maxHeight)
             .clip(RoundedCornerShape(16.dp))
             .background(Color.Black),
     ) {

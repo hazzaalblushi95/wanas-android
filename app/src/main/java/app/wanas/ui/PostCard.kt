@@ -121,12 +121,7 @@ fun PostCard(post: FeedPost, modifier: Modifier = Modifier) {
             }
             post.mediaType == "video" -> {
                 Spacer(Modifier.height(10.dp))
-                VideoPost(
-                    url = post.mediaUrl,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 9f),
-                )
+                VideoPost(url = post.mediaUrl, modifier = Modifier.fillMaxWidth())
             }
             post.mediaType != null -> {
                 Spacer(Modifier.height(10.dp))
