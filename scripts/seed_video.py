@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""ينشر بوست فيديو رأسي من حساب الاختبار نفسه — عشان مقاس الفيديو يتأكد بصريًا.
+
+بيرفع الملف على chat-media بمسار <user_id>/... (شرط RLS)، وبيتحقق من المرجع
+بنداء media-sign قبل الـinsert (قاعدة: الكتابة متقبلش مرجع مش متحقق).
+مش بيلمس أي بيانات مستخدم حقيقي: كل حاجة على حساب الاختبار.
+"""
+import json, os, sys, urllib.request, urllib.error, urllib.parse
+
+BASE = "https://jsahypfghttityckdkpu.supabase.co"
+ANON = os.environ.get("SUPABASE_ANON") or open("app/src/main/java/app/wanas/data/Supabase.kt", encoding="utf8").read().split('SUPABASE_ANON = "')[1].split('"')[0]
+EMAIL = os.environ.get("QA_EMAIL", "")
+PASSWORD = os.environ.get("QA_PASSWORD", "")
+BODY = "بوست اختبار — فيديو رأسي ٩:١٦ (سكلتون)"
+LOCAL = "assets/qa/aspect-9x16.mp4"
+
+
+def call(path, data=None, headers=None, method=None, raw=None):
+    hdrs = {"apikey": ANON, "Content-Type": "application/json"}
+    hdrs.update(headers or {})
+    body = raw if raw is not None else (json.dumps(data).encode() if data is not None else None)
+    req = urllib.request.Request(BASE + path, data=body, headers=hdrs, method=method or ("POST" if body else "GET"))
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            text = r.read().decode("utf8", "ignore")
+            return r.status, (json.loads(text) if text.strip().startswith(("{", "[")) else text)
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf8", "ignore")
+
+
+if not EMAIL or not PASSWORD:
+    print("SKIP: QA_EMAIL/QA_PASSWORD مش موجودين")
+    sys.exit(0)
+
+status, tok = call("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+if status != 200:
+    print("LOGIN_FAILED", status, str(tok)[:200]); sys.exit(1)
+token = tok["access_token"]
+uid = tok["user"]["id"]
+auth = {"Authorization": "Bearer " + token}
+
+status, rows = call(f"/rest/v1/posts?select=id&author_id=eq.{uid}&body=eq.{urllib.parse.quote(BODY)}", headers=auth)
+if status == 200 and rows:
+    print("ALREADY_SEEDED", rows[0]["id"]); sys.exit(0)
+
+path = f"{uid}/qa/aspect-9x16.mp4"
+blob = open(LOCAL, "rb").read()
+status, resp = call(
+    f"/storage/v1/object/chat-media/{path}",
+    headers={**auth, "Content-Type": "video/mp4", "x-upsert": "true", "Cache-Control": "3600"},
+    method="POST", raw=blob,
+)
+if status not in (200, 201):
+    print("UPLOAD_FAILED", status, str(resp)[:300]); sys.exit(1)
+print("UPLOADED", path, len(blob), "bytes")
+
+# التحقق من المرجع قبل الكتابة — نفس قاعدة التطبيق الحقيقي
+status, signed = call("/functions/v1/media-sign", {"action": "sign", "paths": [path], "ttl": 600}, headers=auth)
+ok = status == 200 and path in json.dumps(signed)
+if not ok:
+    print("REFERENCE_NOT_VERIFIED", status, str(signed)[:300]); sys.exit(1)
+
+status, post = call(
+    "/rest/v1/posts",
+    {"author_id": uid, "body": BODY, "media_type": "video", "media_url": path},
+    headers={**auth, "Prefer": "return=representation"},
+)
+if status not in (200, 201):
+    print("INSERT_FAILED", status, str(post)[:300]); sys.exit(1)
+print("POST_CREATED", post[0]["id"] if isinstance(post, list) else post)

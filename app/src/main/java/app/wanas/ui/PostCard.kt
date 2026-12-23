@@ -1,6 +1,8 @@
 package app.wanas.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +27,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +42,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import app.wanas.data.FeedPost
+
+/** الـ٩ تفاعلات بترتيبها في constants/wanas.ts */
+private val REACTIONS = listOf(
+    "أحببته", "ونسّتني", "ورود", "أثر فيّ", "مبهر", "أدعمه", "أبكاني", "سخسخني", "لا أوافقك الرأي",
+)
 
 /** إيموجي كل نوع تفاعل — نفس اللي في constants/wanas.ts */
 private fun reactionEmoji(type: String): String = when (type) {
@@ -62,6 +73,7 @@ private fun mediaLabel(type: String?): String = when (type?.lowercase()) {
 }
 
 /** بطاقة المنشور — بتتعامل مع الأربعة: نص · صورة · فيديو · منشور من غير أي محتوى. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PostCard(
     post: FeedPost,
@@ -70,6 +82,7 @@ fun PostCard(
     mine: String? = null,
     onToggleReaction: (String?) -> Unit = {},
 ) {
+    var pickerOpen by remember { mutableStateOf(false) }
     val c = LocalWanasColors.current
     Column(
         modifier = modifier
@@ -183,12 +196,43 @@ fun PostCard(
             }
         }
 
+        if (pickerOpen) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(c.surface2)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                REACTIONS.forEach { type ->
+                    Text(
+                        text = reactionEmoji(type),
+                        fontSize = 20.sp,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable {
+                                pickerOpen = false
+                                onToggleReaction(if (mine == type) null else type)
+                            }
+                            .semantics { contentDescription = "تفاعل $type" }
+                            .padding(4.dp),
+                    )
+                }
+            }
+        }
+
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .clickable { onToggleReaction(if (mine == "أحببته") null else "أحببته") }
+                    .combinedClickable(
+                        onClick = { onToggleReaction(if (mine == "أحببته") null else "أحببته") },
+                        onLongClick = { pickerOpen = !pickerOpen },
+                    )
                     .semantics { contentDescription = "زر التفاعل" }
                     .padding(horizontal = 6.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,

@@ -35,9 +35,12 @@ adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1; if adb shell cat /sd
 adb exec-out screencap -p > shots/03-home-dark.png
 adb shell uiautomator dump /sdcard/ui3.xml >/dev/null 2>&1; adb shell cat /sdcard/ui3.xml > shots/ui-home.xml
 
-echo "=== 3c) video playback: scroll + dump each step ==="
+echo "=== 3c) video playback ==="
+adb shell uiautomator dump /sdcard/v0.xml >/dev/null 2>&1; adb shell cat /sdcard/v0.xml > shots/video-0.xml
 FOUND=0
+if grep -q "تشغيل الفيديو" shots/video-0.xml; then FOUND=1; echo "FOUND_ON_FIRST_SCREEN"; fi
 for i in 1 2 3 4 5; do
+  [ "$FOUND" = "1" ] && break
   adb shell uiautomator dump /sdcard/sc$i.xml >/dev/null 2>&1
   adb shell cat /sdcard/sc$i.xml > shots/scroll-$i.xml
   adb exec-out screencap -p > shots/scroll-$i.png
@@ -54,6 +57,12 @@ fi
 echo "=== 3d) reaction toggle ==="
 python3 scripts/find_and_tap.py "زر التفاعل" && sleep 6 && adb exec-out screencap -p > shots/03d-reaction.png && echo "REACTION_TAPPED"
 adb shell uiautomator dump /sdcard/rx.xml >/dev/null 2>&1; adb shell cat /sdcard/rx.xml > shots/ui-reaction.xml
+
+echo "=== 3e) reaction picker (long press) ==="
+python3 scripts/find_and_tap.py "زر التفاعل" --long && sleep 3 && adb exec-out screencap -p > shots/03e-picker.png && echo "PICKER_OPEN"
+adb shell uiautomator dump /sdcard/pk.xml >/dev/null 2>&1; adb shell cat /sdcard/pk.xml > shots/ui-picker.xml
+python3 scripts/find_and_tap.py "تفاعل أبكاني" && sleep 7 && adb exec-out screencap -p > shots/03f-reaction-abkani.png && echo "REACTION_ABKANI"
+adb shell uiautomator dump /sdcard/pk2.xml >/dev/null 2>&1; adb shell cat /sdcard/pk2.xml > shots/ui-picker-after.xml
 
 echo "=== 3b) session restore after full restart ==="
 adb shell am force-stop $PKG
