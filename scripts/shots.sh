@@ -29,6 +29,8 @@ python3 scripts/find_and_tap.py "البريد الإلكتروني" && adb shell
 python3 scripts/find_and_tap.py "كلمة المرور" && adb shell input text "${QA_PASSWORD//!/\\!}"
 adb shell input keyevent 4
 sleep 2
+adb shell uiautomator dump /sdcard/em.xml >/dev/null 2>&1; adb shell cat /sdcard/em.xml > shots/ui-email-typed.xml
+if grep -q "$QA_EMAIL" shots/ui-email-typed.xml; then echo "EMAIL_CHECK_OK"; else echo "EMAIL_CHECK_BAD"; fi
 python3 scripts/find_and_tap.py "دخول"
 sleep 16
 adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1; if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then echo "LOGIN_OK"; else echo "LOGIN_FAILED"; fi

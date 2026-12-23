@@ -35,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import app.wanas.R
 import app.wanas.data.SupabaseClient
@@ -157,7 +158,8 @@ private fun WanasField(
         label = { Text(label, style = MaterialTheme.typography.bodySmall, color = c.muted) },
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
-        textStyle = MaterialTheme.typography.bodyLarge,
+        // البريد وكلمة المرور لاتيني: اتجاه النص LTR وإلا الحروف بتتبدّل مكانها في واجهة RTL
+        textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
         visualTransformation = if (isPassword) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Next),
         colors = TextFieldDefaults.colors(
