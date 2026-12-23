@@ -31,6 +31,7 @@ adb shell input keyevent 4
 sleep 2
 python3 scripts/find_and_tap.py "دخول"
 sleep 16
+adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1; if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then echo "LOGIN_OK"; else echo "LOGIN_FAILED"; fi
 adb exec-out screencap -p > shots/03-home-dark.png
 adb shell uiautomator dump /sdcard/ui3.xml >/dev/null 2>&1; adb shell cat /sdcard/ui3.xml > shots/ui-home.xml
 

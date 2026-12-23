@@ -42,8 +42,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         env:
-          QA_EMAIL: wanas.qa@mailinator.com
-          QA_PASSWORD: ${{ secrets.WANAS_QA_PASSWORD }}
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         with:
           api-level: 34
           arch: x86_64
