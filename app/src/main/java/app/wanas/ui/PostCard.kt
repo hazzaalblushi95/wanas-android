@@ -121,24 +121,12 @@ fun PostCard(post: FeedPost, modifier: Modifier = Modifier) {
             }
             post.mediaType == "video" -> {
                 Spacer(Modifier.height(10.dp))
-                Box(
+                VideoPost(
+                    url = post.mediaUrl,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(c.surface2),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = "فيديو",
-                            tint = c.gold,
-                            modifier = Modifier.size(40.dp),
-                        )
-                        Text("فيديو", style = MaterialTheme.typography.bodySmall, color = c.muted)
-                    }
-                }
+                        .aspectRatio(16f / 9f),
+                )
             }
             post.mediaType != null -> {
                 Spacer(Modifier.height(10.dp))

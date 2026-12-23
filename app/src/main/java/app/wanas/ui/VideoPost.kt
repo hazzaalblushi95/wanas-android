@@ -1,0 +1,133 @@
+package app.wanas.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+
+/**
+ * مشغل الفيديو — Media3 ExoPlayer على نفس الرابط الموقّع اللي بترجّعه media-sign.
+ * البلاير بيتعمل وقت ما البطاقة تترسم وبيتحرر أول ما تخرج من الشاشة.
+ */
+@Composable
+fun VideoPost(url: String?, modifier: Modifier = Modifier) {
+    val c = LocalWanasColors.current
+    val context = LocalContext.current
+    var isPlaying by remember(url) { mutableStateOf(false) }
+    var ready by remember(url) { mutableStateOf(false) }
+
+    if (url == null) {
+        VideoPlaceholder("بنجهّز الفيديو…", modifier)
+        return
+    }
+
+    val player = remember(url) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(url))
+            prepare()
+            playWhenReady = false
+            repeatMode = Player.REPEAT_MODE_OFF
+        }
+    }
+
+    DisposableEffect(url) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+            }
+
+            override fun onPlaybackStateChanged(state: Int) {
+                ready = state == Player.STATE_READY
+            }
+        }
+        player.addListener(listener)
+        onDispose {
+            player.removeListener(listener)
+            player.release()
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.Black),
+    ) {
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    this.player = player
+                    useController = false
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (!isPlaying) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                IconButton(
+                    onClick = { player.play() },
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(c.gold),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = "تشغيل الفيديو",
+                        tint = Color(0xFF000000),
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
+            }
+        }
+        if (!ready) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                Text(
+                    "بنجهّز الفيديو…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                    modifier = Modifier.background(Color.Black.copy(alpha = 0.5f)),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoPlaceholder(label: String, modifier: Modifier = Modifier) {
+    val c = LocalWanasColors.current
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(c.surface2),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = c.muted)
+    }
+}
