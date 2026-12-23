@@ -2,6 +2,8 @@ package app.wanas.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -87,14 +89,19 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(ratio)
-            .heightIn(max = maxHeight)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.Black),
-    ) {
+    // ارتفاع محسوب بالإيد: عرض البطاقة × النسبة، ومحكوم بسقف ٦٥٪ من الشاشة.
+    // aspectRatio لوحده بيتخطى السقف لأنه بيحسب الطول من العرض بعد القيود.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val frameWidth = maxWidth
+        val natural = if (ratio > 0f) frameWidth / ratio else frameWidth * 9f / 16f
+        val frameHeight = if (natural > maxHeight) maxHeight else natural
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(frameHeight)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.Black),
+        ) {
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
@@ -134,6 +141,7 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
                     modifier = Modifier.background(Color.Black.copy(alpha = 0.5f)),
                 )
             }
+        }
         }
     }
 }
