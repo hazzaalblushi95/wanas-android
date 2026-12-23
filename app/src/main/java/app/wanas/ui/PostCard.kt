@@ -34,6 +34,16 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import app.wanas.data.FeedPost
 
+/** اسم نوع المرفق بالعربي — الأسماء التقنية اللي مالهاش مقابل تفضل لاتيني. */
+private fun mediaLabel(type: String?): String = when (type?.lowercase()) {
+    "image" -> "مرفق صورة"
+    "video" -> "مرفق فيديو"
+    "audio" -> "مرفق صوتي"
+    "file", "document", null, "" -> "مرفق ملف"
+    "pdf" -> "مرفق PDF"
+    else -> "مرفق"
+}
+
 /** بطاقة المنشور — بتتعامل مع الأربعة: نص · صورة · فيديو · منشور من غير أي محتوى. */
 @Composable
 fun PostCard(post: FeedPost, modifier: Modifier = Modifier) {
@@ -77,7 +87,11 @@ fun PostCard(post: FeedPost, modifier: Modifier = Modifier) {
                     }
                 }
                 post.authorUsername?.let {
-                    Text("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1)
+                    LtrText(
+                        text = "@" + it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                    )
                 }
             }
         }
@@ -139,7 +153,7 @@ fun PostCard(post: FeedPost, modifier: Modifier = Modifier) {
                     Icon(Icons.Outlined.Image, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "مرفق " + (post.mediaType ?: ""),
+                        text = mediaLabel(post.mediaType),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                     )
