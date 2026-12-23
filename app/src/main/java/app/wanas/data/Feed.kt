@@ -1,0 +1,43 @@
+package app.wanas.data
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class FeedPost(
+    val id: String,
+    val authorName: String,
+    val authorUsername: String?,
+    val verified: Boolean,
+    val body: String,
+    val mediaType: String?,
+    val mediaPath: String?,
+    val mediaUrl: String?,
+    val likes: Int,
+    val comments: Int,
+    val createdAt: String?,
+)
+
+internal const val FEED_SELECT =
+    "id,author_id,body,media_type,media_url,created_at,likes_count,comments_count," +
+        "profiles!posts_author_id_fkey(username,display_name,is_verified)"
+
+internal fun parsePost(o: JSONObject): FeedPost {
+    val profile = o.optJSONObject("profiles")
+    val display = profile?.optString("display_name").orEmpty()
+    val username = profile?.optString("username").orEmpty()
+    val mediaType = o.optString("media_type").ifEmpty { null }
+    val mediaUrl = o.optString("media_url").ifEmpty { null }
+    return FeedPost(
+        id = o.optString("id"),
+        authorName = display.ifEmpty { username.ifEmpty { "ونس" } },
+        authorUsername = username.ifEmpty { null },
+        verified = profile?.optBoolean("is_verified") == true,
+        body = o.optString("body"),
+        mediaType = mediaType,
+        mediaPath = mediaUrl,
+        mediaUrl = null,
+        likes = o.optInt("likes_count"),
+        comments = o.optInt("comments_count"),
+        createdAt = o.optString("created_at").ifEmpty { null },
+    )
+}

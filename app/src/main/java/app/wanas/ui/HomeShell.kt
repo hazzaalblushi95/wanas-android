@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wanas.R
+import app.wanas.data.FeedPost
 import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
@@ -97,7 +100,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
         WanasHeader()
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (selected == 0) {
-                HomeTab(profile = profile, loading = loadingProfile)
+                HomeTab(client = client, profile = profile, loading = loadingProfile)
             } else {
                 PlaceholderTab(TABS[selected].label)
             }
@@ -141,49 +144,77 @@ private fun HeaderIcon(icon: ImageVector) {
 }
 
 @Composable
-private fun HomeTab(profile: Profile?, loading: Boolean) {
+private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean) {
     val c = LocalWanasColors.current
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(c.surface)
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(c.goldSoft),
-                contentAlignment = Alignment.Center,
+    var posts by remember { mutableStateOf<List<FeedPost>?>(null) }
+
+    LaunchedEffect(Unit) {
+        posts = withContext(Dispatchers.IO) { client.feed() }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(c.surface)
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = (profile?.displayName ?: profile?.username ?: "و").trim().take(1),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = c.goldText,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = if (loading) "بنجيب حسابك…" else "أهلًا " + (profile?.displayName ?: profile?.username ?: "بيك"),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = c.text,
-                )
-                Text(
-                    text = if (profile != null) "متصل بحسابك على ونس" else "مفيش بيانات من السيرفر",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = c.muted,
-                )
+                Box(
+                    modifier = Modifier.size(48.dp).clip(CircleShape).background(c.goldSoft),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = (profile?.displayName ?: profile?.username ?: "و").trim().take(1),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = c.goldText,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = if (loading) "بنجيب حسابك…" else "أهلًا " + (profile?.displayName ?: profile?.username ?: "بيك"),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = c.text,
+                    )
+                    Text(
+                        text = if (profile != null) "متصل بحسابك على ونس" else "مفيش بيانات من السيرفر",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                    )
+                }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Text("الموجز", style = MaterialTheme.typography.titleLarge, color = c.text)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "المنشورات هتظهر هنا في المرحلة الجاية.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = c.muted,
-        )
+        item { Text("الموجز", style = MaterialTheme.typography.titleLarge, color = c.text) }
+        when {
+            posts == null -> item {
+                Text("بنجيب المنشورات…", style = MaterialTheme.typography.bodyLarge, color = c.muted)
+            }
+            posts!!.isEmpty() -> item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(c.surface)
+                        .padding(16.dp),
+                ) {
+                    Text("مفيش منشورات تظهر دلوقتي", style = MaterialTheme.typography.labelLarge, color = c.text)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "حساب الاختبار لسه متابعش حد — مفيش منشورات في الموجز.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                    )
+                }
+            }
+            else -> items(posts!!, key = { it.id }) { post -> PostCard(post) }
+        }
     }
 }
 

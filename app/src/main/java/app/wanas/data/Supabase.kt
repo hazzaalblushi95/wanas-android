@@ -110,6 +110,111 @@ class SupabaseClient(context: Context) {
         }
     }
 
+
+    /** الموجز: ترتيب السيرفر (rank_posts) ولو رجع فاضي نرجع لآخر المنشورات. */
+    fun feed(limit: Int = 30): List<FeedPost> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        val ids = rankedIds(token, limit)
+        val posts = if (ids.isNotEmpty()) postsByIds(token, ids) else recentPosts(token, limit)
+        if (posts.isEmpty()) return emptyList()
+        val signed = signMedia(token, posts.mapNotNull { it.mediaPath })
+        val ordered = if (ids.isEmpty()) posts else {
+            val byId = posts.associateBy { it.id }
+            ids.mapNotNull { byId[it] }
+        }
+        return ordered.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
+    }
+
+    private fun rankedIds(token: String, limit: Int): List<String> {
+        return try {
+            val payload = JSONObject()
+                .put("p_surface", "feed")
+                .put("p_limit", limit)
+                .put("p_offset", 0)
+                .put("p_category", JSONObject.NULL)
+                .put("p_seed", (1..9999).random())
+                .toString()
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/rpc/rank_posts")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toRequestBody(JSON))
+                .build()
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return emptyList()
+                val body = response.body?.string().orEmpty()
+                val array = JSONArray(body)
+                (0 until array.length()).mapNotNull { i ->
+                    array.optJSONObject(i)?.optString("post_id")?.ifEmpty { null }
+                }
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun postsByIds(token: String, ids: List<String>): List<FeedPost> {
+        val list = ids.joinToString(",") { it }
+        return queryPosts(token, "select=$FEED_SELECT&id=in.($list)&deleted_at=is.null")
+    }
+
+    private fun recentPosts(token: String, limit: Int): List<FeedPost> {
+        return queryPosts(
+            token,
+            "select=$FEED_SELECT&deleted_at=is.null&archived_at=is.null&order=created_at.desc&limit=$limit",
+        )
+    }
+
+    private fun queryPosts(token: String, query: String): List<FeedPost> {
+        return try {
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/posts?$query")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .get()
+                .build()
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) return emptyList()
+                val array = JSONArray(body)
+                (0 until array.length()).mapNotNull { i ->
+                    array.optJSONObject(i)?.let { parsePost(it) }
+                }
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    /** توقيع مسارات الميديا في نداء واحد عبر دالة media-sign (نفس اللي التطبيق الحالي بيعمله). */
+    fun signMedia(token: String, paths: List<String>): Map<String, String> {
+        val want = paths.filter { it.isNotBlank() && !it.startsWith("http") }.distinct().take(60)
+        if (want.isEmpty()) return paths.filter { it.startsWith("http") }.associateWith { it }
+        return try {
+            val payload = JSONObject()
+                .put("action", "sign")
+                .put("paths", JSONArray(want))
+                .put("ttl", 21600)
+                .toString()
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/functions/v1/media-sign")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toRequestBody(JSON))
+                .build()
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) return emptyMap()
+                val urls = JSONObject(body).optJSONObject("urls") ?: return emptyMap()
+                urls.keys().asSequence().associateWith { urls.optString(it) }
+            }
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
     private fun authError(body: String): String {
         val raw = try {
             val json = JSONObject(body)
