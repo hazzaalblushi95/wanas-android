@@ -15,6 +15,8 @@ object WanasConfig {
     const val SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWh5cGZnaHR0aXR5Y2tka3B1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwOTkxNjcsImV4cCI6MjEwODY3NTE2N30.gtEkiOxG38KM0SKfzgvXEHRub77LoxkSGbFGsZCDHAU"
 }
 
+data class ReactionRow(val postId: String, val userId: String, val reaction: String)
+
 data class Profile(
     val id: String,
     val displayName: String?,
@@ -212,6 +214,72 @@ class SupabaseClient(context: Context) {
             }
         } catch (e: Exception) {
             emptyMap()
+        }
+    }
+
+
+    val userId: String? get() = prefs.getString(KEY_USER, null)
+
+    /** تفاعلات البوستات — القراءة من post_reactions نفسها (نفس المصدر اللي بنكتب فيه). */
+    fun reactions(postIds: List<String>): List<ReactionRow> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        if (postIds.isEmpty()) return emptyList()
+        val ids = postIds.joinToString(",")
+        val request = Request.Builder()
+            .url("${WanasConfig.SUPABASE_URL}/rest/v1/post_reactions?select=post_id,user_id,reaction&post_id=in.($ids)&limit=2000")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .get()
+            .build()
+        return try {
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) return emptyList()
+                val array = JSONArray(body)
+                (0 until array.length()).mapNotNull { i ->
+                    val o = array.optJSONObject(i) ?: return@mapNotNull null
+                    ReactionRow(
+                        postId = o.optString("post_id"),
+                        userId = o.optString("user_id"),
+                        reaction = o.optString("reaction"),
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    /** تفاعل: upsert على (post_id,user_id) — أو حذف لو نفس التفاعل. */
+    fun setReaction(postId: String, reaction: String?, previous: String?): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        return try {
+            val request = if (reaction == null) {
+                Request.Builder()
+                    .url("${WanasConfig.SUPABASE_URL}/rest/v1/post_reactions?post_id=eq.$postId&user_id=eq.$uid")
+                    .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                    .addHeader("Authorization", "Bearer $token")
+                    .delete()
+                    .build()
+            } else {
+                val payload = JSONArray()
+                    .put(JSONObject().put("post_id", postId).put("user_id", uid).put("reaction", reaction))
+                    .toString()
+                Request.Builder()
+                    .url("${WanasConfig.SUPABASE_URL}/rest/v1/post_reactions?on_conflict=post_id,user_id")
+                    .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                    .addHeader("Authorization", "Bearer $token")
+                    .addHeader("Content-Type", "application/json")
+                    .addHeader("Prefer", "resolution=merge-duplicates,return=minimal")
+                    .post(payload.toRequestBody(JSON))
+                    .build()
+            }
+            http.newCall(request).execute().use { response ->
+                response.isSuccessful
+            }
+        } catch (e: Exception) {
+            false
         }
     }
 

@@ -1,6 +1,7 @@
 package app.wanas.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,12 +28,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import app.wanas.data.FeedPost
+
+/** إيموجي كل نوع تفاعل — نفس اللي في constants/wanas.ts */
+private fun reactionEmoji(type: String): String = when (type) {
+    "ونسّتني" -> "\uD83E\uDEF6"
+    "ورود" -> "\uD83D\uDC90"
+    "أثر فيّ" -> "\uD83E\uDD79"
+    "مبهر" -> "\uD83E\uDD29"
+    "أحببته" -> "\u2764\uFE0F"
+    "أدعمه" -> "\uD83E\uDEF2"
+    "أبكاني" -> "\uD83D\uDE2D"
+    "سخسخني" -> "\uD83E\uDD23"
+    "لا أوافقك الرأي" -> "\uD83D\uDC4E"
+    else -> "•"
+}
 
 /** اسم نوع المرفق بالعربي — الأسماء التقنية اللي مالهاش مقابل تفضل لاتيني. */
 private fun mediaLabel(type: String?): String = when (type?.lowercase()) {
@@ -46,7 +63,13 @@ private fun mediaLabel(type: String?): String = when (type?.lowercase()) {
 
 /** بطاقة المنشور — بتتعامل مع الأربعة: نص · صورة · فيديو · منشور من غير أي محتوى. */
 @Composable
-fun PostCard(post: FeedPost, modifier: Modifier = Modifier) {
+fun PostCard(
+    post: FeedPost,
+    modifier: Modifier = Modifier,
+    counts: Map<String, Int> = emptyMap(),
+    mine: String? = null,
+    onToggleReaction: (String?) -> Unit = {},
+) {
     val c = LocalWanasColors.current
     Column(
         modifier = modifier
@@ -161,17 +184,44 @@ fun PostCard(post: FeedPost, modifier: Modifier = Modifier) {
         }
 
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.FavoriteBorder, contentDescription = "تفاعل", tint = c.muted, modifier = Modifier.size(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable { onToggleReaction(if (mine == "أحببته") null else "أحببته") }
+                    .semantics { contentDescription = "زر التفاعل" }
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(if (mine == "أحببته") "\u2764\uFE0F" else "\uD83E\uDD0D", fontSize = 14.sp)
                 Spacer(Modifier.width(4.dp))
-                Text(post.likes.toString(), style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
+                Text(
+                    text = (counts["أحببته"] ?: 0).toString(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (mine == "أحببته") c.goldText else c.muted,
+                    fontSize = 11.sp,
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = "تعليقات", tint = c.muted, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(post.comments.toString(), style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
             }
+            counts.entries
+                .filter { it.key != "أحببته" && it.value > 0 }
+                .take(3)
+                .forEach { entry ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(reactionEmoji(entry.key), fontSize = 12.sp)
+                        Spacer(Modifier.width(2.dp))
+                        Text(
+                            entry.value.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.muted,
+                            fontSize = 11.sp,
+                        )
+                    }
+                }
         }
     }
 }

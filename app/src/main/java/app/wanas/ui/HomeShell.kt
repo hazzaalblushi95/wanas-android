@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,7 @@ import app.wanas.data.FeedPost
 import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private data class TabItem(
@@ -147,9 +149,41 @@ private fun HeaderIcon(icon: ImageVector) {
 private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean) {
     val c = LocalWanasColors.current
     var posts by remember { mutableStateOf<List<FeedPost>?>(null) }
+    var reactions by remember { mutableStateOf<Map<String, Map<String, Int>>>(emptyMap()) }
+    var mine by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val myId = remember { client.userId }
+    val scope = rememberCoroutineScope()
+
+    fun reloadReactions(ids: List<String>) {
+        scope.launch {
+            val rows = withContext(Dispatchers.IO) { client.reactions(ids) }
+            val counts = mutableMapOf<String, MutableMap<String, Int>>()
+            val own = mutableMapOf<String, String>()
+            rows.forEach { r ->
+                counts.getOrPut(r.postId) { mutableMapOf() }.merge(r.reaction, 1, Int::plus)
+                if (myId != null && r.userId == myId) own[r.postId] = r.reaction
+            }
+            reactions = counts
+            mine = own
+        }
+    }
 
     LaunchedEffect(Unit) {
-        posts = withContext(Dispatchers.IO) { client.feed() }
+        val loaded = withContext(Dispatchers.IO) { client.feed() }
+        posts = loaded
+        reloadReactions(loaded.map { it.id })
+    }
+
+    fun toggleReaction(postId: String, next: String?) {
+        val previous = mine[postId]
+        mine = mine.toMutableMap().apply { if (next == null) remove(postId) else put(postId, next) }
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { client.setReaction(postId, next, previous) }
+            if (!ok) {
+                mine = mine.toMutableMap().apply { if (previous == null) remove(postId) else put(postId, previous) }
+            }
+            reloadReactions(posts?.map { it.id } ?: emptyList())
+        }
     }
 
     LazyColumn(
@@ -213,7 +247,14 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
                     )
                 }
             }
-            else -> items(posts!!, key = { it.id }) { post -> PostCard(post) }
+            else -> items(posts!!, key = { it.id }) { post ->
+                PostCard(
+                    post = post,
+                    counts = reactions[post.id] ?: emptyMap(),
+                    mine = mine[post.id],
+                    onToggleReaction = { next -> toggleReaction(post.id, next) },
+                )
+            }
         }
     }
 }
