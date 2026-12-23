@@ -21,12 +21,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChatBubbles
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.outlined.ChatBubbles
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocalActivity
 import androidx.compose.material.icons.outlined.Menu
@@ -72,7 +72,7 @@ private val TABS = listOf(
     TabItem("الرئيسية", Icons.Outlined.Home, Icons.Filled.Home),
     TabItem("الفيديو", Icons.Outlined.PlayCircle, Icons.Filled.PlayCircle),
     TabItem("المجالس", Icons.Outlined.Mic, Icons.Filled.Mic),
-    TabItem("الونسة", Icons.Outlined.ChatBubbles, Icons.Filled.ChatBubbles),
+    TabItem("الونسة", Icons.Outlined.Forum, Icons.Filled.Forum),
     TabItem("الملف الشخصي", Icons.Outlined.Person, Icons.Filled.Person),
 )
 
