@@ -35,8 +35,13 @@ adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1; if adb shell cat /sd
 adb exec-out screencap -p > shots/03-home-dark.png
 adb shell uiautomator dump /sdcard/ui3.xml >/dev/null 2>&1; adb shell cat /sdcard/ui3.xml > shots/ui-home.xml
 
-echo "=== 3c) video playback ==="
-python3 scripts/find_and_tap.py "تشغيل الفيديو" && sleep 7 && adb exec-out screencap -p > shots/03c-video-playing.png
+echo "=== 3c) video playback (scroll to the video card first) ==="
+adb shell input swipe 540 1800 540 700 300
+sleep 2
+adb shell input swipe 540 1800 540 700 300
+sleep 3
+python3 scripts/find_and_tap.py "تشغيل الفيديو" && sleep 8 && adb exec-out screencap -p > shots/03c-video-playing.png
+adb shell uiautomator dump /sdcard/vid.xml >/dev/null 2>&1; adb shell cat /sdcard/vid.xml > shots/ui-video.xml
 
 echo "=== 3b) session restore after full restart ==="
 adb shell am force-stop $PKG
