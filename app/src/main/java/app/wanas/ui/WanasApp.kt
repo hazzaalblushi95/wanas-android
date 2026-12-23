@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import app.wanas.BuildConfig
 import app.wanas.R
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.delay
@@ -33,13 +32,8 @@ fun WanasApp() {
     var booted by remember { mutableStateOf(false) }
     var signedIn by remember { mutableStateOf(false) }
 
-    // معاينة الشاشة الداخلية للتصوير على المحاكي فقط — بتشتغل في بيلد الديبج وبفلاج صريح.
-    val preview = if (BuildConfig.DEBUG) {
-        (context as? android.app.Activity)?.intent?.getStringExtra("preview")
-    } else null
-
     LaunchedEffect(Unit) {
-        signedIn = client.hasSession || preview == "home"
+        signedIn = client.hasSession
         delay(600)
         booted = true
     }
