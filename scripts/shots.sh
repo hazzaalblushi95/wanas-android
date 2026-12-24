@@ -373,6 +373,10 @@ cat shots/ai-image-log.txt
 grep -q "image decoded" shots/ai-image-log.txt && echo "AI_IMAGE_OK" || echo "AI_IMAGE_FAILED"
 
 echo "=== 4c16) profile: avatar upload + edit link (row 262) ==="
+# إعادة تشغيل نضيفة: خطوة المساعد بتسيب الشاشة على المساعد ومفيش شريط تبويبات
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
 adb push scripts/fixtures/portrait.jpg /sdcard/Pictures/qa-avatar.jpg >/dev/null 2>&1
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/qa-avatar.jpg >/dev/null 2>&1
 adb shell cmd media scan /sdcard/Pictures/qa-avatar.jpg >/dev/null 2>&1
@@ -386,7 +390,7 @@ adb logcat -d | grep -a "WanasProfile" | tail -6 > shots/profile-log.txt || true
 cat shots/profile-log.txt
 grep -q "image kind=avatar saved=true" shots/profile-log.txt && echo "AVATAR_SAVED" || echo "AVATAR_SAVE_FAILED"
 adb exec-out screencap -p > shots/07ah-avatar.png
-python3 scripts/find_and_tap.py "عدّل ركنك" && sleep 4 && echo "EDIT_OPENED"
+python3 scripts/find_and_tap_scroll.py "عدّل ركنك" 3 && sleep 4 && echo "EDIT_OPENED"
 python3 scripts/find_and_tap.py "حقل الرابط الخارجي" && sleep 2
 adb shell input text "wanas.app"; sleep 2
 adb shell input keyevent 111; sleep 2
