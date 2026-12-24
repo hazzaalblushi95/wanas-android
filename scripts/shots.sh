@@ -152,6 +152,18 @@ for i in 1 2 3; do
 done
 adb exec-out screencap -p > shots/08-profile-tab.png
 
+echo "=== 4e) majlis tab ==="
+SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
+SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
+for i in 1 2 3; do
+  adb shell input tap $(( SW / 2 )) $(( SH - 150 ))
+  sleep 5
+  adb shell uiautomator dump /sdcard/mt.xml >/dev/null 2>&1; adb shell cat /sdcard/mt.xml > shots/majlis-tab-check.xml
+  if grep -qE "قائمة المجالس|مفيش مجالس" shots/majlis-tab-check.xml; then echo "MAJLIS_TAB_OPEN"; break; fi
+  echo "MAJLIS_TAB_RETRY_$i"
+done
+adb exec-out screencap -p > shots/09-majlis-tab.png
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

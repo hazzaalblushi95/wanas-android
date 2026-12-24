@@ -1,0 +1,143 @@
+package app.wanas.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.wanas.data.MajlisRoom
+import app.wanas.data.SupabaseClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** المجالس — الغرف الحقيقية من majlis_rooms. */
+@Composable
+fun MajlisTab(client: SupabaseClient) {
+    val c = LocalWanasColors.current
+    var rooms by remember { mutableStateOf<List<MajlisRoom>?>(null) }
+
+    LaunchedEffect(Unit) {
+        rooms = withContext(Dispatchers.IO) { client.rooms() }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        TabHeader("المجالس") {
+            Text("بحث", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            Spacer(Modifier.width(12.dp))
+            Text("افتح مجلس", style = MaterialTheme.typography.bodySmall, color = c.goldText)
+        }
+        val list = rooms
+        when {
+            list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("بنجيب المجالس…", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+            list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    "مفيش مجالس مفتوحة دلوقتي.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            else -> LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .semantics { contentDescription = "قائمة المجالس" },
+            ) {
+                items(list, key = { it.id }) { room -> MajlisRow(room) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MajlisRow(room: MajlisRoom) {
+    val c = LocalWanasColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(c.surface2)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(44.dp).clip(CircleShape).background(c.background),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("\uD83C\uDF99", fontSize = 20.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    room.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (room.live) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(c.gold)
+                            .padding(horizontal = 6.dp, vertical = 1.dp),
+                    ) {
+                        Text(
+                            "مباشر",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.background,
+                            fontSize = 9.sp,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = room.hostName + (room.topic?.let { " · " + it } ?: ""),
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "${room.listeners} مستمع",
+            style = MaterialTheme.typography.bodySmall,
+            color = c.muted,
+            fontSize = 11.sp,
+        )
+    }
+}

@@ -25,6 +25,16 @@ data class Reactor(
     val avatarUrl: String?,
 )
 
+data class MajlisRoom(
+    val id: String,
+    val title: String,
+    val topic: String?,
+    val hostName: String,
+    val hostUsername: String?,
+    val live: Boolean,
+    val listeners: Int,
+)
+
 data class Conversation(
     val peerId: String,
     val name: String,
@@ -143,6 +153,96 @@ class SupabaseClient(context: Context) {
             ids.mapNotNull { byId[it] }
         }
         return ordered.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
+    }
+
+    /** المجالس: الغرف الحقيقية من majlis_rooms + عدد الأعضاء من majlis_members. */
+    fun rooms(limit: Int = 30): List<MajlisRoom> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        val rooms = mutableListOf<JSONObject>()
+        try {
+            val request = Request.Builder()
+                .url(
+                    "${WanasConfig.SUPABASE_URL}/rest/v1/majlis_rooms" +
+                        "?select=id,title,topic,host_id,is_live,status,created_at" +
+                        "&status=neq.ended&order=created_at.desc&limit=$limit",
+                )
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .get()
+                .build()
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) return emptyList()
+                val array = JSONArray(body)
+                for (i in 0 until array.length()) array.optJSONObject(i)?.let { rooms.add(it) }
+            }
+        } catch (e: Exception) {
+            return emptyList()
+        }
+        if (rooms.isEmpty()) return emptyList()
+        val ids = rooms.mapNotNull { it.optString("id").ifEmpty { null } }
+        val counts = mutableMapOf<String, Int>()
+        try {
+            val request = Request.Builder()
+                .url(
+                    "${WanasConfig.SUPABASE_URL}/rest/v1/majlis_members?select=room_id" +
+                        "&left_at=is.null&room_id=in.(${ids.joinToString(",")})&limit=2000",
+                )
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .get()
+                .build()
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (response.isSuccessful) {
+                    val array = JSONArray(body)
+                    for (i in 0 until array.length()) {
+                        val rid = array.optJSONObject(i)?.optString("room_id") ?: continue
+                        counts[rid] = (counts[rid] ?: 0) + 1
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // العدد مش شرط
+        }
+        val hosts = mutableMapOf<String, Pair<String, String?>>()
+        try {
+            val hostIds = rooms.mapNotNull { it.optString("host_id").ifEmpty { null } }.distinct()
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/profiles?select=id,display_name,username&id=in.(${hostIds.joinToString(",")})")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .get()
+                .build()
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (response.isSuccessful) {
+                    val array = JSONArray(body)
+                    for (i in 0 until array.length()) {
+                        val o = array.optJSONObject(i) ?: continue
+                        val username = o.optString("username").ifEmpty { null }
+                        hosts[o.optString("id")] = Pair(
+                            o.optString("display_name").ifEmpty { username.orEmpty() }.ifEmpty { "ونس" },
+                            username,
+                        )
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // الاسم مش شرط
+        }
+        return rooms.map { r ->
+            val host = hosts[r.optString("host_id")]
+            MajlisRoom(
+                id = r.optString("id"),
+                title = r.optString("title").ifEmpty { "مجلس من غير عنوان" },
+                topic = r.optString("topic").ifEmpty { null },
+                hostName = host?.first ?: "ونس",
+                hostUsername = host?.second,
+                live = r.optBoolean("is_live"),
+                listeners = counts[r.optString("id")] ?: 0,
+            )
+        }
     }
 
     /** منشورات صاحب الحساب — للملف الشخصي. */
