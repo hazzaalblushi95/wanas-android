@@ -1,6 +1,7 @@
 package app.wanas.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -145,20 +146,30 @@ fun AssistantScreen(client: SupabaseClient, onBack: () -> Unit) {
                 value = draft,
                 onValueChange = { draft = it },
                 singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium,
                 placeholder = { Text("اكتب سؤالك…", style = MaterialTheme.typography.bodySmall, color = c.muted) },
                 keyboardOptions = KeyboardOptions.Default,
-                modifier = Modifier.weight(1f).semantics { contentDescription = "سؤال للمساعد" },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(54.dp)
+                    .semantics { contentDescription = "سؤال للمساعد" },
             )
             Spacer(Modifier.width(8.dp))
-            Text(
-                if (busy) "…" else "ابعت",
-                style = MaterialTheme.typography.titleSmall,
-                color = c.goldText,
+            Box(
                 modifier = Modifier
+                    .height(48.dp)
+                    .width(64.dp)
                     .background(c.gold, RoundedCornerShape(999.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .clickable(enabled = !busy) { send() }
                     .semantics { contentDescription = "ابعت للمساعد" },
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (busy) "…" else "ابعت",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.background,
+                )
+            }
         }
     }
 }
