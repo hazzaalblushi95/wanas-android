@@ -120,6 +120,15 @@ data class SquadInvite(
     val emoji: String,
 )
 
+data class PageRow(
+    val id: String,
+    val name: String,
+    val handle: String,
+    val category: String?,
+    val about: String?,
+    val verified: Boolean,
+)
+
 class SupabaseClient(context: Context) {
 
     /** أي فشل شبكة بيتسجل بمسمّاه — مفيش فشل صامت في الطبقة دي. */
@@ -1655,5 +1664,75 @@ class SupabaseClient(context: Context) {
         val ok = code in 200..299
         android.util.Log.i("WanasSquad", "leave ok=$ok code=$code body=${body.take(100)}")
         return ok
+    }
+
+    // ===== صفحات ونس (Pages) — جدول pages نفسه =====
+
+    fun myPages(): List<PageRow> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val body = authedGet(
+            "/rest/v1/pages?select=id,name,handle,category,about,is_verified&owner_id=eq.$uid&order=created_at.desc"
+        ) ?: return emptyList()
+        val out = ArrayList<PageRow>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += PageRow(
+                    id = o.optString("id"),
+                    name = o.optString("name"),
+                    handle = o.optString("handle"),
+                    category = o.optString("category").takeIf { it.isNotEmpty() && it != "null" },
+                    about = o.optString("about").takeIf { it.isNotEmpty() && it != "null" },
+                    verified = o.optBoolean("is_verified", false),
+                )
+            }
+        } catch (e: Exception) {
+            netLog("myPages", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasPage", "my count=${out.size}")
+        return out
+    }
+
+    fun page(id: String): PageRow? {
+        val body = authedGet("/rest/v1/pages?select=id,name,handle,category,about,is_verified&id=eq.$id&limit=1") ?: return null
+        return try {
+            val arr = JSONArray(body)
+            if (arr.length() == 0) null else {
+                val o = arr.getJSONObject(0)
+                PageRow(
+                    id = o.optString("id"),
+                    name = o.optString("name"),
+                    handle = o.optString("handle"),
+                    category = o.optString("category").takeIf { it.isNotEmpty() && it != "null" },
+                    about = o.optString("about").takeIf { it.isNotEmpty() && it != "null" },
+                    verified = o.optBoolean("is_verified", false),
+                )
+            }
+        } catch (e: Exception) {
+            netLog("page", "parse ${e.message}")
+            null
+        }
+    }
+
+    /** إنشاء صفحة — نفس قواعد التطبيق القديم: الهاندل إنجليزي/أرقام، ٣ حروف على الأقل. */
+    fun createPage(name: String, handle: String, category: String, about: String?): Pair<Boolean, String> {
+        val uid = prefs.getString(KEY_USER, null) ?: return false to "مفيش جلسة"
+        val clean = handle.trim().lowercase().filter { it.isLetterOrDigit() || it == '_' || it == '.' }
+        if (name.isBlank()) return false to "اكتب اسم الصفحة"
+        if (clean.length < 3) return false to "الهاندل لازم ٣ حروف على الأقل (إنجليزي/أرقام)"
+        val payload = JSONObject()
+            .put("owner_id", uid)
+            .put("name", name.trim())
+            .put("handle", clean)
+            .put("category", category)
+            .put("about", about?.trim()?.ifEmpty { null } ?: JSONObject.NULL)
+            .toString()
+        val (code, body) = authedSend("POST", "/rest/v1/pages", payload, "return=representation")
+        val ok = code in 200..299
+        android.util.Log.i("WanasPage", "create ok=$ok code=$code body=${body.take(120)}")
+        return if (ok) true to "الصفحة اتعملت" else {
+            if (code == 409 || body.contains("23505")) false to "الهاندل ده محجوز لصفحة تانية" else false to "الإنشاء فشل"
+        }
     }
 }
