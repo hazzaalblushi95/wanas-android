@@ -14,6 +14,9 @@ import android.util.Log
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.TextureOverlay
+import com.google.common.collect.ImmutableList
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.ExportException
@@ -131,8 +134,9 @@ object Watermark {
             val frame = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             draw(ctx, Canvas(frame), w, h, handle, custom)
             val overlay = BitmapOverlay.createStaticBitmapOverlay(frame)
+            val effect = OverlayEffect(ImmutableList.of<TextureOverlay>(overlay))
             val transformer = Transformer.Builder(ctx.applicationContext)
-                .setVideoEffects(listOf<Effect>(overlay))
+                .setVideoEffects(listOf<Effect>(effect))
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         Log.i(TAG, "vid ok=true size=${w}x$h bytes=${output.length()} path=${output.absolutePath}")
