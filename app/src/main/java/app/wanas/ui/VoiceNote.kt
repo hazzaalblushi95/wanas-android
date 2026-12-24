@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -191,9 +192,14 @@ fun VoiceBubble(
         )
     }
     if (!transcript.isNullOrBlank()) {
+        // التفريغ ممكن يطلع عربي أو إنجليزي — اتجاه النص بيتحدد من حروفه،
+        // وإلا النقطة في آخر جملة إنجليزية بتطلع في أولها جوه واجهة عربية
+        val arabic = transcript.any { it in '\u0600'..'\u06FF' }
         Text(
             transcript,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.copy(
+                textDirection = if (arabic) TextDirection.ContentOrRtl else TextDirection.Ltr,
+            ),
             color = tint.copy(alpha = 0.9f),
             fontSize = 11.sp,
             modifier = Modifier.padding(top = 4.dp),
