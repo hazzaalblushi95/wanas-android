@@ -401,6 +401,13 @@ cat shots/profile-log2.txt
 grep -q "edit saved=true" shots/profile-log2.txt && echo "EDIT_SAVED" || echo "EDIT_SAVE_FAILED"
 grep -q "link=wanas.app" shots/profile-log2.txt && echo "EDIT_LINK_OK" || echo "EDIT_LINK_MISSING"
 adb exec-out screencap -p > shots/07aj-profile-after.png
+python3 scripts/find_and_tap_scroll.py "افتح المتابعين" 3 && sleep 5 && echo "PEOPLE_OPENED"
+adb shell uiautomator dump /sdcard/pl.xml >/dev/null 2>&1; adb shell cat /sdcard/pl.xml > shots/people-list.xml
+adb logcat -d | grep -a "follows kind=" | tail -2 > shots/follows-log.txt || true
+cat shots/follows-log.txt
+grep -q "follows kind=followers" shots/follows-log.txt && echo "PEOPLE_OK" || echo "PEOPLE_FAILED"
+adb exec-out screencap -p > shots/07ak-people.png
+python3 scripts/find_and_tap.py "رجوع من القايمة" >/dev/null 2>&1; sleep 2
 
 echo "=== 4d1) who can message me: set to friends, then back to everyone ==="
 # إعادة تشغيل نضيفة بدل سلسلة ضغطات رجوع هشّة (الرجوع سايب الشاشة على المساعد قبل كده)

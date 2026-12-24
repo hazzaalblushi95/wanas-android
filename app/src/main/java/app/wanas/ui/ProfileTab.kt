@@ -71,6 +71,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
     var editOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("all") }
+    var peopleKind by remember { mutableStateOf<String?>(null) }
 
     suspend fun sign(path: String?): String? {
         if (path.isNullOrBlank()) return null
@@ -132,6 +133,11 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
     val name = me?.displayName?.takeIf { it.isNotBlank() }
         ?: me?.username.orEmpty().ifEmpty { "ونس" }
     val handle = me?.username?.takeIf { it.isNotBlank() }
+
+    peopleKind?.let { kind ->
+        PeopleListScreen(client = client, kind = kind, onBack = { peopleKind = null })
+        return
+    }
 
     Column(modifier = Modifier.fillMaxSize().semantics { contentDescription = "الملف الشخصي" }) {
         TabHeader("الملف الشخصي") {
@@ -246,9 +252,9 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                             .padding(horizontal = 18.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(22.dp),
                     ) {
-                        StatCell("منشور", stats?.first ?: posts?.size ?: 0, c)
-                        StatCell("متابع", stats?.second ?: 0, c)
-                        StatCell("يتابع", stats?.third ?: 0, c)
+                        StatCell("منشور", stats?.first ?: posts?.size ?: 0, c, Modifier)
+                        StatCell("متابع", stats?.second ?: 0, c, Modifier.clickable { peopleKind = "followers" }.semantics { contentDescription = "افتح المتابعين" })
+                        StatCell("يتابع", stats?.third ?: 0, c, Modifier.clickable { peopleKind = "following" }.semantics { contentDescription = "افتح اللي بتتابعهم" })
                     }
                     Spacer(Modifier.height(14.dp))
                     Text(
@@ -389,8 +395,8 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
 }
 
 @Composable
-private fun StatCell(label: String, value: Int, c: WanasColors) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun StatCell(label: String, value: Int, c: WanasColors, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value.toString(), style = MaterialTheme.typography.titleMedium, color = c.text)
         Text(label, style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
     }

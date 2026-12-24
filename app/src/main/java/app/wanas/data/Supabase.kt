@@ -68,6 +68,13 @@ data class Conversation(
     val mine: Boolean,
 )
 
+data class Person(
+    val id: String,
+    val name: String?,
+    val username: String?,
+    val avatarUrl: String?,
+)
+
 data class Profile(
     val id: String,
     val displayName: String?,
@@ -222,6 +229,85 @@ class SupabaseClient(context: Context) {
         } catch (e: Exception) {
             netLog("profileStats", "threw ${e.message}")
             null
+        }
+    }
+
+    /** قائمة المتابعين أو اللي بتتابعهم — من جدول follows مع بياناتهم من profiles. */
+    fun follows(kind: String, limit: Int = 50): List<Person> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val (col, who, join) = when (kind) {
+            "following" -> Triple("followed_id", "follower_id", "profiles!follows_followed_id_fkey")
+            else -> Triple("follower_id", "followed_id", "profiles!follows_follower_id_fkey")
+        }
+        val url = "${WanasConfig.SUPABASE_URL}/rest/v1/follows" +
+            "?select=$col,$join(id,display_name,username,avatar_url)&$who=eq.$uid&limit=$limit"
+        return try {
+            val request = Request.Builder()
+                .url(url)
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .get()
+                .build()
+            http.newCall(request).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                if (!r.isSuccessful) {
+                    netLog("follows", "http ${r.code} ${body.take(160)}")
+                    return emptyList()
+                }
+                val arr = JSONArray(body)
+                val out = ArrayList<Person>(arr.length())
+                for (i in 0 until arr.length()) {
+                    val row = arr.getJSONObject(i)
+                    val p = row.optJSONObject(join) ?: continue
+                    out += Person(
+                        id = p.optString("id"),
+                        name = p.optString("display_name").takeIf { it.isNotEmpty() && it != "null" },
+                        username = p.optString("username").takeIf { it.isNotEmpty() && it != "null" },
+                        avatarUrl = p.optString("avatar_url").takeIf { it.isNotEmpty() && it != "null" },
+                    )
+                }
+                android.util.Log.i("WanasProfile", "follows kind=$kind count=${out.size}")
+                out
+            }
+        } catch (e: Exception) {
+            netLog("follows", "threw ${e.message}")
+            emptyList()
+        }
+    }
+
+    /** متابعة/إلغاء متابعة حساب. */
+    fun setFollow(otherId: String, on: Boolean): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val base = "${WanasConfig.SUPABASE_URL}/rest/v1/follows"
+        val request = if (on) {
+            val body = JSONObject().put("follower_id", uid).put("followed_id", otherId).toString()
+            Request.Builder()
+                .url(base)
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Prefer", "resolution=merge-duplicates,return=minimal")
+                .post(body.toRequestBody(JSON))
+                .build()
+        } else {
+            Request.Builder()
+                .url("$base?follower_id=eq.$uid&followed_id=eq.$otherId")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Prefer", "return=minimal")
+                .delete()
+                .build()
+        }
+        return try {
+            http.newCall(request).execute().use { r ->
+                android.util.Log.i("WanasProfile", "follow other=$otherId on=$on ok=${r.isSuccessful} code=${r.code}")
+                if (!r.isSuccessful) android.util.Log.e("WanasProfile", "follow body=${r.body?.string()?.take(160)}")
+                r.isSuccessful
+            }
+        } catch (e: Exception) {
+            netLog("setFollow", "threw ${e.message}")
+            false
         }
     }
 
