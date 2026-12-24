@@ -143,8 +143,10 @@ adb exec-out screencap -p > shots/07-chats-tab.png
 echo "=== 4c2) open a chat and send ==="
 python3 scripts/find_and_tap.py "ونس تجريبي" && sleep 6 && adb exec-out screencap -p > shots/07b-chat-screen.png && echo "CHAT_SCREEN_OPEN"
 adb shell uiautomator dump /sdcard/cs.xml >/dev/null 2>&1; adb shell cat /sdcard/cs.xml > shots/chat-screen-check.xml
-python3 scripts/find_and_tap.py "خانة الرسالة" && adb shell input text "رسالة من السكلتون" && sleep 1
-python3 scripts/find_and_tap.py "إرسال" && sleep 5 && adb exec-out screencap -p > shots/07c-chat-sent.png && echo "MESSAGE_SENT"
+# adb input text مش بيكتب عربي — بنكتب لاتيني للاختبار بس
+python3 scripts/find_and_tap.py "خانة الرسالة" && adb shell input text "skeleton test 123" && sleep 2
+adb shell input keyevent 111
+python3 scripts/find_and_tap.py "إرسال" && sleep 6 && adb exec-out screencap -p > shots/07c-chat-sent.png && echo "MESSAGE_SENT"
 adb shell uiautomator dump /sdcard/cs2.xml >/dev/null 2>&1; adb shell cat /sdcard/cs2.xml > shots/chat-sent-check.xml
 
 echo "=== 4d) profile tab ==="
