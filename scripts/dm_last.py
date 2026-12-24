@@ -47,4 +47,4 @@ if s != 200 or not isinstance(rows, list) or not rows:
     sys.exit(1)
 
 r = rows[0]
-print("LAST", r.get("id"), r.get("media_type") or "-", r.get("created_at"))
+print("LAST", r.get("id"), r.get("media_type") or "-", r.get("created_at"), r.get("media_url") or "-", (r.get("body") or "-")[:20])
