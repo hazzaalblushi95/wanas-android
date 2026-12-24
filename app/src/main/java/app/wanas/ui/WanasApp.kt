@@ -31,6 +31,8 @@ fun WanasApp() {
     val client = remember { SupabaseClient(context.applicationContext) }
     var booted by remember { mutableStateOf(false) }
     var signedIn by remember { mutableStateOf(false) }
+    val pin = remember { app.wanas.data.PinStore(context.applicationContext) }
+    var unlocked by remember { mutableStateOf(!pin.hasPin()) }
 
     LaunchedEffect(Unit) {
         signedIn = client.hasSession
@@ -43,6 +45,7 @@ fun WanasApp() {
             Surface(modifier = Modifier.fillMaxSize(), color = LocalWanasColors.current.background) {
                 when {
                     !booted -> SplashScreen()
+                    !unlocked -> AppLockScreen(pin = pin, onUnlocked = { unlocked = true })
                     !signedIn -> LoginScreen(client = client, onSignedIn = { signedIn = true })
                     else -> HomeShell(client = client, onSignOut = {
                         client.signOut()

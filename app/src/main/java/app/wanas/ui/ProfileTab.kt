@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ProfileTab(client: SupabaseClient, profile: Profile?) {
     val c = LocalWanasColors.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var posts by remember { mutableStateOf<List<FeedPost>?>(null) }
 
     LaunchedEffect(Unit) {
@@ -55,6 +56,11 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?) {
             Text("إعدادات", style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
         LazyColumn(modifier = Modifier.fillMaxSize()) {
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    PinSettingsCard(pin = app.wanas.data.PinStore(context.applicationContext))
+                }
+            }
             item {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
