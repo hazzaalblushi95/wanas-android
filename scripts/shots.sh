@@ -230,6 +230,23 @@ python3 scripts/dm_last.py > shots/pick-after.txt || true
 cat shots/pick-after.txt
 if ! diff -q shots/pick-before.txt shots/pick-after.txt >/dev/null 2>&1; then echo "PICK_UPLOADED"; else echo "PICK_NO_NEW_ROW"; fi
 
+echo "=== 4c8) voice message: record, stop, upload, bubble ==="
+adb shell pm grant app.wanas android.permission.RECORD_AUDIO >/dev/null 2>&1
+python3 scripts/dm_last.py > shots/voice-before.txt || true
+cat shots/voice-before.txt
+python3 scripts/find_and_tap.py "رسالة صوتية" && sleep 1 && echo "RECORD_STARTED"
+sleep 4
+adb shell uiautomator dump /sdcard/vr.xml >/dev/null 2>&1; adb shell cat /sdcard/vr.xml > shots/voice-recording.xml
+if grep -q "إيقاف التسجيل" shots/voice-recording.xml; then echo "RECORDING_ON_SCREEN"; else echo "RECORD_BUTTON_NOT_TOGGLED"; fi
+adb exec-out screencap -p > shots/07m-recording.png
+python3 scripts/find_and_tap.py "إيقاف التسجيل" && sleep 8 && echo "RECORD_STOPPED"
+adb shell input swipe $(( SW / 2 )) $(( SH * 65 / 100 )) $(( SW / 2 )) $(( SH * 25 / 100 )) 250
+sleep 2
+adb exec-out screencap -p > shots/07n-voice-sent.png
+python3 scripts/dm_last.py > shots/voice-after.txt || true
+cat shots/voice-after.txt
+if ! diff -q shots/voice-before.txt shots/voice-after.txt >/dev/null 2>&1; then echo "VOICE_UPLOADED"; else echo "VOICE_NO_NEW_ROW"; fi
+
 echo "=== 4d) profile tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
 SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')

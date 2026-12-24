@@ -673,6 +673,38 @@ class SupabaseClient(context: Context) {
      * dm-media بيتوقّع من storage مباشرةً (دالة media-sign مش بتعرف البكت ده)،
      * وأي بكت تاني بيمشي على media-sign زي باقي التطبيق.
      */
+    /**
+     * تفريغ رسالة صوتية: نفس دالة السيرفر اللي التطبيق الحالي بيستخدمها (ai-stt2، وبعدها transcribe).
+     * التفريغ بأمر المستخدم بس — مفيش تفريغ تلقائي.
+     */
+    fun transcribe(mediaPath: String): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("transcribe", "no session token"); return null }
+        for (fn in listOf("ai-stt2", "transcribe")) {
+            try {
+                val request = Request.Builder()
+                    .url("${WanasConfig.SUPABASE_URL}/functions/v1/$fn")
+                    .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                    .addHeader("Authorization", "Bearer $token")
+                    .addHeader("Content-Type", "application/json")
+                    .post(JSONObject().put("path", mediaPath).toString().toRequestBody(JSON))
+                    .build()
+                http.newCall(request).execute().use { r ->
+                    val body = r.body?.string().orEmpty()
+                    if (!r.isSuccessful) {
+                        netLog("transcribe", "$fn http ${r.code} ${body.take(160)}")
+                    } else {
+                        val text = JSONObject(body).optString("text", "").trim()
+                        if (text.isNotEmpty() && text != "null") return text
+                        netLog("transcribe", "$fn empty text")
+                    }
+                }
+            } catch (e: Exception) {
+                netLog("transcribe", "$fn threw ${e.message}")
+            }
+        }
+        return null
+    }
+
     fun signedMedia(paths: List<String>): Map<String, String> {
         if (!prefs.contains(KEY_TOKEN)) netLog("signedMedia", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyMap()

@@ -129,6 +129,59 @@ fun ChatScreen(
         }
     }
 
+    // رسالة صوتية: تسجيل من الميكروفون ← رفع على dm-media ← صف direct_messages
+    val recorder = remember { VoiceRecorder(context) }
+    var recording by remember { mutableStateOf(false) }
+    var transcripts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var transcribing by remember { mutableStateOf<String?>(null) }
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        android.util.Log.i("WanasVoice", "mic permission granted=$granted")
+        if (granted) {
+            if (recorder.start()) recording = true
+        }
+    }
+    fun startRecording() {
+        if (recorder.start()) {
+            recording = true
+        } else {
+            askMic.launch(android.Manifest.permission.RECORD_AUDIO)
+        }
+    }
+    fun stopRecordingAndSend() {
+        if (!recording) return
+        recording = false
+        val f = recorder.stop()
+        if (f == null) {
+            android.util.Log.i("WanasVoice", "nothing sent: recording was empty or too short")
+            return
+        }
+        sending = true
+        scope.launch {
+            val bytes = withContext(Dispatchers.IO) { f.readBytes() }
+            val ref = withContext(Dispatchers.IO) { client.uploadDmMedia(bytes, "m4a", "audio/mp4") }
+            android.util.Log.i("WanasVoice", "uploaded ref=$ref bytes=${bytes.size}")
+            var ok = false
+            if (ref != null) {
+                ok = withContext(Dispatchers.IO) { client.sendMessage(peerId, "", replyTo?.id, "audio", ref) }
+                android.util.Log.i("WanasVoice", "insert ok=$ok")
+            }
+            if (ok) replyTo = null
+            f.delete()
+            sending = false
+            reload()
+        }
+    }
+    fun transcribe(m: ChatMessage) {
+        val path = m.mediaUrl ?: return
+        transcribing = m.id
+        scope.launch {
+            val text = withContext(Dispatchers.IO) { client.transcribe(path) }
+            android.util.Log.i("WanasVoice", "transcript=${text?.take(60)}")
+            transcribing = null
+            if (text != null) transcripts = transcripts + (m.id to text)
+        }
+    }
+
     LaunchedEffect(peerId) {
         reload()
         // فتح المحادثة = قراءة: بنعلّم رسايل الطرف التاني
@@ -197,6 +250,9 @@ fun ChatScreen(
                                 quoted = m.replyTo?.let { rid -> list.firstOrNull { it.id == rid } },
                                 signedUrl = m.mediaUrl?.let { u -> signed[u] ?: if (u.startsWith("http")) u else null },
                                 onLongPress = { replyTo = m },
+                                transcript = transcripts[m.id],
+                                transcribing = transcribing == m.id,
+                                onTranscribe = { transcribe(m) },
                             )
                         }
                     }
@@ -243,6 +299,20 @@ fun ChatScreen(
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (recording) theme.accent else theme.inputBg)
+                        .clickable(enabled = !sending) {
+                            if (recording) stopRecordingAndSend() else startRecording()
+                        }
+                        .semantics { contentDescription = if (recording) "إيقاف التسجيل" else "رسالة صوتية" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(if (recording) "\u23F9" else "\uD83C\uDFA4", fontSize = 16.sp)
+                }
+                Spacer(Modifier.width(6.dp))
                 Box(
                     modifier = Modifier
                         .size(38.dp)
@@ -379,6 +449,9 @@ private fun Bubble(
     quoted: ChatMessage? = null,
     signedUrl: String? = null,
     onLongPress: () -> Unit = {},
+    transcript: String? = null,
+    transcribing: Boolean = false,
+    onTranscribe: () -> Unit = {},
 ) {
     val mine = m.mine
     val shape = RoundedCornerShape(theme.radius.dp)
@@ -440,7 +513,18 @@ private fun Bubble(
                         .padding(bottom = 4.dp),
                 )
             }
-            if (m.body.isNotBlank()) {
+            if (m.mediaType == "audio") {
+                VoiceBubble(
+                    url = signedUrl,
+                    mine = mine,
+                    theme = theme,
+                    transcript = transcript,
+                    transcribing = transcribing,
+                    onPlayed = {},
+                    onTranscribe = onTranscribe,
+                )
+            }
+            if (m.body.isNotBlank() && m.mediaType != "audio") {
                 Text(
                     m.body,
                     style = MaterialTheme.typography.bodyMedium,
