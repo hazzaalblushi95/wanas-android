@@ -326,7 +326,7 @@ private fun Bubble(
                     Text(
                         if (m.delivered || m.read) "\u2713\u2713" else "\u2713",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (m.read) theme.accent else theme.bubbleOutText.copy(alpha = 0.65f),
+                        color = if (m.read) theme.tickRead else theme.tickMuted,
                         fontSize = 9.sp,
                         modifier = Modifier.semantics {
                             contentDescription = when {

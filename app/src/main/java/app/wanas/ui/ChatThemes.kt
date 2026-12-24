@@ -66,7 +66,36 @@ data class ChatTheme(
     val pattern: ChatPattern,
     val radius: Int,
     val outline: Float,
-)
+) {
+    /**
+     * لون علامة «مقروءة» — لازم يبان على فقاعة الصادر.
+     * لو لون الثيم الأساسي تباينه أقل من 3:1 مع الفقاعة، بنستخدم لون نص الفقاعة.
+     */
+    val tickRead: Color
+        get() = if (contrastRatio(accent, bubbleOut) >= 3.0) accent else bubbleOutText
+
+    /** لون علامة «مرسلة» و«مسلّمة» — نص الفقاعة نفسه بدرجة أهدى */
+    val tickMuted: Color
+        get() = bubbleOutText.copy(alpha = 0.75f)
+}
+
+/** سطوع نسبي حسب WCAG */
+private fun relLum(c: Color): Double {
+    fun ch(v: Float): Double {
+        val d = v.toDouble()
+        return if (d <= 0.03928) d / 12.92 else Math.pow((d + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * ch(c.red) + 0.7152 * ch(c.green) + 0.0722 * ch(c.blue)
+}
+
+/** نسبة التباين بين لونين (1:1 إلى 21:1) */
+fun contrastRatio(a: Color, b: Color): Double {
+    val la = relLum(a)
+    val lb = relLum(b)
+    val hi = if (la > lb) la else lb
+    val lo = if (la > lb) lb else la
+    return (hi + 0.05) / (lo + 0.05)
+}
 
 private fun hex(v: String): Color = Color(android.graphics.Color.parseColor(v))
 
