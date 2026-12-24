@@ -61,6 +61,30 @@ if not ok:
 
 # محادثة تجريبية على حساب الاختبار نفسه — عشان شاشة الونسة تتأكد بصف حقيقي.
 # كل الرسايل بين الحساب ونفسه: مفيش أي مستخدم حقيقي بيتبعتله حاجة.
+def seed_majlis():
+    status, rows = call(
+        f"/rest/v1/majlis_rooms?select=id&host_id=eq.{uid}&limit=1",
+        headers=auth,
+    )
+    if status == 200 and rows:
+        print("MAJLIS_ALREADY_SEEDED")
+        return
+    status, resp = call(
+        "/rest/v1/majlis_rooms",
+        {"host_id": uid, "title": "مجلس تجريبي (سكلتون)", "topic": "اختبار السكلتون", "status": "open"},
+        headers={**auth, "Prefer": "return=representation"},
+    )
+    print("MAJLIS_INSERT", status, str(resp)[:200])
+    if status in (200, 201) and isinstance(resp, list) and resp:
+        room_id = resp[0].get("id")
+        st2, r2 = call(
+            "/rest/v1/majlis_members",
+            {"room_id": room_id, "user_id": uid, "role": "host"},
+            headers={**auth, "Prefer": "return=representation"},
+        )
+        print("MAJLIS_MEMBER", st2, str(r2)[:120])
+
+
 def seed_self_dm():
     status, rows = call(
         f"/rest/v1/direct_messages?select=id&sender_id=eq.{uid}&recipient_id=eq.{uid}&limit=1",
@@ -79,6 +103,7 @@ def seed_self_dm():
 
 
 seed_self_dm()
+seed_majlis()
 
 if existing:
     print("ALREADY_SEEDED", existing, "(clip re-uploaded)")
