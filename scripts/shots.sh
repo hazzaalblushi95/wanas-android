@@ -385,6 +385,18 @@ cat shots/dm-settings-log2.txt
 grep -q "set who=friends ok=true" shots/dm-settings-log.txt && echo "WHO_SET_FRIENDS_OK" || echo "WHO_SET_FRIENDS_FAILED"
 grep -q "set who=everyone ok=true" shots/dm-settings-log2.txt && echo "WHO_SET_EVERYONE_OK" || echo "WHO_SET_EVERYONE_FAILED"
 
+echo "=== 4c15) background removal on device ==="
+python3 scripts/find_and_tap.py "الملف الشخصي" >/dev/null 2>&1; sleep 3
+python3 scripts/find_and_tap.py "تفريغ صورة" && sleep 3 && echo "CUTOUT_OPENED"
+python3 scripts/find_and_tap.py "اختار صورة للتفريغ" && sleep 6 && echo "CUTOUT_PICKER"
+python3 scripts/tap_first_photo.py || echo "CUTOUT_PICK_FAILED"
+sleep 12
+adb exec-out screencap -p > shots/07ad-cutout.png
+adb logcat -d | grep -a "WanasCutout" | tail -3 > shots/cutout-log.txt || true
+cat shots/cutout-log.txt
+grep -q "removed=" shots/cutout-log.txt && echo "CUTOUT_OK" || echo "CUTOUT_FAILED"
+python3 scripts/find_and_tap.py "رجوع من التفريغ" >/dev/null 2>&1; sleep 2
+
 echo "=== 4d2) app PIN: set, restart, unlock, remove ==="
 python3 scripts/find_and_tap.py "قفل التطبيق" && sleep 2 && echo "PIN_CARD_OPENED"
 python3 scripts/find_and_tap.py "رمز جديد" && adb shell input text "1234"

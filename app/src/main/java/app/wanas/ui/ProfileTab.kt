@@ -38,7 +38,7 @@ import kotlinx.coroutines.withContext
 
 /** الملف الشخصي — بيانات الحساب الحقيقية + منشوراته. */
 @Composable
-fun ProfileTab(client: SupabaseClient, profile: Profile?) {
+fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Unit = {}) {
     val c = LocalWanasColors.current
     val context = androidx.compose.ui.platform.LocalContext.current
     var posts by remember { mutableStateOf<List<FeedPost>?>(null) }
@@ -64,6 +64,21 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?) {
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     MessageSettingsCard(client)
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    Text(
+                        "\u2702  تفريغ صورة (إزالة الخلفية)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface, RoundedCornerShape(16.dp))
+                            .clickable { onOpenCutout() }
+                            .padding(14.dp)
+                            .semantics { contentDescription = "تفريغ صورة" },
+                    )
                 }
             }
             item {
