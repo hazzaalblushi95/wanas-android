@@ -599,7 +599,12 @@ class SupabaseClient(context: Context) {
                     if (r.isSuccessful) {
                         val signed = JSONObject(body).optString("signedURL")
                         if (signed.isNotEmpty()) {
-                            out[ref] = if (signed.startsWith("http")) signed else WanasConfig.SUPABASE_URL + signed
+                            // الرد بيرجّع "/object/sign/..." — الرابط الكامل بيبدأ بـ/storage/v1
+                            out[ref] = when {
+                                signed.startsWith("http") -> signed
+                                signed.startsWith("/storage/v1") -> WanasConfig.SUPABASE_URL + signed
+                                else -> WanasConfig.SUPABASE_URL + "/storage/v1" + signed
+                            }
                         }
                     }
                 }

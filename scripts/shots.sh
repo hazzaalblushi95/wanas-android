@@ -178,8 +178,17 @@ adb exec-out screencap -p > shots/07j-dm-image.png
 adb shell uiautomator dump /sdcard/dmi.xml >/dev/null 2>&1; adb shell cat /sdcard/dmi.xml > shots/dm-image-check.xml
 if grep -q "صورة في المحادثة" shots/dm-image-check.xml; then echo "DM_IMAGE_VISIBLE"; fi
 
-echo "=== 4c6) attachment picker opens ==="
-python3 scripts/find_and_tap.py "إرفاق صورة" && sleep 4 && adb exec-out screencap -p > shots/07k-picker-open.png && echo "PICKER_OPENED"
+echo "=== 4c6) attachment picker: push a photo, open picker, pick it ==="
+adb push app/src/main/res/drawable-nodpi/wanas_icon.png /sdcard/Pictures/qa-photo.png >/dev/null 2>&1
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/qa-photo.png >/dev/null 2>&1
+adb shell cmd media scan /sdcard/Pictures/qa-photo.png >/dev/null 2>&1
+sleep 2
+python3 scripts/find_and_tap.py "إرفاق صورة" && sleep 5 && adb exec-out screencap -p > shots/07k-picker-open.png && echo "PICKER_OPENED"
+adb shell input tap $(( SW * 17 / 100 )) $(( SH * 30 / 100 ))
+sleep 8
+adb exec-out screencap -p > shots/07l-picked.png
+adb shell uiautomator dump /sdcard/pick.xml >/dev/null 2>&1; adb shell cat /sdcard/pick.xml > shots/picker-after-check.xml
+if grep -q "No photos or videos" shots/picker-after-check.xml; then echo "PICKER_EMPTY"; else echo "PICKER_HAS_PHOTOS"; fi
 
 echo "=== 4d) profile tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
