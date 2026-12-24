@@ -161,8 +161,8 @@ python3 scripts/find_and_tap.py "ثيم ونس الذهبي" && sleep 4 && adb e
 echo "=== 4c4) reply to a message: long press a bubble, then send the reply ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
 SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
-adb shell input swipe $(( SW / 2 )) $(( SH / 2 )) $(( SW / 2 )) $(( SH / 2 )) 900
-sleep 2
+python3 scripts/find_and_tap.py "skeleton test 123" 3 --long || python3 scripts/find_and_tap.py "skeleton" 3 --long
+sleep 3
 adb shell uiautomator dump /sdcard/rp.xml >/dev/null 2>&1; adb shell cat /sdcard/rp.xml > shots/reply-preview-check.xml
 if grep -q "الرد على" shots/reply-preview-check.xml; then echo "REPLY_PREVIEW_OPEN"; fi
 adb exec-out screencap -p > shots/07h-reply-preview.png
