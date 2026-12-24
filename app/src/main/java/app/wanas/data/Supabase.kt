@@ -138,6 +138,16 @@ data class StarredMessage(
 
 data class ProfileVisitor(val name: String, val at: String)
 
+data class ThankCard(val id: String, val message: String, val at: String)
+data class Person(val id: String, val name: String)
+data class RemixRequest(
+    val id: String,
+    val postId: String,
+    val incoming: Boolean,
+    val status: String,
+    val at: String,
+)
+
 data class Capsule(
     val id: String,
     val title: String,
@@ -1931,5 +1941,135 @@ class SupabaseClient(context: Context) {
         } catch (e: Exception) {
             "HTTP ${res.first}"
         }
+    }
+    // ===== بطاقات الشكر =====
+
+    fun thankCards(): List<ThankCard> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val raw = authedGet(
+            "/rest/v1/thank_cards?select=id,message,stamp_id,created_at&recipient_id=eq.$uid" +
+                "&order=created_at.desc&limit=60"
+        ) ?: return emptyList()
+        val out = ArrayList<ThankCard>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += ThankCard(
+                    id = o.optString("id"),
+                    message = o.optString("message").let { if (it == "null") "" else it },
+                    at = o.optString("created_at"),
+                )
+            }
+        } catch (e: Exception) {
+            netLog("thankCards", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasThanks", "count=" + out.size)
+        return out
+    }
+
+    fun findPeople(q: String): List<Person> {
+        if (q.trim().length < 2) return emptyList()
+        val enc = java.net.URLEncoder.encode(q.trim(), "UTF-8")
+        val raw = authedGet(
+            "/rest/v1/profiles?select=id,username,display_name" +
+                "&or=(username.ilike.*$enc*,display_name.ilike.*$enc*)&limit=15"
+        ) ?: return emptyList()
+        val out = ArrayList<Person>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val name = o.optString("display_name").takeIf { it.isNotEmpty() && it != "null" }
+                    ?: o.optString("username").takeIf { it.isNotEmpty() && it != "null" } ?: "مستخدم"
+                out += Person(id = o.optString("id"), name = name)
+            }
+        } catch (e: Exception) {
+            netLog("findPeople", "parse ${e.message}")
+        }
+        return out
+    }
+
+    /** بطاقة شكر مجهولة: بتتسجل في thank_cards وإشعار من غير اسم المرسل. */
+    fun sendThank(recipientId: String, message: String): String? {
+        val uid = prefs.getString(KEY_USER, null) ?: return "مفيش جلسة"
+        if (recipientId == uid) return "مش هتبعت لنفسك شكر"
+        val payload = JSONObject()
+            .put("sender_id", uid)
+            .put("recipient_id", recipientId)
+            .put("message", message.trim().ifBlank { null })
+            .toString()
+        val res = authedSend("POST", "/rest/v1/thank_cards", payload, prefer = "return=representation")
+        android.util.Log.i("WanasThanks", "send http=${res.first} ${res.second.take(120)}")
+        if (res.first !in 200..299) return "مقدرتش أبعت: HTTP ${res.first}"
+        val cardId = try {
+            JSONArray(res.second).optJSONObject(0)?.optString("id") ?: ""
+        } catch (e: Exception) {
+            ""
+        }
+        val note = JSONObject()
+            .put("recipient_id", recipientId)
+            .put("kind", "thank_card")
+            .put("payload", JSONObject().put("thank_card_id", cardId).put("anonymous", true))
+            .toString()
+        val nres = authedSend("POST", "/rest/v1/notifications", note)
+        android.util.Log.i("WanasThanks", "notify http=${nres.first}")
+        return null
+    }
+
+    // ===== الريمكس =====
+
+    fun remixSettings(): Pair<Boolean, Boolean> {
+        val res = authedSend("POST", "/rest/v1/rpc/remix_settings_get", "{}")
+        if (res.first !in 200..299) {
+            netLog("remixSettings", "http ${res.first} ${res.second.take(100)}")
+            return true to false
+        }
+        return try {
+            val o = JSONObject(res.second)
+            o.optBoolean("allow", true) to o.optBoolean("auto_approve", false)
+        } catch (e: Exception) {
+            true to false
+        }
+    }
+
+    fun setRemixSettings(allow: Boolean, auto: Boolean): String? {
+        val payload = JSONObject().put("p_allow", allow).put("p_auto", auto).toString()
+        val res = authedSend("POST", "/rest/v1/rpc/remix_settings_set", payload)
+        android.util.Log.i("WanasRemix", "set allow=$allow auto=$auto http=${res.first} ${res.second.take(100)}")
+        return if (res.first in 200..299) null else "HTTP ${res.first}"
+    }
+
+    fun remixRequests(): List<RemixRequest> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val raw = authedGet(
+            "/rest/v1/remix_requests?select=id,post_id,requester_id,owner_id,status,created_at" +
+                "&or=(owner_id.eq.$uid,requester_id.eq.$uid)&order=created_at.desc&limit=50"
+        ) ?: return emptyList()
+        val out = ArrayList<RemixRequest>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += RemixRequest(
+                    id = o.optString("id"),
+                    postId = o.optString("post_id"),
+                    incoming = o.optString("owner_id") == uid,
+                    status = o.optString("status"),
+                    at = o.optString("created_at"),
+                )
+            }
+        } catch (e: Exception) {
+            netLog("remixRequests", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasRemix", "requests=" + out.size)
+        return out
+    }
+
+    fun respondRemix(id: String, approve: Boolean): String? {
+        val payload = JSONObject().put("p_request", id).put("p_approve", approve).toString()
+        val res = authedSend("POST", "/rest/v1/rpc/respond_remix", payload)
+        android.util.Log.i("WanasRemix", "respond approve=$approve http=${res.first} ${res.second.take(100)}")
+        return if (res.first in 200..299) null else "HTTP ${res.first}"
     }
 }

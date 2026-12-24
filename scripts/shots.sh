@@ -811,6 +811,34 @@ adb logcat -d | grep -a "WanasCapsules: count=" | tail -1
 adb exec-out screencap -p > shots/07br-capsule-created.png
 python3 scripts/find_and_tap.py "رجوع من الكبسولة" >/dev/null 2>&1; sleep 2
 
+echo "=== 4c28) thank cards (row 269) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+python3 scripts/find_and_tap_deep.py "بطاقات شكر" 14 && sleep 4 && echo "THANKS_OPENED"
+adb logcat -d | grep -a "WanasThanks: count=" | tail -1 > shots/thanks-log.txt || true
+cat shots/thanks-log.txt
+grep -q "WanasThanks: count=" shots/thanks-log.txt && echo "THANKS_OK" || echo "THANKS_FAILED"
+python3 scripts/find_and_tap.py "بحث عن شخص" >/dev/null 2>&1; sleep 1
+adb shell input text "a" 2>/dev/null || true
+sleep 4
+adb exec-out screencap -p > shots/07bs-thanks.png
+python3 scripts/find_and_tap.py "رجوع من الشكر" >/dev/null 2>&1; sleep 2
+
+echo "=== 4c29) remix (row 270) ==="
+python3 scripts/find_and_tap_deep.py "الريمكس" 14 && sleep 5 && echo "REMIX_OPENED"
+adb logcat -d | grep -a "WanasRemix: requests=" | tail -1 > shots/remix-log.txt || true
+cat shots/remix-log.txt
+python3 scripts/find_and_tap.py "سويتش الموافقة التلقائية" >/dev/null 2>&1; sleep 4
+adb logcat -d | grep -a "WanasRemix: set" | tail -1 > shots/remix-set.txt || true
+cat shots/remix-set.txt
+grep -q "WanasRemix: set .* http=204" shots/remix-set.txt && echo "REMIX_SAVED" || echo "REMIX_SAVE_FAILED"
+python3 scripts/find_and_tap.py "سويتش الموافقة التلقائية" >/dev/null 2>&1; sleep 3
+adb exec-out screencap -p > shots/07bt-remix.png
+python3 scripts/find_and_tap.py "رجوع من الريمكس" >/dev/null 2>&1; sleep 2
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

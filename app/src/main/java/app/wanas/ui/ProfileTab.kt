@@ -57,7 +57,7 @@ import kotlinx.coroutines.withContext
 
 /** الملف الشخصي — الغلاف والصورة والبيانات الحقيقية من profiles + منشوراتك. */
 @Composable
-fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Unit = {}, onOpenSquads: () -> Unit = {}, onOpenPages: () -> Unit = {}, onOpenAdhkar: () -> Unit = {}, onOpenHadith: () -> Unit = {}, onOpenTasbih: () -> Unit = {}, onOpenPrayer: () -> Unit = {}, onOpenRamadan: () -> Unit = {}, onOpenStarred: () -> Unit = {}, onOpenVisitors: () -> Unit = {}, onOpenMemories: () -> Unit = {}, onOpenAsma: () -> Unit = {}, onOpenQuranDuas: () -> Unit = {}, onOpenCapsule: () -> Unit = {}) {
+fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Unit = {}, onOpenSquads: () -> Unit = {}, onOpenPages: () -> Unit = {}, onOpenAdhkar: () -> Unit = {}, onOpenHadith: () -> Unit = {}, onOpenTasbih: () -> Unit = {}, onOpenPrayer: () -> Unit = {}, onOpenRamadan: () -> Unit = {}, onOpenStarred: () -> Unit = {}, onOpenVisitors: () -> Unit = {}, onOpenMemories: () -> Unit = {}, onOpenAsma: () -> Unit = {}, onOpenQuranDuas: () -> Unit = {}, onOpenCapsule: () -> Unit = {}, onOpenThanks: () -> Unit = {}, onOpenRemix: () -> Unit = {}) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -381,6 +381,36 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                             .clickable { onOpenCapsule() }
                             .padding(14.dp)
                             .semantics { contentDescription = "كبسولة الزمن" },
+                    )
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    Text(
+                        "\uD83D\uDC9B  بطاقات شكر",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface, RoundedCornerShape(16.dp))
+                            .clickable { onOpenThanks() }
+                            .padding(14.dp)
+                            .semantics { contentDescription = "بطاقات شكر" },
+                    )
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    Text(
+                        "\u267B  الريمكس",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface, RoundedCornerShape(16.dp))
+                            .clickable { onOpenRemix() }
+                            .padding(14.dp)
+                            .semantics { contentDescription = "الريمكس" },
                     )
                 }
             }
