@@ -156,7 +156,7 @@ fun MemoriesScreen(client: SupabaseClient, onBack: () -> Unit) {
                 color = c.muted,
             )
             else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
-                items(list) { m ->
+                items(list, key = { it.id }) { m ->
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()

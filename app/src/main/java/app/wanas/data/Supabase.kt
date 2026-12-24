@@ -133,13 +133,12 @@ data class StarredMessage(
     val id: String,
     val peerName: String,
     val body: String,
-    mine: Boolean = true,
     val at: String = "",
 )
 
 data class ProfileVisitor(val name: String, val at: String)
 
-data class MemoryItem(val body: String, val yearsAgo: Int, val date: String)
+data class MemoryItem(val id: String, val body: String, val yearsAgo: Int, val date: String)
 
 class SupabaseClient(context: Context) {
 
@@ -1752,7 +1751,7 @@ class SupabaseClient(context: Context) {
     fun starred(): List<StarredMessage> {
         val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
         val raw = authedGet(
-            "/rest/v1/starred_messages?select=message_id,created_at&user_id=eq.$uid&order=created_at.desc&limit=200"
+            "/rest/v1/starred_messages?select=message_id,created_at&user_id=eq.$uid&order=created_at.desc&limit=300"
         ) ?: return emptyList()
         val ids = ArrayList<String>()
         try {
@@ -1813,7 +1812,7 @@ class SupabaseClient(context: Context) {
         val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
         val raw = authedGet(
             "/rest/v1/profile_visits?select=id,visitor_id,visited_at,profiles:visitor_id(username,display_name)" +
-                "&visited_id=eq.$uid&order=visited_at.desc&limit=60"
+                "&profile_id=eq.$uid&order=visited_at.desc&limit=60"
         ) ?: return emptyList()
         val out = ArrayList<ProfileVisitor>()
         try {
@@ -1847,8 +1846,12 @@ class SupabaseClient(context: Context) {
             val arr = JSONArray(body)
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
+                val media = o.optString("media_type")
                 out += MemoryItem(
-                    body = o.optString("body").ifBlank { "منشور وسائط" },
+                    id = o.optString("id"),
+                    body = o.optString("body").ifBlank {
+                        if (media.isEmpty() || media == "null") "منشور" else "منشور وسائط"
+                    },
                     yearsAgo = o.optInt("years_ago", 1),
                     date = o.optString("created_at"),
                 )
