@@ -2,6 +2,7 @@ package app.wanas.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,11 +38,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wanas.data.Cutout
+import app.wanas.data.ImageExport
+import app.wanas.data.Segmenter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** تفريغ صورة من خلفيتها — على الجهاز، من غير نت. */
+/**
+ * تفريغ صورة من خلفيتها — على الجهاز، من غير نت.
+ * الأول موديل تقسيم (MediaPipe Selfie Segmentation) لأن خلفيات الصور الحقيقية مش سادة،
+ * ولو الموديل مش متاح بيرجع لخوارزمية ألوان الحواف.
+ */
 @Composable
 fun CutoutScreen(onBack: () -> Unit) {
     val c = LocalWanasColors.current
@@ -51,10 +58,13 @@ fun CutoutScreen(onBack: () -> Unit) {
     var cut by remember { mutableStateOf<Bitmap?>(null) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("اختار صورة من المعرض") }
+    var method by remember { mutableStateOf("") }
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         busy = true
+        cut = null
+        method = ""
         note = "بنجهّز الصورة…"
         scope.launch {
             val bmp = withContext(Dispatchers.IO) {
@@ -66,13 +76,20 @@ fun CutoutScreen(onBack: () -> Unit) {
                 return@launch
             }
             original = bmp
-            val (out, ratio) = withContext(Dispatchers.IO) { Cutout.removeBackground(bmp) }
+            note = "بنفصل الشخص عن الخلفية…"
+            val result = withContext(Dispatchers.IO) {
+                val mask = Segmenter.foregroundMask(context, bmp)
+                if (mask != null) Cutout.applyMask(bmp, mask) to "model"
+                else Cutout.removeBackground(bmp) to "pixel"
+            }
+            val (out, ratio) = result.first
+            method = result.second
             cut = out
             busy = false
-            note = if (ratio < 0.01f) {
-                "الخلفية مش واضحة في الصورة دي — جرّب صورة بخلفية سادة"
-            } else {
-                "اتشال ${"%.0f".format(ratio * 100)}٪ من الصورة (الخلفية)"
+            note = when {
+                ratio < 0.01f -> "الخلفية مش واضحة في الصورة دي — جرّب صورة فيها شخص"
+                method == "model" -> "اتشال ${"%.0f".format(ratio * 100)}٪ من الصورة (الخلفية) — بموديل التقسيم"
+                else -> "اتشال ${"%.0f".format(ratio * 100)}٪ من الصورة (الخلفية)"
             }
         }
     }
@@ -122,6 +139,47 @@ fun CutoutScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             Text(note, style = MaterialTheme.typography.bodySmall, color = c.muted, textAlign = TextAlign.Center)
+
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth()) {
+                Text(
+                    "حفظ في الجهاز",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (cut == null) c.muted else c.background,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(if (cut == null) c.surface2 else c.gold, RoundedCornerShape(999.dp))
+                        .clickable(enabled = cut != null) {
+                            val bmp = cut ?: return@clickable
+                            val uri = ImageExport.saveToGallery(context, bmp)
+                            Toast.makeText(
+                                context,
+                                if (uri != null) "اتحفظت في معرض الصور" else "الحفظ فشل",
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                        .padding(vertical = 14.dp)
+                        .semantics { contentDescription = "حفظ النتيجة" },
+                )
+                Spacer(Modifier.size(10.dp))
+                Text(
+                    "مشاركة",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (cut == null) c.muted else c.text,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(c.surface2, RoundedCornerShape(999.dp))
+                        .clickable(enabled = cut != null) {
+                            val bmp = cut ?: return@clickable
+                            ImageExport.share(context, bmp)
+                        }
+                        .padding(vertical = 14.dp)
+                        .semantics { contentDescription = "مشاركة النتيجة" },
+                )
+            }
+
             Spacer(Modifier.height(14.dp))
             Text(
                 if (busy) "…" else "اختار صورة",

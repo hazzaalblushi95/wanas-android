@@ -102,7 +102,30 @@ object Cutout {
         val ratio = removed.toFloat() / (w * h)
         android.util.Log.i(
             "WanasCutout",
-            "removed=" + String.format(java.util.Locale.US, "%.2f", ratio) + " size=${w}x$h palette=${pal.size}",
+            "path=pixel removed=" + String.format(java.util.Locale.US, "%.2f", ratio) + " size=${w}x$h palette=${pal.size}",
+        )
+        return bmp to ratio
+    }
+
+    /** بيطبّق قناع شفافية (0..255) على الصورة — للنتيجة اللي جاية من الموديل. */
+    fun applyMask(src: Bitmap, mask: ByteArray): Pair<Bitmap, Float> {
+        val w = src.width
+        val h = src.height
+        val px = IntArray(w * h)
+        src.getPixels(px, 0, w, 0, 0, w, h)
+        var removed = 0
+        val out = IntArray(w * h)
+        for (p in 0 until w * h) {
+            val a = if (p < mask.size) mask[p].toInt() and 0xFF else 255
+            if (a < 128) removed++
+            out[p] = (a shl 24) or (px[p] and 0x00FFFFFF)
+        }
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        bmp.setPixels(out, 0, w, 0, 0, w, h)
+        val ratio = removed.toFloat() / (w * h)
+        android.util.Log.i(
+            "WanasCutout",
+            "path=model removed=" + String.format(java.util.Locale.US, "%.2f", ratio) + " size=${w}x$h",
         )
         return bmp to ratio
     }
