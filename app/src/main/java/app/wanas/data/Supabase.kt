@@ -25,6 +25,13 @@ data class Reactor(
     val avatarUrl: String?,
 )
 
+data class ChatMessage(
+    val id: String,
+    val body: String,
+    val mine: Boolean,
+    val createdAt: String,
+)
+
 data class MajlisRoom(
     val id: String,
     val title: String,
@@ -153,6 +160,66 @@ class SupabaseClient(context: Context) {
             ids.mapNotNull { byId[it] }
         }
         return ordered.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
+    }
+
+    /** رسائل محادثة واحدة مع شخص واحد — من direct_messages. */
+    fun thread(peerId: String, limit: Int = 200): List<ChatMessage> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        return try {
+            val request = Request.Builder()
+                .url(
+                    "${WanasConfig.SUPABASE_URL}/rest/v1/direct_messages" +
+                        "?select=id,sender_id,recipient_id,body,created_at" +
+                        "&or=(and(sender_id.eq.$uid,recipient_id.eq.$peerId),and(sender_id.eq.$peerId,recipient_id.eq.$uid))" +
+                        "&order=created_at.desc&limit=$limit",
+                )
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .get()
+                .build()
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) return emptyList()
+                val array = JSONArray(body)
+                (0 until array.length()).mapNotNull { i ->
+                    val o = array.optJSONObject(i) ?: return@mapNotNull null
+                    ChatMessage(
+                        id = o.optString("id"),
+                        body = o.optString("body"),
+                        mine = o.optString("sender_id") == uid,
+                        createdAt = o.optString("created_at"),
+                    )
+                }.reversed()
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    /** إرسال رسالة — كتابة حقيقية في direct_messages. */
+    fun sendMessage(peerId: String, text: String): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        if (text.isBlank()) return false
+        return try {
+            val payload = JSONObject()
+                .put("sender_id", uid)
+                .put("recipient_id", peerId)
+                .put("body", text)
+                .toString()
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/direct_messages")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=minimal")
+                .post(payload.toRequestBody(JSON))
+                .build()
+            http.newCall(request).execute().use { it.isSuccessful }
+        } catch (e: Exception) {
+            false
+        }
     }
 
     /** المجالس: الغرف الحقيقية من majlis_rooms + عدد الأعضاء من majlis_members. */

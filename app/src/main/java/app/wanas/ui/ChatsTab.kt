@@ -1,6 +1,7 @@
 package app.wanas.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,9 +44,20 @@ import kotlinx.coroutines.withContext
 fun ChatsTab(client: SupabaseClient) {
     val c = LocalWanasColors.current
     var chats by remember { mutableStateOf<List<Conversation>?>(null) }
+    var openPeer by remember { mutableStateOf<Conversation?>(null) }
 
     LaunchedEffect(Unit) {
         chats = withContext(Dispatchers.IO) { client.conversations() }
+    }
+
+    openPeer?.let { peer ->
+        ChatScreen(
+            client = client,
+            peerId = peer.peerId,
+            peerName = peer.name,
+            onBack = { openPeer = null },
+        )
+        return
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -54,12 +66,12 @@ fun ChatsTab(client: SupabaseClient) {
             Spacer(Modifier.width(12.dp))
             Text("جديد", style = MaterialTheme.typography.bodySmall, color = c.goldText)
         }
-        ChatsBody(chats)
+        ChatsBody(chats, onOpen = { openPeer = it })
     }
 }
 
 @Composable
-private fun ChatsBody(chats: List<Conversation>?) {
+private fun ChatsBody(chats: List<Conversation>?, onOpen: (Conversation) -> Unit) {
     val c = LocalWanasColors.current
     val list = chats
     when {
@@ -79,18 +91,19 @@ private fun ChatsBody(chats: List<Conversation>?) {
                 .fillMaxSize()
                 .semantics { contentDescription = "قائمة المحادثات" },
         ) {
-            items(list, key = { it.peerId }) { chat -> ChatRow(chat) }
+            items(list, key = { it.peerId }) { chat -> ChatRow(chat, onOpen) }
         }
     }
 }
 
 @Composable
-private fun ChatRow(chat: Conversation) {
+private fun ChatRow(chat: Conversation, onOpen: (Conversation) -> Unit) {
     val c = LocalWanasColors.current
     val initial = chat.name.trim().firstOrNull()?.toString() ?: "و"
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { onOpen(chat) }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
