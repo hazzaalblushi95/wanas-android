@@ -53,6 +53,8 @@ for i in $(seq 1 14); do
   if grep -q "بوست عام من الحساب التاني" shots/feed-scrolled.xml; then PUBLIC_FOUND=1; echo "PUBLIC_POST_AT_SCROLL_$i"; break; fi
 done
 adb exec-out screencap -p > shots/03i-public-post.png
+adb logcat -d -s WanasFeed > shots/feed-log.txt 2>/dev/null || true
+grep -o "FEED_COUNT=[0-9]* RANKED=[0-9]* HAS_PUBLIC=[a-z]*" shots/feed-log.txt | tail -2
 if [ "$PUBLIC_FOUND" = "1" ]; then echo "PUBLIC_POST_VISIBLE"; else echo "PUBLIC_POST_MISSING"; fi
 
 echo "=== 4d) two accounts: delivered / read ticks (نفس المحادثة مفتوحة) ==="

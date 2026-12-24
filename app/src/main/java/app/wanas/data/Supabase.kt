@@ -166,6 +166,11 @@ class SupabaseClient(context: Context) {
             ids.mapNotNull { byId[it] }
         }
         val withMedia = ordered.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
+        android.util.Log.i(
+            "WanasFeed",
+            "FEED_COUNT=" + withMedia.size + " RANKED=" + ids.size + " HAS_PUBLIC=" +
+                withMedia.any { it.body.contains("بوست عام") },
+        )
         // المشاركة: بنجيب البوست الأصلي اللي متضمّن جوه البوست الجديد
         val sharedIds = withMedia.mapNotNull { it.sharedPostId }.distinct()
         if (sharedIds.isEmpty()) return withMedia
