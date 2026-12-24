@@ -59,7 +59,8 @@ fun VideoPost(
     var isPlaying by remember(url) { mutableStateOf(false) }
     var ready by remember(url) { mutableStateOf(false) }
     // المقاس من الفيديو نفسه — مش 16:9 ثابت. الافتراضي 16:9 لحد ما الميتاداتا توصل.
-    var ratio by remember(url) { mutableStateOf(16f / 9f) }
+    // 0 = الميتاداتا لسه ما وصلتش — بنحجز إطار رأسي لحد ما توصل بدل ١٦:٩ غلط
+    var ratio by remember(url) { mutableStateOf(0f) }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val maxHeight = if (fillScreen) screenHeight else screenHeight * 0.65f
 
@@ -118,11 +119,17 @@ fun VideoPost(
     // aspectRatio لوحده بيتخطى السقف لأنه بيحسب الطول من العرض بعد القيود.
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val frameWidth = maxWidth
-        val natural = if (fillScreen) maxHeight else if (ratio > 0f) frameWidth / ratio else frameWidth * 9f / 16f
+        val known = ratio > 0f
+        val natural = if (fillScreen) maxHeight else if (known) frameWidth / ratio else maxHeight
         val capped = natural > maxHeight
         val frameHeight = if (capped) maxHeight else natural
         // لما الطول يتحدد بالسقف، العرض بيتحسب من الطول — وإلا الفيديو الرأسي بيتحط في إطار أعرض منه ويطلع شرايط سودا
-        val frameWidthDp = if (capped) frameHeight * ratio else frameWidth
+        val frameWidthDp = when {
+            fillScreen -> frameWidth
+            !known -> (frameHeight * 9f / 16f).coerceAtMost(frameWidth)
+            capped -> (frameHeight * ratio).coerceAtMost(frameWidth)
+            else -> frameWidth
+        }
         Box(
             modifier = Modifier
                 .width(frameWidthDp)

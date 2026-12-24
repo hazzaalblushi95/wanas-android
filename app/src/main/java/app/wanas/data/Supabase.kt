@@ -30,6 +30,8 @@ data class ChatMessage(
     val body: String,
     val mine: Boolean,
     val createdAt: String,
+    val delivered: Boolean = false,
+    val read: Boolean = false,
 )
 
 data class MajlisRoom(
@@ -194,7 +196,7 @@ class SupabaseClient(context: Context) {
             val request = Request.Builder()
                 .url(
                     "${WanasConfig.SUPABASE_URL}/rest/v1/direct_messages" +
-                        "?select=id,sender_id,recipient_id,body,created_at" +
+                        "?select=id,sender_id,recipient_id,body,created_at,read_at,delivered_at" +
                         "&or=(and(sender_id.eq.$uid,recipient_id.eq.$peerId),and(sender_id.eq.$peerId,recipient_id.eq.$uid))" +
                         "&order=created_at.desc&limit=$limit",
                 )
@@ -213,11 +215,33 @@ class SupabaseClient(context: Context) {
                         body = o.optString("body"),
                         mine = o.optString("sender_id") == uid,
                         createdAt = o.optString("created_at"),
+                        delivered = o.optString("delivered_at").isNotEmpty(),
+                        read = o.optString("read_at").isNotEmpty(),
                     )
                 }.reversed()
             }
         } catch (e: Exception) {
             emptyList()
+        }
+    }
+
+    /** تعليم رسايل الطرف التاني إنها اتقرأت — كتابة read_at. */
+    fun markThreadRead(peerId: String): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        return try {
+            val payload = JSONObject().put("read_at", java.time.Instant.now().toString()).toString()
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/direct_messages?sender_id=eq.$peerId&recipient_id=eq.$uid&read_at=is.null")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=minimal")
+                .patch(payload.toRequestBody(JSON))
+                .build()
+            http.newCall(request).execute().use { it.isSuccessful }
+        } catch (e: Exception) {
+            false
         }
     }
 
