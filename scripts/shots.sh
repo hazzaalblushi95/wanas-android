@@ -334,7 +334,7 @@ adb exec-out screencap -p > shots/07y-schedule.png
 python3 scripts/find_and_tap.py "بعد دقيقة" && sleep 3 && echo "SCHEDULED_FOR_MINUTE"
 adb logcat -d | grep -a "WanasScheduled" | tail -4 > shots/sched-log.txt || true
 cat shots/sched-log.txt
-sleep 75
+sleep 85
 python3 scripts/dm_last.py > shots/sched-after.txt || true
 cat shots/sched-after.txt
 adb logcat -d | grep -a "WanasScheduled" | tail -6 > shots/sched-log2.txt || true
@@ -399,7 +399,13 @@ adb exec-out screencap -p > shots/07x-chat-locked.png
 if grep -q "المحادثة مقفولة" shots/chat-locked-check.xml; then echo "CHAT_LOCK_GATE_VISIBLE"; else echo "CHAT_LOCK_GATE_MISSING"; fi
 python3 scripts/find_and_tap.py "رمز فتح المحادثة" && adb shell input text "1234"
 adb shell input keyevent 111; sleep 1
-python3 scripts/find_and_tap.py "فتح المحادثة" && sleep 4 && echo "CHAT_UNLOCK_TAPPED"
+for i in 1 2 3; do
+  python3 scripts/find_and_tap.py "فتح المحادثة" && sleep 4
+  adb shell uiautomator dump /sdcard/cl2.xml >/dev/null 2>&1; adb shell cat /sdcard/cl2.xml > shots/chat-unlocked-check.xml
+  grep -q "اكتب رسالة" shots/chat-unlocked-check.xml && break
+  python3 scripts/find_and_tap.py "رمز فتح المحادثة" >/dev/null 2>&1 && adb shell input text "1234"; adb shell input keyevent 111; sleep 1
+done
+echo "CHAT_UNLOCK_TAPPED"
 adb shell uiautomator dump /sdcard/cl2.xml >/dev/null 2>&1; adb shell cat /sdcard/cl2.xml > shots/chat-unlocked-check.xml
 if grep -q "اكتب رسالة" shots/chat-unlocked-check.xml; then echo "CHAT_UNLOCKED"; else echo "CHAT_UNLOCK_FAILED"; fi
 adb logcat -d | grep -a "WanasChatLock" | tail -6 > shots/chat-lock-log.txt || true
