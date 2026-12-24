@@ -173,6 +173,16 @@ for i in 1 2 3; do
 done
 adb exec-out screencap -p > shots/09-majlis-tab.png
 
+echo "=== 4f) composer ==="
+SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
+SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
+adb shell input tap $(( SW * 9 / 10 )) $(( SH - 150 ))
+sleep 4
+python3 scripts/find_and_tap.py "اكتب بوست" && sleep 4 && adb exec-out screencap -p > shots/10-composer.png && echo "COMPOSER_OPEN"
+python3 scripts/find_and_tap.py "نص البوست" && adb shell input text "skeleton%spost%sfrom%sCI" && sleep 2
+python3 scripts/find_and_tap.py "نشر البوست" && sleep 8 && adb exec-out screencap -p > shots/10b-after-post.png && echo "POST_SENT"
+adb shell uiautomator dump /sdcard/cp.xml >/dev/null 2>&1; adb shell cat /sdcard/cp.xml > shots/after-post-check.xml
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

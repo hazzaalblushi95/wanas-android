@@ -3,6 +3,9 @@ package app.wanas.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -187,6 +190,7 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
     var posts by remember { mutableStateOf<List<FeedPost>?>(null) }
     var reactions by remember { mutableStateOf<Map<String, Map<String, Int>>>(emptyMap()) }
     var reactorSheetFor by remember { mutableStateOf<String?>(null) }
+    var composerOpen by remember { mutableStateOf(false) }
     var reactorList by remember { mutableStateOf<List<Reactor>>(emptyList()) }
     var mine by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val myId = remember { client.userId }
@@ -303,6 +307,35 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
                 )
             }
         }
+        // زر النشر — فوق التاب بار على جنب
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 18.dp, bottom = 18.dp)
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(c.gold)
+                .clickable { composerOpen = true }
+                .semantics { contentDescription = "اكتب بوست" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("+", style = MaterialTheme.typography.headlineSmall, color = c.background)
+        }
+    }
+
+    if (composerOpen) {
+        ComposerSheet(
+            client = client,
+            onClose = { composerOpen = false },
+            onPosted = {
+                composerOpen = false
+                scope.launch {
+                    val loaded = withContext(Dispatchers.IO) { client.feed() }
+                    posts = loaded
+                    reloadReactions(loaded.map { it.id })
+                }
+            },
+        )
     }
 
     // شيت «مين تفاعل» — أسماء اللي تفاعلوا على البوست وصورتهم

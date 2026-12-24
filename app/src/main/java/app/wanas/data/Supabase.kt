@@ -162,6 +162,30 @@ class SupabaseClient(context: Context) {
         return ordered.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
     }
 
+    /** نشر بوست نصي — كتابة حقيقية في posts. */
+    fun createPost(body: String): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        if (body.isBlank()) return false
+        return try {
+            val payload = JSONObject()
+                .put("author_id", uid)
+                .put("body", body)
+                .toString()
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/posts")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=minimal")
+                .post(payload.toRequestBody(JSON))
+                .build()
+            http.newCall(request).execute().use { it.isSuccessful }
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     /** رسائل محادثة واحدة مع شخص واحد — من direct_messages. */
     fun thread(peerId: String, limit: Int = 200): List<ChatMessage> {
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()

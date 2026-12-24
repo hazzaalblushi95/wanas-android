@@ -1,6 +1,7 @@
 package app.wanas.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,11 +67,11 @@ fun ChatScreen(
 
     Column(modifier = Modifier.fillMaxSize().semantics { contentDescription = "شاشة محادثة" }) {
         TabHeader(peerName) {
-            Text(
-                "رجوع",
-                style = MaterialTheme.typography.bodySmall,
-                color = c.goldText,
-                modifier = Modifier.clickable { onBack() },
+            androidx.compose.material3.Icon(
+                imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "رجوع",
+                tint = c.goldText,
+                modifier = Modifier.size(26.dp).clickable { onBack() },
             )
         }
         val list = messages
@@ -114,18 +115,21 @@ fun ChatScreen(
                     unfocusedContainerColor = c.surface2,
                     focusedTextColor = c.text,
                     unfocusedTextColor = c.text,
-                    focusedIndicatorColor = c.gold,
-                    unfocusedIndicatorColor = c.border,
+                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                     cursorColor = c.gold,
                 ),
-                modifier = Modifier.weight(1f).semantics { contentDescription = "خانة الرسالة" },
+                modifier = Modifier
+                    .weight(1f)
+                    .border(1.dp, c.muted.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                    .semantics { contentDescription = "خانة الرسالة" },
             )
             Spacer(Modifier.width(8.dp))
             Box(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(if (draft.isBlank() || sending) c.surface2 else c.gold)
+                    .background(c.gold.copy(alpha = if (draft.isBlank() || sending) 0.45f else 1f))
                     .clickable(enabled = draft.isNotBlank() && !sending) {
                         val text = draft.trim()
                         draft = ""
