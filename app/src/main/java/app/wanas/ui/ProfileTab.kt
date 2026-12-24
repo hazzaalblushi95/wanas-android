@@ -72,6 +72,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
     var query by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("all") }
     var peopleKind by remember { mutableStateOf<String?>(null) }
+    var badgesOpen by remember { mutableStateOf(false) }
 
     suspend fun sign(path: String?): String? {
         if (path.isNullOrBlank()) return null
@@ -133,6 +134,11 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
     val name = me?.displayName?.takeIf { it.isNotBlank() }
         ?: me?.username.orEmpty().ifEmpty { "ونس" }
     val handle = me?.username?.takeIf { it.isNotBlank() }
+
+    if (badgesOpen) {
+        BadgesScreen(current = me?.tone, onBack = { badgesOpen = false })
+        return
+    }
 
     peopleKind?.let { kind ->
         PeopleListScreen(client = client, kind = kind, onBack = { peopleKind = null })
@@ -224,7 +230,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                         Text(name, style = MaterialTheme.typography.titleLarge, color = c.text)
                         if (me?.verified == true) {
                             Spacer(Modifier.width(6.dp))
-                            Text("✓", style = MaterialTheme.typography.titleMedium, color = c.goldText)
+                            VerifiedBadge(tone = me?.tone, size = 18.dp, modifier = Modifier.semantics { contentDescription = "موثّق" })
                         }
                     }
                     handle?.let {
@@ -285,6 +291,21 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                             .clickable { onOpenCutout() }
                             .padding(14.dp)
                             .semantics { contentDescription = "تفريغ صورة" },
+                    )
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    Text(
+                        "\u2714  شارات التوثيق (١٥ لون)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface, RoundedCornerShape(16.dp))
+                            .clickable { badgesOpen = true }
+                            .padding(14.dp)
+                            .semantics { contentDescription = "شارات التوثيق" },
                     )
                 }
             }

@@ -88,6 +88,7 @@ data class Profile(
     val education: String? = null,
     val socialStatus: String? = null,
     val verified: Boolean = false,
+    val tone: String? = null,
 )
 
 private const val KEY_TOKEN = "access_token"
@@ -155,7 +156,7 @@ class SupabaseClient(context: Context) {
         if (!prefs.contains(KEY_USER)) netLog("profile", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return null
         val url = "${WanasConfig.SUPABASE_URL}/rest/v1/profiles" +
-            "?select=id,display_name,username,avatar_url,cover_url,bio,link_url,city,work,education,social_status,is_verified" +
+            "?select=id,display_name,username,avatar_url,cover_url,bio,link_url,city,work,education,social_status,is_verified,verification_tone" +
             "&id=eq.$uid&limit=1"
         val request = Request.Builder()
             .url(url)
@@ -186,6 +187,7 @@ class SupabaseClient(context: Context) {
                             education = str("education"),
                             socialStatus = str("social_status"),
                             verified = row.optBoolean("is_verified", false),
+                            tone = str("verification_tone"),
                         )
                     }
                 }

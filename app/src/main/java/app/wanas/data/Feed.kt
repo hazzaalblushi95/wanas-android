@@ -8,6 +8,7 @@ data class FeedPost(
     val authorName: String,
     val authorUsername: String?,
     val verified: Boolean,
+    val tone: String? = null,
     val body: String,
     val mediaType: String?,
     val mediaPath: String?,
@@ -21,7 +22,7 @@ data class FeedPost(
 
 internal const val FEED_SELECT =
     "id,author_id,body,media_type,media_url,created_at,likes_count,comments_count,shared_post_id," +
-        "profiles!posts_author_id_fkey(username,display_name,is_verified)"
+        "profiles!posts_author_id_fkey(username,display_name,is_verified,verification_tone)"
 
 internal fun parsePost(o: JSONObject): FeedPost {
     val profile = o.optJSONObject("profiles")
@@ -36,6 +37,7 @@ internal fun parsePost(o: JSONObject): FeedPost {
         authorName = display.ifEmpty { username.ifEmpty { "ونس" } },
         authorUsername = username.ifEmpty { null },
         verified = profile?.optBoolean("is_verified") == true,
+        tone = profile?.optString("verification_tone")?.takeIf { it.isNotEmpty() && it != "null" },
         body = o.optString("body"),
         mediaType = mediaType,
         mediaPath = mediaUrl,

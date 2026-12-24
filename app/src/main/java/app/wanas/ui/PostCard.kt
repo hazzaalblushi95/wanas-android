@@ -116,12 +116,7 @@ fun PostCard(
                     )
                     if (post.verified) {
                         Spacer(Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.Outlined.Verified,
-                            contentDescription = "موثّق",
-                            tint = c.gold,
-                            modifier = Modifier.size(14.dp),
-                        )
+                        VerifiedBadge(tone = post.tone, size = 15.dp, modifier = Modifier.semantics { contentDescription = "موثّق" })
                     }
                 }
                 post.authorUsername?.let {
