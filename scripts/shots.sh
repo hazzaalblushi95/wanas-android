@@ -197,6 +197,11 @@ python3 scripts/find_and_tap.py "إرسال" && sleep 7 && adb exec-out screenca
 python3 scripts/qa2_pair.py deliver && sleep 9 && adb exec-out screencap -p > shots/07n-2acc-delivered.png && echo "QA2_DELIVERED_SHOT"
 python3 scripts/qa2_pair.py read && sleep 9 && adb exec-out screencap -p > shots/07o-2acc-read.png && echo "QA2_READ_SHOT"
 
+echo "=== realtime evidence ==="
+adb logcat -d -s WanasRealtime > shots/realtime-log.txt 2>/dev/null || true
+grep -q "REALTIME_OPEN" shots/realtime-log.txt && echo "REALTIME_OPENED" || echo "REALTIME_NOT_OPEN"
+grep -q "REALTIME_EVENT" shots/realtime-log.txt && echo "REALTIME_EVENT_SEEN" || echo "REALTIME_NO_EVENT"
+
 echo "=== 4d) profile tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
 SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
