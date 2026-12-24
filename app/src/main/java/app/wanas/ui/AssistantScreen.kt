@@ -34,12 +34,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.asImageBitmap
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private data class AiTurn(val mine: Boolean, val text: String)
+private data class AiTurn(val mine: Boolean, val text: String, val image: android.graphics.Bitmap? = null)
 
 /** مساعد ونس — بيستخدم دالة ai-chat اللي على السيرفر (نفس اللي التطبيق الحالي بيستخدمها). */
 @Composable
@@ -48,6 +49,7 @@ fun AssistantScreen(client: SupabaseClient, onBack: () -> Unit) {
     var turns by remember { mutableStateOf(listOf<AiTurn>()) }
     var draft by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var imageMode by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -59,7 +61,21 @@ fun AssistantScreen(client: SupabaseClient, onBack: () -> Unit) {
         error = null
         turns = turns + AiTurn(true, text)
         busy = true
+        val wantImage = imageMode
         scope.launch {
+            if (wantImage) {
+                val img = withContext(Dispatchers.IO) { client.aiImage(text) }
+                busy = false
+                if (img == null) {
+                    error = "مقدرتش أعمل الصورة دلوقتي، جرّب وصف تاني"
+                } else {
+                    val bytes = android.util.Base64.decode(img.second, android.util.Base64.DEFAULT)
+                    val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    android.util.Log.i("WanasAi", "image decoded bytes=${bytes.size} bitmap=${bmp?.width}x${bmp?.height}")
+                    turns = turns + AiTurn(false, "اتفضل الصورة", bmp)
+                }
+                return@launch
+            }
             val history = turns.map { if (it.mine) "user" to it.text else "assistant" to it.text }
             val reply = withContext(Dispatchers.IO) { client.aiChat(history) }
             busy = false
@@ -117,6 +133,17 @@ fun AssistantScreen(client: SupabaseClient, onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             horizontalArrangement = if (t.mine) Arrangement.Start else Arrangement.End,
                         ) {
+                            if (t.image != null) {
+                                androidx.compose.foundation.Image(
+                                    bitmap = t.image.asImageBitmap(),
+                                    contentDescription = "صورة من المساعد",
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.8f)
+                                        .background(c.surface2, RoundedCornerShape(14.dp)),
+                                )
+                                return@Row
+                            }
                             Text(
                                 t.text,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -155,6 +182,18 @@ fun AssistantScreen(client: SupabaseClient, onBack: () -> Unit) {
                     .semantics { contentDescription = "سؤال للمساعد" },
             )
             Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .height(48.dp)
+                    .width(48.dp)
+                    .background(if (imageMode) c.gold else c.surface2, RoundedCornerShape(999.dp))
+                    .clickable { imageMode = !imageMode }
+                    .semantics { contentDescription = "وضع الصور" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("\uD83D\uDDBC", fontSize = 17.sp)
+            }
+            Spacer(Modifier.width(6.dp))
             Box(
                 modifier = Modifier
                     .height(48.dp)

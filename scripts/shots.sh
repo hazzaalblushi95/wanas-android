@@ -362,6 +362,15 @@ python3 scripts/find_and_tap.py "ابعت للمساعد" && sleep 12 && echo "A
 adb exec-out screencap -p > shots/07ab-assistant.png
 adb shell uiautomator dump /sdcard/ai.xml >/dev/null 2>&1; adb shell cat /sdcard/ai.xml > shots/assistant-check.xml
 grep -a "WanasAi" shots/logcat.txt 2>/dev/null | tail -2
+# توليد صورة من نفس الشاشة
+python3 scripts/find_and_tap.py "وضع الصور" && sleep 2 && echo "IMAGE_MODE_ON"
+python3 scripts/find_and_tap.py "سؤال للمساعد" && adb shell input text "a%swhite%scat"
+adb shell input keyevent 111; sleep 1
+python3 scripts/find_and_tap.py "ابعت للمساعد" && sleep 30 && echo "IMAGE_REQUESTED"
+adb exec-out screencap -p > shots/07ac-assistant-image.png
+adb logcat -d | grep -a "WanasAi" | tail -4 > shots/ai-image-log.txt || true
+cat shots/ai-image-log.txt
+grep -q "image decoded" shots/ai-image-log.txt && echo "AI_IMAGE_OK" || echo "AI_IMAGE_FAILED"
 python3 scripts/find_and_tap.py "رجوع من المساعد" >/dev/null 2>&1; sleep 2
 
 echo "=== 4d1) who can message me: set to friends, then back to everyone ==="

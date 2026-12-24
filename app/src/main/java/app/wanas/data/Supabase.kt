@@ -922,6 +922,36 @@ class SupabaseClient(context: Context) {
         return sendMessage(recipientId, body, null, m.mediaType, m.mediaUrl)
     }
 
+    /** توليد صورة: دالة ai-image (سلسلة مزوّدات مجانية على السيرفر). بترجّع (mime, base64). */
+    fun aiImage(prompt: String): Pair<String, String>? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("aiImage", "no session token"); return null }
+        return try {
+            val payload = JSONObject().put("prompt", prompt).put("size", "1024x1024").toString()
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/functions/v1/ai-image")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toRequestBody(JSON))
+                .build()
+            http.newCall(request).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                if (!r.isSuccessful) {
+                    netLog("aiImage", "http ${r.code} ${body.take(200)}")
+                    return null
+                }
+                val o = JSONObject(body)
+                val b64 = o.optString("image_base64")
+                val mime = o.optString("mime").ifEmpty { "image/jpeg" }
+                android.util.Log.i("WanasAi", "image ok=${o.optBoolean("ok")} bytes=${b64.length} mime=$mime")
+                if (b64.isEmpty()) null else mime to b64
+            }
+        } catch (e: Exception) {
+            netLog("aiImage", "threw ${e.message}")
+            null
+        }
+    }
+
     /** مساعد ونس: نفس دالة السيرفر اللي التطبيق الحالي بيستخدمها (ai-chat). */
     fun aiChat(messages: List<Pair<String, String>>): String? {
         val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("aiChat", "no session token"); return null }
