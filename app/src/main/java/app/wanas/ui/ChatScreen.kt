@@ -324,8 +324,8 @@ fun ChatScreen(
         kotlinx.coroutines.delay(12000)
         while (true) {
             kotlinx.coroutines.delay(10000)
-            // تحديث احتياطي كل ١٠ ثواني طول ما المحادثة مفتوحة — أرخص من إن العلامة تفضل غلط
-            if (true) {
+            // بولنج احتياطي بس: بيشتغل لما القناة تقع، مش وهي متصلة
+            if (!watcher.connected) {
                 val fresh = withContext(Dispatchers.IO) { client.thread(peerId) }
                 val current = messages
                 val changed = current == null || fresh.size != current.size ||
