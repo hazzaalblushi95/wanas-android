@@ -342,6 +342,17 @@ cat shots/sched-log2.txt
 grep -q "ok=true" shots/sched-log2.txt && echo "SCHEDULED_SENT" || echo "SCHEDULED_NOT_SENT"
 adb exec-out screencap -p > shots/07z-scheduled-sent.png
 
+echo "=== 4c13) notifications screen + unread badge ==="
+python3 scripts/find_and_tap.py "الرئيسية" >/dev/null 2>&1; sleep 3
+python3 scripts/find_and_tap.py "الإشعارات" && sleep 5 && echo "NOTIFS_OPENED"
+adb shell uiautomator dump /sdcard/nt.xml >/dev/null 2>&1; adb shell cat /sdcard/nt.xml > shots/notifs-check.xml
+adb exec-out screencap -p > shots/07aa-notifications.png
+if grep -qE "مفيش إشعارات|بنجيب الإشعارات" shots/notifs-check.xml; then echo "NOTIFS_SCREEN_EMPTY_OR_LOADING"; else echo "NOTIFS_SCREEN_HAS_ROWS"; fi
+adb logcat -d | grep -a "WanasNotifs" | tail -4 > shots/notifs-log.txt || true
+cat shots/notifs-log.txt
+python3 scripts/find_and_tap.py "رجوع" >/dev/null 2>&1 || adb shell input keyevent 4
+sleep 2
+
 echo "=== 4d1) who can message me: set to friends, then back to everyone ==="
 python3 scripts/find_and_tap.py "الملف الشخصي" >/dev/null 2>&1; sleep 3
 python3 scripts/find_and_tap.py "مين يقدر يبعتلك الأصدقاء بس" && sleep 3 && echo "WHO_FRIENDS_TAPPED"
