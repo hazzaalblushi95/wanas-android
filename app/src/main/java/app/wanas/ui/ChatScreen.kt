@@ -320,8 +320,9 @@ fun ChatScreen(
     LaunchedEffect(peerId) {
         kotlinx.coroutines.delay(12000)
         while (true) {
-            kotlinx.coroutines.delay(8000)
-            if (!watcher.connected || !watcher.gotEvent) {
+            kotlinx.coroutines.delay(10000)
+            // تحديث احتياطي كل ١٠ ثواني طول ما المحادثة مفتوحة — أرخص من إن العلامة تفضل غلط
+            if (true) {
                 val fresh = withContext(Dispatchers.IO) { client.thread(peerId) }
                 val current = messages
                 val changed = current == null || fresh.size != current.size ||

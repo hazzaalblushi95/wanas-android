@@ -51,7 +51,13 @@ class RealtimeWatcher(
                 val join = JSONObject()
                     .put("topic", topic)
                     .put("event", "phx_join")
-                    .put("payload", JSONObject().put("config", JSONObject().put("postgres_changes", changes)))
+                    .put(
+                        "payload",
+                        JSONObject()
+                            .put("config", JSONObject().put("postgres_changes", changes))
+                            // التوكن لازم يتبعت مع الانضمام عشان RLS تسمح ببث الصفوف
+                            .put("access_token", accessToken),
+                    )
                     .put("ref", ref.getAndIncrement().toString())
                 webSocket.send(join.toString())
                 val auth = JSONObject()
