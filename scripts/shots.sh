@@ -196,7 +196,11 @@ sleep 5
 adb shell uiautomator dump /sdcard/sh.xml >/dev/null 2>&1; adb shell cat /sdcard/sh.xml > shots/share-check.xml
 adb exec-out screencap -p > shots/03h-share.png
 if grep -q "البوست الأصلي" shots/share-check.xml; then echo "SHARE_EMBED_VISIBLE"; else echo "SHARE_EMBED_MISSING"; fi
-if grep -q "بوست عام من الحساب التاني" shots/share-check.xml; then echo "PUBLIC_POST_VISIBLE"; else echo "PUBLIC_POST_MISSING"; fi
+# البوست العام بييجي بعد بوستات المتابعة — بننزل في الفيد قبل الفحص
+for i in 1 2 3 4; do adb shell input swipe $(( SW / 2 )) $(( SH * 7 / 10 )) $(( SW / 2 )) $(( SH * 2 / 10 )) 300; sleep 2; done
+adb shell uiautomator dump /sdcard/pf.xml >/dev/null 2>&1; adb shell cat /sdcard/pf.xml > shots/feed-scrolled.xml
+adb exec-out screencap -p > shots/03i-public-post.png
+if grep -q "بوست عام من الحساب التاني" shots/feed-scrolled.xml; then echo "PUBLIC_POST_VISIBLE"; else echo "PUBLIC_POST_MISSING"; fi
 
 echo "=== 4d) two accounts: delivered / read ticks (نفس المحادثة مفتوحة) ==="
 python3 scripts/find_and_tap.py "خانة الرسالة" && adb shell input text "two%saccounts%stest" && sleep 1
