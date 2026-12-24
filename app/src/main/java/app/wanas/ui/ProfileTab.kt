@@ -57,7 +57,7 @@ import kotlinx.coroutines.withContext
 
 /** الملف الشخصي — الغلاف والصورة والبيانات الحقيقية من profiles + منشوراتك. */
 @Composable
-fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Unit = {}, onOpenSquads: () -> Unit = {}, onOpenPages: () -> Unit = {}, onOpenAdhkar: () -> Unit = {}, onOpenHadith: () -> Unit = {}, onOpenTasbih: () -> Unit = {}, onOpenPrayer: () -> Unit = {}, onOpenRamadan: () -> Unit = {}) {
+fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Unit = {}, onOpenSquads: () -> Unit = {}, onOpenPages: () -> Unit = {}, onOpenAdhkar: () -> Unit = {}, onOpenHadith: () -> Unit = {}, onOpenTasbih: () -> Unit = {}, onOpenPrayer: () -> Unit = {}, onOpenRamadan: () -> Unit = {}, onOpenStarred: () -> Unit = {}, onOpenVisitors: () -> Unit = {}, onOpenMemories: () -> Unit = {}) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -291,6 +291,51 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                             .clickable { onOpenCutout() }
                             .padding(14.dp)
                             .semantics { contentDescription = "تفريغ صورة" },
+                    )
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    Text(
+                        "\u2B50  رسائل مميزة",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface, RoundedCornerShape(16.dp))
+                            .clickable { onOpenStarred() }
+                            .padding(14.dp)
+                            .semantics { contentDescription = "رسائل مميزة" },
+                    )
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    Text(
+                        "\uD83D\uDC41  زوار ركنك",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface, RoundedCornerShape(16.dp))
+                            .clickable { onOpenVisitors() }
+                            .padding(14.dp)
+                            .semantics { contentDescription = "زوار ركنك" },
+                    )
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    Text(
+                        "\uD83D\uDD70  ذكريات ونس",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface, RoundedCornerShape(16.dp))
+                            .clickable { onOpenMemories() }
+                            .padding(14.dp)
+                            .semantics { contentDescription = "ذكريات ونس" },
                     )
                 }
             }

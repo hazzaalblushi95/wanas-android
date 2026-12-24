@@ -744,6 +744,31 @@ adb exec-out screencap -p > shots/07bk-ramadan-tasbih.png
 python3 scripts/find_and_tap.py "أذكار رمضان" && sleep 3 && echo "RAMADAN_ADHKAR_LINK"
 python3 scripts/find_and_tap.py "رجوع من الأذكار" >/dev/null 2>&1; sleep 2
 
+echo "=== 4c25) starred, visitors, memories (rows 267, 266) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+python3 scripts/find_and_tap_deep.py "رسائل مميزة" 8 && sleep 4 && echo "STARRED_OPENED"
+adb logcat -d | grep -a "WanasStarred" | tail -2 > shots/starred-log.txt || true
+cat shots/starred-log.txt
+grep -q "WanasStarred: count=" shots/starred-log.txt && echo "STARRED_OK" || echo "STARRED_FAILED"
+adb exec-out screencap -p > shots/07bl-starred.png
+python3 scripts/find_and_tap.py "رجوع من المميزة" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap_deep.py "زوار ركنك" 8 && sleep 4 && echo "VISITORS_OPENED"
+adb logcat -d | grep -a "WanasVisitors" | tail -2 > shots/visitors-log.txt || true
+cat shots/visitors-log.txt
+grep -q "WanasVisitors: count=" shots/visitors-log.txt && echo "VISITORS_OK" || echo "VISITORS_FAILED"
+adb exec-out screencap -p > shots/07bm-visitors.png
+python3 scripts/find_and_tap.py "رجوع من الزوار" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap_deep.py "ذكريات ونس" 8 && sleep 4 && echo "MEMORIES_OPENED"
+adb logcat -d | grep -a "WanasMemories" | tail -2 > shots/memories-log.txt || true
+cat shots/memories-log.txt
+grep -q "WanasMemories: count=" shots/memories-log.txt && echo "MEMORIES_OK" || echo "MEMORIES_FAILED"
+adb exec-out screencap -p > shots/07bn-memories.png
+python3 scripts/find_and_tap.py "رجوع من الذكريات" >/dev/null 2>&1; sleep 2
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

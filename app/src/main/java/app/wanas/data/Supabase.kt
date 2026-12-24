@@ -129,6 +129,18 @@ data class PageRow(
     val verified: Boolean,
 )
 
+data class StarredMessage(
+    val id: String,
+    val peerName: String,
+    val body: String,
+    mine: Boolean = true,
+    val at: String = "",
+)
+
+data class ProfileVisitor(val name: String, val at: String)
+
+data class MemoryItem(val body: String, val yearsAgo: Int, val date: String)
+
 class SupabaseClient(context: Context) {
 
     /** أي فشل شبكة بيتسجل بمسمّاه — مفيش فشل صامت في الطبقة دي. */
@@ -1734,5 +1746,117 @@ class SupabaseClient(context: Context) {
         return if (ok) true to "الصفحة اتعملت" else {
             if (code == 409 || body.contains("23505")) false to "الهاندل ده محجوز لصفحة تانية" else false to "الإنشاء فشل"
         }
+    }
+    // ===== الرسائل المميزة والزوار والذكريات =====
+
+    fun starred(): List<StarredMessage> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val raw = authedGet(
+            "/rest/v1/starred_messages?select=message_id,created_at&user_id=eq.$uid&order=created_at.desc&limit=200"
+        ) ?: return emptyList()
+        val ids = ArrayList<String>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) ids += arr.getJSONObject(i).optString("message_id")
+        } catch (e: Exception) {
+            netLog("starred", "parse ${e.message}")
+        }
+        if (ids.isEmpty()) return emptyList()
+        val body = authedGet(
+            "/rest/v1/direct_messages?select=id,sender_id,recipient_id,body,media_type,created_at" +
+                "&id=in.(${ids.joinToString(",")})&deleted_at=is.null"
+        ) ?: return emptyList()
+        val peers = LinkedHashSet<String>()
+        val rows = ArrayList<Triple<String, String, String>>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val sender = o.optString("sender_id")
+                val recipient = o.optString("recipient_id")
+                val peer = if (sender == uid) recipient else sender
+                peers += peer
+                val text = o.optString("body").ifBlank {
+                    when (o.optString("media_type")) {
+                        "image" -> "[صورة]"
+                        "audio" -> "[رسالة صوتية]"
+                        "video" -> "[فيديو]"
+                        else -> "[مرفق]"
+                    }
+                }
+                rows += Triple(o.optString("id"), peer, text)
+            }
+        } catch (e: Exception) {
+            netLog("starred", "parse2 ${e.message}")
+        }
+        if (rows.isEmpty()) return emptyList()
+        val names = HashMap<String, String>()
+        val profs = authedGet("/rest/v1/profiles?select=id,username,display_name&id=in.(${peers.joinToString(",")})")
+        try {
+            val arr = JSONArray(profs ?: "[]")
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                names[o.optString("id")] = o.optString("display_name").takeIf { it.isNotEmpty() && it != "null" }
+                    ?: o.optString("username").takeIf { it.isNotEmpty() && it != "null" } ?: "مستخدم"
+            }
+        } catch (e: Exception) {
+            netLog("starred", "parse3 ${e.message}")
+        }
+        val out = rows.map { r ->
+            StarredMessage(id = r.first, peerName = names[r.second] ?: "مستخدم", body = r.third)
+        }
+        android.util.Log.i("WanasStarred", "count=" + out.size)
+        return out
+    }
+
+    fun visitors(): List<ProfileVisitor> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val raw = authedGet(
+            "/rest/v1/profile_visits?select=id,visitor_id,visited_at,profiles:visitor_id(username,display_name)" +
+                "&visited_id=eq.$uid&order=visited_at.desc&limit=60"
+        ) ?: return emptyList()
+        val out = ArrayList<ProfileVisitor>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val p = o.optJSONObject("profiles")
+                val name = p?.optString("display_name")?.takeIf { it.isNotEmpty() && it != "null" }
+                    ?: p?.optString("username")?.takeIf { it.isNotEmpty() && it != "null" }
+                    ?: "مستخدم"
+                out += ProfileVisitor(name = name, at = o.optString("visited_at"))
+            }
+        } catch (e: Exception) {
+            netLog("visitors", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasVisitors", "count=" + out.size)
+        return out
+    }
+
+    fun memories(): List<MemoryItem> {
+        val payload = JSONObject().put("p_limit", 50).toString()
+        val res = authedSend("POST", "/rest/v1/rpc/wanas_memories", payload)
+        val code = res.first
+        val body = res.second
+        if (code !in 200..299) {
+            netLog("memories", "http $code ${body.take(120)}")
+            return emptyList()
+        }
+        val out = ArrayList<MemoryItem>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += MemoryItem(
+                    body = o.optString("body").ifBlank { "منشور وسائط" },
+                    yearsAgo = o.optInt("years_ago", 1),
+                    date = o.optString("created_at"),
+                )
+            }
+        } catch (e: Exception) {
+            netLog("memories", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasMemories", "count=" + out.size)
+        return out
     }
 }
