@@ -316,6 +316,40 @@ for i in 1 2 3; do
 done
 adb exec-out screencap -p > shots/08-profile-tab.png
 
+echo "=== 4d2) app PIN: set, restart, unlock, remove ==="
+python3 scripts/find_and_tap.py "قفل التطبيق" && sleep 2 && echo "PIN_CARD_OPENED"
+python3 scripts/find_and_tap.py "رمز جديد" && adb shell input text "1234"
+python3 scripts/find_and_tap.py "تأكيد الرمز" && adb shell input text "1234"
+adb shell input keyevent 4
+sleep 1
+python3 scripts/find_and_tap.py "حفظ الرمز" && sleep 3 && echo "PIN_SAVED_TAPPED"
+adb shell uiautomator dump /sdcard/pinsave.xml >/dev/null 2>&1; adb shell cat /sdcard/pinsave.xml > shots/pin-saved.xml
+adb exec-out screencap -p > shots/08b-pin-set.png
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+adb shell uiautomator dump /sdcard/gate.xml >/dev/null 2>&1; adb shell cat /sdcard/gate.xml > shots/pin-gate.xml
+adb exec-out screencap -p > shots/08c-pin-gate.png
+if grep -q "ونس مقفول" shots/pin-gate.xml; then echo "PIN_GATE_VISIBLE"; else echo "PIN_GATE_MISSING"; fi
+python3 scripts/find_and_tap.py "رمز PIN" && adb shell input text "1234"
+adb shell input keyevent 4
+sleep 1
+python3 scripts/find_and_tap.py "فتح القفل" && sleep 6 && echo "PIN_UNLOCK_TAPPED"
+adb shell uiautomator dump /sdcard/home2.xml >/dev/null 2>&1; adb shell cat /sdcard/home2.xml > shots/pin-home.xml
+adb exec-out screencap -p > shots/08d-pin-unlocked.png
+if grep -q "الرئيسية" shots/pin-home.xml; then echo "PIN_UNLOCKED_HOME"; else echo "PIN_UNLOCK_FAILED"; fi
+# نشيل القفل بعد الاختبار عشان الخطوات اللي بعده متتقفلش
+python3 scripts/find_and_tap.py "الملف الشخصي" >/dev/null 2>&1; sleep 3
+python3 scripts/find_and_tap.py "قفل التطبيق" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap.py "شيل القفل" && sleep 2 && echo "PIN_REMOVED"
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 10
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الرئيسية" >/dev/null 2>&1 || true
+sleep 2
+
 echo "=== 4e) majlis tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
 SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
