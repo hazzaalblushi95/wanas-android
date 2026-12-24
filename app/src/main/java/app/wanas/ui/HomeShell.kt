@@ -104,6 +104,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var showHadith by remember { mutableStateOf(false) }
     var showTasbih by remember { mutableStateOf(false) }
     var showPrayer by remember { mutableStateOf(false) }
+    var showRamadan by remember { mutableStateOf(false) }
     var unread by remember { mutableIntStateOf(0) }
     var unreadChats by remember { mutableIntStateOf(0) }
 
@@ -172,6 +173,14 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             PrayerScreen(onBack = { showPrayer = false })
             return@Column
         }
+        if (showRamadan) {
+            RamadanScreen(
+                onBack = { showRamadan = false },
+                onOpenAdhkar = { showRamadan = false; showAdhkar = true },
+                onOpenHadith = { showRamadan = false; showHadith = true },
+            )
+            return@Column
+        }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (selected == 0) {
                 HomeTab(client = client, profile = profile, loading = loadingProfile)
@@ -182,7 +191,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             } else if (selected == 3) {
                 ChatsTab(client = client)
             } else if (selected == 4) {
-                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true }, onOpenAdhkar = { showAdhkar = true }, onOpenHadith = { showHadith = true }, onOpenTasbih = { showTasbih = true }, onOpenPrayer = { showPrayer = true })
+                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true }, onOpenAdhkar = { showAdhkar = true }, onOpenHadith = { showHadith = true }, onOpenTasbih = { showTasbih = true }, onOpenPrayer = { showPrayer = true }, onOpenRamadan = { showRamadan = true })
             } else {
                 PlaceholderTab(TABS[selected].label)
             }

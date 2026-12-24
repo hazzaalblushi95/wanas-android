@@ -724,6 +724,26 @@ grep -q "city=الجيزة" shots/prayer-log2.txt && echo "PRAYER_CITY_OK" || ec
 adb exec-out screencap -p > shots/07bi-prayer-giza.png
 python3 scripts/find_and_tap.py "رجوع من الصلاة" >/dev/null 2>&1; sleep 2
 
+echo "=== 4c24) ramadan screen (row 275) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+python3 scripts/find_and_tap_deep.py "رمضان" 8 && sleep 4 && echo "RAMADAN_OPENED"
+adb logcat -d | grep -a "WanasRamadan" | tail -3 > shots/ramadan-log.txt || true
+cat shots/ramadan-log.txt
+grep -q "hijri=" shots/ramadan-log.txt && echo "RAMADAN_HIJRI_OK" || echo "RAMADAN_HIJRI_FAILED"
+adb exec-out screencap -p > shots/07bj-ramadan.png
+python3 scripts/find_and_tap.py "سبحة رمضان" && sleep 1
+python3 scripts/find_and_tap.py "سبحة رمضان" && sleep 1
+adb logcat -d | grep -a "tasbih count=" | tail -2 > shots/ramadan-tasbih.txt || true
+cat shots/ramadan-tasbih.txt
+grep -q "tasbih count=" shots/ramadan-tasbih.txt && echo "RAMADAN_TASBIH_OK" || echo "RAMADAN_TASBIH_FAILED"
+adb exec-out screencap -p > shots/07bk-ramadan-tasbih.png
+python3 scripts/find_and_tap.py "أذكار رمضان" && sleep 3 && echo "RAMADAN_ADHKAR_LINK"
+python3 scripts/find_and_tap.py "رجوع من الأذكار" >/dev/null 2>&1; sleep 2
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6
