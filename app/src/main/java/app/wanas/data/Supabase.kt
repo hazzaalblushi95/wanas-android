@@ -71,6 +71,11 @@ private const val KEY_USER = "user_id"
 private val JSON = "application/json; charset=utf-8".toMediaType()
 
 class SupabaseClient(context: Context) {
+
+    /** أي فشل شبكة بيتسجل بمسمّاه — مفيش فشل صامت في الطبقة دي. */
+    private fun netLog(where: String, detail: String) {
+        android.util.Log.e("WanasNet", "$where: $detail")
+    }
     private val prefs = context.getSharedPreferences("wanas.session", Context.MODE_PRIVATE)
     private val http = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -149,6 +154,7 @@ class SupabaseClient(context: Context) {
                 }
             }
         } catch (e: Exception) {
+            netLog("profile", "threw ${e.message}")
             null
         }
     }
@@ -203,6 +209,7 @@ class SupabaseClient(context: Context) {
                 .build()
             http.newCall(request).execute().use { it.isSuccessful }
         } catch (e: Exception) {
+            netLog("createPost", "threw ${e.message}")
             false
         }
     }
@@ -225,6 +232,7 @@ class SupabaseClient(context: Context) {
                 .build()
             http.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
+                netLog("thread", "http ${response.code}")
                 if (!response.isSuccessful) return emptyList()
                 val array = JSONArray(body)
                 (0 until array.length()).mapNotNull { i ->
@@ -244,6 +252,7 @@ class SupabaseClient(context: Context) {
                 }.reversed()
             }
         } catch (e: Exception) {
+            netLog("thread", "threw ${e.message}")
             emptyList()
         }
     }
@@ -264,6 +273,7 @@ class SupabaseClient(context: Context) {
                 .build()
             http.newCall(request).execute().use { it.isSuccessful }
         } catch (e: Exception) {
+            netLog("markThreadRead", "threw ${e.message}")
             false
         }
     }
@@ -327,6 +337,7 @@ class SupabaseClient(context: Context) {
                 .build()
             http.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
+                netLog("rooms", "http ${response.code}")
                 if (!response.isSuccessful) return emptyList()
                 val array = JSONArray(body)
                 for (i in 0 until array.length()) array.optJSONObject(i)?.let { rooms.add(it) }
@@ -431,6 +442,7 @@ class SupabaseClient(context: Context) {
                 .build()
             http.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
+                netLog("conversations", "http ${response.code}")
                 if (!response.isSuccessful) return emptyList()
                 val array = JSONArray(body)
                 for (i in 0 until array.length()) array.optJSONObject(i)?.let { rows.add(it) }
@@ -524,6 +536,7 @@ class SupabaseClient(context: Context) {
                 .post(payload.toRequestBody(JSON))
                 .build()
             http.newCall(request).execute().use { response ->
+                netLog("rankedIdsV2", "http ${response.code}")
                 if (!response.isSuccessful) return emptyList()
                 val body = response.body?.string().orEmpty()
                 val array = JSONArray(body)
@@ -532,6 +545,7 @@ class SupabaseClient(context: Context) {
                 }
             }
         } catch (e: Exception) {
+            netLog("rankedIdsV2", "threw ${e.message}")
             emptyList()
         }
     }
@@ -556,6 +570,7 @@ class SupabaseClient(context: Context) {
                 .post(payload.toRequestBody(JSON))
                 .build()
             http.newCall(request).execute().use { response ->
+                netLog("rankedIds", "http ${response.code}")
                 if (!response.isSuccessful) return emptyList()
                 val body = response.body?.string().orEmpty()
                 val array = JSONArray(body)
@@ -564,6 +579,7 @@ class SupabaseClient(context: Context) {
                 }
             }
         } catch (e: Exception) {
+            netLog("rankedIds", "threw ${e.message}")
             emptyList()
         }
     }
@@ -590,6 +606,7 @@ class SupabaseClient(context: Context) {
                 .build()
             http.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
+                netLog("queryPosts", "http ${response.code}")
                 if (!response.isSuccessful) return emptyList()
                 val array = JSONArray(body)
                 (0 until array.length()).mapNotNull { i ->
@@ -597,6 +614,7 @@ class SupabaseClient(context: Context) {
                 }
             }
         } catch (e: Exception) {
+            netLog("queryPosts", "threw ${e.message}")
             emptyList()
         }
     }
@@ -626,6 +644,7 @@ class SupabaseClient(context: Context) {
                 }
             }
         } catch (e: Exception) {
+            netLog("uploadDmMedia", "threw ${e.message}")
             null
         }
     }
@@ -691,11 +710,13 @@ class SupabaseClient(context: Context) {
                 .build()
             http.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
+                netLog("signMedia", "http ${response.code}")
                 if (!response.isSuccessful) return emptyMap()
                 val urls = JSONObject(body).optJSONObject("urls") ?: return emptyMap()
                 urls.keys().asSequence().associateWith { urls.optString(it) }
             }
         } catch (e: Exception) {
+            netLog("signMedia", "threw ${e.message}")
             emptyMap()
         }
     }
@@ -720,6 +741,7 @@ class SupabaseClient(context: Context) {
         return try {
             http.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
+                netLog("reactions", "http ${response.code}")
                 if (!response.isSuccessful) return emptyList()
                 val array = JSONArray(body)
                 (0 until array.length()).mapNotNull { i ->
@@ -732,6 +754,7 @@ class SupabaseClient(context: Context) {
                 }
             }
         } catch (e: Exception) {
+            netLog("reactions", "threw ${e.message}")
             emptyList()
         }
     }
@@ -810,6 +833,7 @@ class SupabaseClient(context: Context) {
                 response.isSuccessful
             }
         } catch (e: Exception) {
+            netLog("setReaction", "threw ${e.message}")
             false
         }
     }
