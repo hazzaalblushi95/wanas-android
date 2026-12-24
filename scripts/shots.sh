@@ -74,7 +74,9 @@ adb shell uiautomator dump /sdcard/pk2.xml >/dev/null 2>&1; adb shell cat /sdcar
 
 echo "=== 3f) reaction sound log ==="
 adb logcat -c
-python3 scripts/find_and_tap.py "زر التفاعل" && sleep 3
+# من المنتقي دايمًا، عشان الحالة مش معتمدة على تفاعل قديم محفوظ على السيرفر
+python3 scripts/find_and_tap.py "زر التفاعل" --long && sleep 2
+python3 scripts/find_and_tap.py "تفاعل ورود" && sleep 3
 adb logcat -d | grep -a WanasReactionSound > shots/reaction_sound_check.txt || true
 cat shots/reaction_sound_check.txt
 adb shell "cmd audio set-ringer-mode 0" >/dev/null 2>&1 || true
@@ -82,7 +84,7 @@ sleep 2
 adb logcat -c
 # تفاعل مختلف (مش نفس الزر) عشان الكتابة تحصل فعلًا والصوت يتحاول يتشغّل
 python3 scripts/find_and_tap.py "زر التفاعل" --long && sleep 2
-python3 scripts/find_and_tap.py "تفاعل ورود" && sleep 3
+python3 scripts/find_and_tap.py "تفاعل أبكاني" && sleep 3
 adb logcat -d | grep -a WanasReactionSound > shots/reaction_sound_silent.txt || true
 cat shots/reaction_sound_silent.txt
 adb shell "cmd audio set-ringer-mode 2" >/dev/null 2>&1 || true
