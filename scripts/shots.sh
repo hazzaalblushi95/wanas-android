@@ -201,6 +201,8 @@ echo "=== realtime evidence ==="
 adb logcat -d -s WanasRealtime > shots/realtime-log.txt 2>/dev/null || true
 grep -q "REALTIME_OPEN" shots/realtime-log.txt && echo "REALTIME_OPENED" || echo "REALTIME_NOT_OPEN"
 grep -q "REALTIME_EVENT" shots/realtime-log.txt && echo "REALTIME_EVENT_SEEN" || echo "REALTIME_NO_EVENT"
+grep -c "RELOAD_FROM_REALTIME" shots/realtime-log.txt | sed 's/^/REALTIME_RELOADS=/'
+grep -c "RELOAD_FROM_POLL" shots/realtime-log.txt | sed 's/^/POLL_RELOADS=/' 
 
 echo "=== 4d) profile tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')

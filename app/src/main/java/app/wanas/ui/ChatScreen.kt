@@ -308,7 +308,10 @@ fun ChatScreen(
             baseUrl = app.wanas.data.WanasConfig.SUPABASE_URL,
             anonKey = app.wanas.data.WanasConfig.SUPABASE_ANON,
             accessToken = client.accessToken,
-            onUpdate = { reload() },
+            onUpdate = {
+                android.util.Log.i("WanasRealtime", "RELOAD_FROM_REALTIME")
+                reload()
+            },
         )
     }
     DisposableEffect(peerId) {
@@ -327,7 +330,10 @@ fun ChatScreen(
                 val current = messages
                 val changed = current == null || fresh.size != current.size ||
                     fresh.zip(current).any { (a, b) -> a.delivered != b.delivered || a.read != b.read || a.body != b.body }
-                if (changed) messages = fresh
+                if (changed) {
+                    android.util.Log.i("WanasRealtime", "RELOAD_FROM_POLL")
+                    messages = fresh
+                }
             }
         }
     }
