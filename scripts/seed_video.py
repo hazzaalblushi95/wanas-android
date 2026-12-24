@@ -59,6 +59,27 @@ ok = status == 200 and path in json.dumps(signed)
 if not ok:
     print("REFERENCE_NOT_VERIFIED", status, str(signed)[:300]); sys.exit(1)
 
+# محادثة تجريبية على حساب الاختبار نفسه — عشان شاشة الونسة تتأكد بصف حقيقي.
+# كل الرسايل بين الحساب ونفسه: مفيش أي مستخدم حقيقي بيتبعتله حاجة.
+def seed_self_dm():
+    status, rows = call(
+        f"/rest/v1/direct_messages?select=id&sender_id=eq.{uid}&recipient_id=eq.{uid}&limit=1",
+        headers=auth,
+    )
+    if status == 200 and rows:
+        print("DM_ALREADY_SEEDED")
+        return
+    for text in ["رسالة تجريبية ١ (سكلتون)", "رسالة تجريبية ٢ (سكلتون)"]:
+        status, resp = call(
+            "/rest/v1/direct_messages",
+            {"sender_id": uid, "recipient_id": uid, "body": text},
+            headers={**auth, "Prefer": "return=representation"},
+        )
+        print("DM_INSERT", status, str(resp)[:120])
+
+
+seed_self_dm()
+
 if existing:
     print("ALREADY_SEEDED", existing, "(clip re-uploaded)")
     sys.exit(0)

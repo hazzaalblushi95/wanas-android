@@ -135,7 +135,7 @@ for i in 1 2 3; do
   adb shell input tap $(( SW * 3 / 10 )) $(( SH - 150 ))
   sleep 5
   adb shell uiautomator dump /sdcard/ct.xml >/dev/null 2>&1; adb shell cat /sdcard/ct.xml > shots/chats-tab-check.xml
-  if grep -q "قائمة المحادثات" shots/chats-tab-check.xml; then echo "CHATS_TAB_OPEN"; break; fi
+  if grep -qE "قائمة المحادثات|مفيش محادثات" shots/chats-tab-check.xml; then echo "CHATS_TAB_OPEN"; break; fi
   echo "CHATS_TAB_RETRY_$i"
 done
 adb exec-out screencap -p > shots/07-chats-tab.png
