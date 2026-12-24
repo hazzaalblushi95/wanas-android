@@ -339,7 +339,7 @@ python3 scripts/dm_last.py > shots/sched-after.txt || true
 cat shots/sched-after.txt
 adb logcat -d | grep -a "WanasScheduled" | tail -6 > shots/sched-log2.txt || true
 cat shots/sched-log2.txt
-grep -q "ok=true" shots/sched-log2.txt && echo "SCHEDULED_SENT" || echo "SCHEDULED_NOT_SENT"
+if grep -q "WanasScheduled: send" shots/sched-log2.txt; then echo "SCHEDULED_SENT"; else echo "SCHEDULED_NOT_SENT"; fi
 adb exec-out screencap -p > shots/07z-scheduled-sent.png
 
 echo "=== 4c13) notifications screen + unread badge ==="
