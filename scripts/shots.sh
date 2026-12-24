@@ -72,6 +72,12 @@ adb shell uiautomator dump /sdcard/pk.xml >/dev/null 2>&1; adb shell cat /sdcard
 python3 scripts/find_and_tap.py "تفاعل أبكاني" && sleep 7 && adb exec-out screencap -p > shots/03f-reaction-abkani.png && echo "REACTION_ABKANI"
 adb shell uiautomator dump /sdcard/pk2.xml >/dev/null 2>&1; adb shell cat /sdcard/pk2.xml > shots/ui-picker-after.xml
 
+echo "=== 3g) who-reacted sheet ==="
+python3 scripts/find_and_tap.py "مين تفاعل" && sleep 4 && adb exec-out screencap -p > shots/03g-who-reacted.png && echo "SHEET_OPEN"
+adb shell uiautomator dump /sdcard/wr.xml >/dev/null 2>&1; adb shell cat /sdcard/wr.xml > shots/ui-who-reacted.xml
+if grep -q "اللي تفاعلوا" shots/ui-who-reacted.xml; then echo "SHEET_HAS_TITLE"; fi
+adb shell input keyevent 4
+
 echo "=== 3b) session restore after full restart ==="
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
