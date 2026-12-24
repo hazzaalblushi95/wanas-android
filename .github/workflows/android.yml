@@ -40,6 +40,11 @@ jobs:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         run: python3 scripts/seed_video.py
+      - name: Seed QA image post
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_image_post.py
       - name: Seed QA chat image
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}

@@ -541,6 +541,36 @@ python3 scripts/find_and_tap.py "نص البوست" && adb shell input text "ske
 python3 scripts/find_and_tap.py "نشر البوست" && sleep 8 && adb exec-out screencap -p > shots/10b-after-post.png && echo "POST_SENT"
 adb shell uiautomator dump /sdcard/cp.xml >/dev/null 2>&1; adb shell cat /sdcard/cp.xml > shots/after-post-check.xml
 
+echo "=== 4c17) watermark download: image + video (row 300) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap_scroll.py "تنزيل صورة" 3 && sleep 3 && echo "WM_SHEET_OPENED"
+adb exec-out screencap -p > shots/07al-watermark-sheet.png
+python3 scripts/find_and_tap.py "نص الختم" && sleep 2 && adb shell input text "WANAS-QA" && sleep 1
+adb shell input keyevent 111; sleep 1
+python3 scripts/find_and_tap.py "تنزيل بختم" && sleep 25 && echo "WM_IMG_TAPPED"
+adb logcat -d | grep -a "WanasWatermark" | tail -12 > shots/watermark-img-log.txt || true
+cat shots/watermark-img-log.txt
+grep -q "img ok=true" shots/watermark-img-log.txt && echo "WM_IMG_OK" || echo "WM_IMG_FAILED"
+grep -q "img save ok=true" shots/watermark-img-log.txt && echo "WM_IMG_SAVED" || echo "WM_IMG_SAVE_FAILED"
+adb shell ls -1 /sdcard/Pictures/WANAS/ > shots/wm-img-files.txt 2>&1 || true
+cat shots/wm-img-files.txt
+IMG=$(adb shell ls -1 /sdcard/Pictures/WANAS/*.png 2>/dev/null | tr -d '\r' | head -1)
+if [ -n "$IMG" ]; then adb pull "$IMG" shots/07am-watermarked.png >/dev/null 2>&1 && echo "WM_IMG_PULLED $IMG"; fi
+
+python3 scripts/find_and_tap_scroll.py "تنزيل فيديو" 4 && sleep 3 && echo "WM_VID_SHEET_OPENED"
+python3 scripts/find_and_tap.py "تنزيل بختم" && sleep 60 && echo "WM_VID_TAPPED"
+adb logcat -d | grep -a "WanasWatermark" | tail -12 > shots/watermark-vid-log.txt || true
+cat shots/watermark-vid-log.txt
+grep -q "vid ok=true" shots/watermark-vid-log.txt && echo "WM_VID_OK" || echo "WM_VID_FAILED"
+adb shell ls -1 /sdcard/Movies/WANAS/ > shots/wm-vid-files.txt 2>&1 || true
+cat shots/wm-vid-files.txt
+VID=$(adb shell ls -1 /sdcard/Movies/WANAS/*.mp4 2>/dev/null | tr -d '\r' | head -1)
+if [ -n "$VID" ]; then adb pull "$VID" shots/07an-watermarked.mp4 >/dev/null 2>&1 && echo "WM_VID_PULLED $VID"; fi
+adb exec-out screencap -p > shots/07ao-after-download.png
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6
