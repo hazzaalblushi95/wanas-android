@@ -184,7 +184,7 @@ adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:
 adb shell cmd media scan /sdcard/Pictures/qa-photo.png >/dev/null 2>&1
 sleep 2
 python3 scripts/find_and_tap.py "إرفاق صورة" && sleep 5 && adb exec-out screencap -p > shots/07k-picker-open.png && echo "PICKER_OPENED"
-adb shell input tap $(( SW * 17 / 100 )) $(( SH * 30 / 100 ))
+adb shell input tap $(( SW * 16 / 100 )) $(( SH * 66 / 100 ))
 sleep 8
 adb exec-out screencap -p > shots/07l-picked.png
 adb shell uiautomator dump /sdcard/pick.xml >/dev/null 2>&1; adb shell cat /sdcard/pick.xml > shots/picker-after-check.xml
