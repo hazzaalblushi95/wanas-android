@@ -37,6 +37,33 @@ python3 scripts/find_and_tap.py "دخول"
 sleep 16
 adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1; if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then echo "LOGIN_OK"; else echo "LOGIN_FAILED"; fi
 adb exec-out screencap -p > shots/03-home-dark.png
+SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
+SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
+echo "=== 4c7) share post shows the original inside ==="
+sleep 5
+adb shell uiautomator dump /sdcard/sh.xml >/dev/null 2>&1; adb shell cat /sdcard/sh.xml > shots/share-check.xml
+adb exec-out screencap -p > shots/03h-share.png
+if grep -q "البوست الأصلي" shots/share-check.xml; then echo "SHARE_EMBED_VISIBLE"; else echo "SHARE_EMBED_MISSING"; fi
+# البوست العام بييجي بعد بوستات المتابعة — بننزل في الفيد قبل الفحص
+for i in 1 2 3 4; do adb shell input swipe $(( SW / 2 )) $(( SH * 7 / 10 )) $(( SW / 2 )) $(( SH * 2 / 10 )) 300; sleep 2; done
+adb shell uiautomator dump /sdcard/pf.xml >/dev/null 2>&1; adb shell cat /sdcard/pf.xml > shots/feed-scrolled.xml
+adb exec-out screencap -p > shots/03i-public-post.png
+if grep -q "بوست عام من الحساب التاني" shots/feed-scrolled.xml; then echo "PUBLIC_POST_VISIBLE"; else echo "PUBLIC_POST_MISSING"; fi
+
+echo "=== 4d) two accounts: delivered / read ticks (نفس المحادثة مفتوحة) ==="
+python3 scripts/find_and_tap.py "خانة الرسالة" && adb shell input text "two%saccounts%stest" && sleep 1
+adb shell input keyevent 111
+python3 scripts/find_and_tap.py "إرسال" && sleep 7 && adb exec-out screencap -p > shots/07m-2acc-sent.png && echo "QA2_MSG_SENT"
+python3 scripts/qa2_pair.py deliver && sleep 14 && adb exec-out screencap -p > shots/07n-2acc-delivered.png && echo "QA2_DELIVERED_SHOT"
+python3 scripts/qa2_pair.py read && sleep 14 && adb exec-out screencap -p > shots/07o-2acc-read.png && echo "QA2_READ_SHOT"
+
+echo "=== realtime evidence ==="
+adb logcat -d -s WanasRealtime > shots/realtime-log.txt 2>/dev/null || true
+grep -q "REALTIME_OPEN" shots/realtime-log.txt && echo "REALTIME_OPENED" || echo "REALTIME_NOT_OPEN"
+grep -q "REALTIME_EVENT" shots/realtime-log.txt && echo "REALTIME_EVENT_SEEN" || echo "REALTIME_NO_EVENT"
+grep -c "RELOAD_FROM_REALTIME" shots/realtime-log.txt | sed 's/^/REALTIME_RELOADS=/'
+grep -c "RELOAD_FROM_POLL" shots/realtime-log.txt | sed 's/^/POLL_RELOADS=/' 
+
 adb shell uiautomator dump /sdcard/ui3.xml >/dev/null 2>&1; adb shell cat /sdcard/ui3.xml > shots/ui-home.xml
 
 echo "=== 3c) video playback ==="
@@ -189,32 +216,6 @@ sleep 8
 adb exec-out screencap -p > shots/07l-picked.png
 adb shell uiautomator dump /sdcard/pick.xml >/dev/null 2>&1; adb shell cat /sdcard/pick.xml > shots/picker-after-check.xml
 if grep -q "No photos or videos" shots/picker-after-check.xml; then echo "PICKER_EMPTY"; else echo "PICKER_HAS_PHOTOS"; fi
-
-echo "=== 4c7) share post shows the original inside ==="
-adb shell input tap $(( SW * 9 / 10 )) $(( SH - 150 ))
-sleep 5
-adb shell uiautomator dump /sdcard/sh.xml >/dev/null 2>&1; adb shell cat /sdcard/sh.xml > shots/share-check.xml
-adb exec-out screencap -p > shots/03h-share.png
-if grep -q "البوست الأصلي" shots/share-check.xml; then echo "SHARE_EMBED_VISIBLE"; else echo "SHARE_EMBED_MISSING"; fi
-# البوست العام بييجي بعد بوستات المتابعة — بننزل في الفيد قبل الفحص
-for i in 1 2 3 4; do adb shell input swipe $(( SW / 2 )) $(( SH * 7 / 10 )) $(( SW / 2 )) $(( SH * 2 / 10 )) 300; sleep 2; done
-adb shell uiautomator dump /sdcard/pf.xml >/dev/null 2>&1; adb shell cat /sdcard/pf.xml > shots/feed-scrolled.xml
-adb exec-out screencap -p > shots/03i-public-post.png
-if grep -q "بوست عام من الحساب التاني" shots/feed-scrolled.xml; then echo "PUBLIC_POST_VISIBLE"; else echo "PUBLIC_POST_MISSING"; fi
-
-echo "=== 4d) two accounts: delivered / read ticks (نفس المحادثة مفتوحة) ==="
-python3 scripts/find_and_tap.py "خانة الرسالة" && adb shell input text "two%saccounts%stest" && sleep 1
-adb shell input keyevent 111
-python3 scripts/find_and_tap.py "إرسال" && sleep 7 && adb exec-out screencap -p > shots/07m-2acc-sent.png && echo "QA2_MSG_SENT"
-python3 scripts/qa2_pair.py deliver && sleep 14 && adb exec-out screencap -p > shots/07n-2acc-delivered.png && echo "QA2_DELIVERED_SHOT"
-python3 scripts/qa2_pair.py read && sleep 14 && adb exec-out screencap -p > shots/07o-2acc-read.png && echo "QA2_READ_SHOT"
-
-echo "=== realtime evidence ==="
-adb logcat -d -s WanasRealtime > shots/realtime-log.txt 2>/dev/null || true
-grep -q "REALTIME_OPEN" shots/realtime-log.txt && echo "REALTIME_OPENED" || echo "REALTIME_NOT_OPEN"
-grep -q "REALTIME_EVENT" shots/realtime-log.txt && echo "REALTIME_EVENT_SEEN" || echo "REALTIME_NO_EVENT"
-grep -c "RELOAD_FROM_REALTIME" shots/realtime-log.txt | sed 's/^/REALTIME_RELOADS=/'
-grep -c "RELOAD_FROM_POLL" shots/realtime-log.txt | sed 's/^/POLL_RELOADS=/' 
 
 echo "=== 4d) profile tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
