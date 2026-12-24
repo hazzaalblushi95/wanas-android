@@ -167,7 +167,7 @@ object PrayerTimesCalc {
     }
 
     fun format(hours: Double): String {
-        val total = Math.round(hours * 60)
+        val total = Math.round(hours * 60).toInt()
         val h24 = (total / 60) % 24
         val m = total % 60
         val suffix = if (h24 < 12) "ص" else "م"
