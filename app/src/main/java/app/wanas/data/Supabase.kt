@@ -32,6 +32,7 @@ data class ChatMessage(
     val createdAt: String,
     val delivered: Boolean = false,
     val read: Boolean = false,
+    val replyTo: String? = null,
 )
 
 data class MajlisRoom(
@@ -196,7 +197,7 @@ class SupabaseClient(context: Context) {
             val request = Request.Builder()
                 .url(
                     "${WanasConfig.SUPABASE_URL}/rest/v1/direct_messages" +
-                        "?select=id,sender_id,recipient_id,body,created_at,read_at,delivered_at" +
+                        "?select=id,sender_id,recipient_id,body,created_at,read_at,delivered_at,reply_to" +
                         "&or=(and(sender_id.eq.$uid,recipient_id.eq.$peerId),and(sender_id.eq.$peerId,recipient_id.eq.$uid))" +
                         "&order=created_at.desc&limit=$limit",
                 )
@@ -217,6 +218,7 @@ class SupabaseClient(context: Context) {
                         createdAt = o.optString("created_at"),
                         delivered = o.optString("delivered_at").isNotEmpty(),
                         read = o.optString("read_at").isNotEmpty(),
+                        replyTo = o.optString("reply_to").let { if (it.isEmpty() || it == "null") null else it },
                     )
                 }.reversed()
             }
@@ -246,7 +248,7 @@ class SupabaseClient(context: Context) {
     }
 
     /** إرسال رسالة — كتابة حقيقية في direct_messages. */
-    fun sendMessage(peerId: String, text: String): Boolean {
+    fun sendMessage(peerId: String, text: String, replyTo: String? = null): Boolean {
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
         val uid = prefs.getString(KEY_USER, null) ?: return false
         if (text.isBlank()) return false
@@ -255,6 +257,7 @@ class SupabaseClient(context: Context) {
                 .put("sender_id", uid)
                 .put("recipient_id", peerId)
                 .put("body", text)
+                .apply { if (replyTo != null) put("reply_to", replyTo) }
                 .toString()
             val request = Request.Builder()
                 .url("${WanasConfig.SUPABASE_URL}/rest/v1/direct_messages")

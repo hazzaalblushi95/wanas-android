@@ -1,6 +1,8 @@
 package app.wanas.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,6 +70,7 @@ fun ChatScreen(
     var sending by remember(peerId) { mutableStateOf(false) }
     var theme by remember { mutableStateOf(ChatThemeStore.load(context)) }
     var themeSheet by remember { mutableStateOf(false) }
+    var replyTo by remember(peerId) { mutableStateOf<ChatMessage?>(null) }
 
     fun reload() {
         scope.launch {
@@ -132,8 +135,49 @@ fun ChatScreen(
                         modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        items(list, key = { it.id }) { m -> Bubble(m, theme) }
+                        items(list, key = { it.id }) { m ->
+                            Bubble(
+                                m = m,
+                                theme = theme,
+                                quoted = m.replyTo?.let { rid -> list.firstOrNull { it.id == rid } },
+                                onLongPress = { replyTo = m },
+                            )
+                        }
                     }
+                }
+            }
+            val target = replyTo
+            if (target != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(theme.surface2)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (target.mine) "الرد على رسالتك" else "الرد على " + peerName,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = theme.accent,
+                            fontSize = 11.sp,
+                        )
+                        Text(
+                            target.body.take(80),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = theme.muted,
+                            maxLines = 1,
+                            fontSize = 11.sp,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "\u2715",
+                        color = theme.muted,
+                        modifier = Modifier
+                            .clickable { replyTo = null }
+                            .semantics { contentDescription = "إلغاء الرد" },
+                    )
                 }
             }
             Row(
@@ -177,10 +221,12 @@ fun ChatScreen(
                         .background(theme.accent.copy(alpha = if (draft.isBlank() || sending) 0.45f else 1f))
                         .clickable(enabled = draft.isNotBlank() && !sending) {
                             val text = draft.trim()
+                            val replyId = replyTo?.id
                             draft = ""
+                            replyTo = null
                             sending = true
                             scope.launch {
-                                withContext(Dispatchers.IO) { client.sendMessage(peerId, text) }
+                                withContext(Dispatchers.IO) { client.sendMessage(peerId, text, replyId) }
                                 sending = false
                                 reload()
                             }
@@ -205,8 +251,14 @@ fun ChatScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Bubble(m: ChatMessage, theme: ChatTheme) {
+private fun Bubble(
+    m: ChatMessage,
+    theme: ChatTheme,
+    quoted: ChatMessage? = null,
+    onLongPress: () -> Unit = {},
+) {
     val mine = m.mine
     val shape = RoundedCornerShape(theme.radius.dp)
     val bgModifier = if (mine && theme.bubbleOutGradient != null) {
@@ -222,6 +274,7 @@ private fun Bubble(m: ChatMessage, theme: ChatTheme) {
             modifier = Modifier
                 .clip(shape)
                 .then(bgModifier)
+                .combinedClickable(onClick = {}, onLongClick = onLongPress)
                 .then(
                     if (theme.outline > 0f && !mine)
                         Modifier.border(theme.outline.dp, theme.border, shape)
@@ -229,6 +282,32 @@ private fun Bubble(m: ChatMessage, theme: ChatTheme) {
                 )
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
+            if (quoted != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth(0.9f)
+                        .padding(bottom = 4.dp)
+                        .background(
+                            (if (mine) theme.bubbleOutText else theme.bubbleInText).copy(alpha = 0.10f),
+                            RoundedCornerShape(8.dp),
+                        )
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        if (quoted.mine) "رسالتك" else "رسالته",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (mine) theme.bubbleOutText else theme.accent,
+                        fontSize = 9.sp,
+                    )
+                    Text(
+                        quoted.body.take(70),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (mine) theme.bubbleOutText.copy(alpha = 0.8f) else theme.bubbleInText.copy(alpha = 0.8f),
+                        maxLines = 1,
+                        fontSize = 10.sp,
+                    )
+                }
+            }
             Text(
                 m.body,
                 style = MaterialTheme.typography.bodyMedium,

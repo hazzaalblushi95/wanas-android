@@ -158,6 +158,20 @@ python3 scripts/find_and_tap.py "ثيم زخرفة زمردية" && sleep 4 && a
 python3 scripts/find_and_tap.py "ثيم المحادثة" && sleep 3
 python3 scripts/find_and_tap.py "ثيم ونس الذهبي" && sleep 4 && adb exec-out screencap -p > shots/07g-theme-gold-back.png && echo "THEME_GOLD_RESTORED"
 
+echo "=== 4c4) reply to a message: long press a bubble, then send the reply ==="
+SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
+SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
+adb shell input swipe $(( SW / 2 )) $(( SH / 2 )) $(( SW / 2 )) $(( SH / 2 )) 900
+sleep 2
+adb shell uiautomator dump /sdcard/rp.xml >/dev/null 2>&1; adb shell cat /sdcard/rp.xml > shots/reply-preview-check.xml
+if grep -q "الرد على" shots/reply-preview-check.xml; then echo "REPLY_PREVIEW_OPEN"; fi
+adb exec-out screencap -p > shots/07h-reply-preview.png
+python3 scripts/find_and_tap.py "خانة الرسالة" && adb shell input text "reply%stest%sfrom%sCI" && sleep 1
+adb shell input keyevent 111
+python3 scripts/find_and_tap.py "إرسال" && sleep 6 && adb exec-out screencap -p > shots/07i-reply-sent.png && echo "REPLY_SENT"
+adb shell uiautomator dump /sdcard/rp2.xml >/dev/null 2>&1; adb shell cat /sdcard/rp2.xml > shots/reply-sent-check.xml
+if grep -q "رسالتك\|رسالته" shots/reply-sent-check.xml; then echo "REPLY_QUOTE_VISIBLE"; fi
+
 echo "=== 4d) profile tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
 SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
