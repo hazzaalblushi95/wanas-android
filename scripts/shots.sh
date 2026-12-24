@@ -107,6 +107,12 @@ echo "=== 4) switch tab ==="
 python3 scripts/find_and_tap.py "الونسة" && sleep 5 && adb exec-out screencap -p > shots/04-tab-messages-dark.png
 python3 scripts/find_and_tap.py "الرئيسية" && sleep 3
 
+echo "=== 4b) video tab ==="
+python3 scripts/find_and_tap.py "الفيديو" && sleep 7 && adb exec-out screencap -p > shots/06-video-tab.png && echo "VIDEO_TAB_OPEN"
+adb shell uiautomator dump /sdcard/vt.xml >/dev/null 2>&1; adb shell cat /sdcard/vt.xml > shots/ui-video-tab.xml
+python3 scripts/find_and_tap.py "تفاعل الفيديو" && sleep 4 && adb exec-out screencap -p > shots/06b-video-tab-reacted.png && echo "VIDEO_TAB_REACTED"
+python3 scripts/find_and_tap.py "الرئيسية" && sleep 3
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

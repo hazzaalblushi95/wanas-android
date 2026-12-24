@@ -110,6 +110,8 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (selected == 0) {
                 HomeTab(client = client, profile = profile, loading = loadingProfile)
+            } else if (selected == 1) {
+                VideoTab(client = client)
             } else {
                 PlaceholderTab(TABS[selected].label)
             }
