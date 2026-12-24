@@ -65,7 +65,12 @@ fun ChatScreen(
         }
     }
 
-    LaunchedEffect(peerId) { reload() }
+    LaunchedEffect(peerId) {
+        reload()
+        // فتح المحادثة = قراءة: بنعلّم رسايل الطرف التاني
+        withContext(Dispatchers.IO) { client.markThreadRead(peerId) }
+        reload()
+    }
 
     Column(modifier = Modifier.fillMaxSize().semantics { contentDescription = "شاشة محادثة" }) {
         TabHeader(peerName) {
@@ -170,12 +175,30 @@ private fun Bubble(m: ChatMessage) {
                 color = if (m.mine) c.text else c.background,
             )
             Spacer(Modifier.height(2.dp))
-            Text(
-                m.createdAt.substringAfter('T').take(5),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (m.mine) c.muted else c.background,
-                fontSize = 9.sp,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    m.createdAt.substringAfter('T').take(5),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (m.mine) c.muted else c.background,
+                    fontSize = 9.sp,
+                )
+                if (m.mine) {
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        if (m.delivered || m.read) "\u2713\u2713" else "\u2713",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (m.read) c.goldText else c.muted,
+                        fontSize = 9.sp,
+                        modifier = Modifier.semantics {
+                            contentDescription = when {
+                                m.read -> "اتقرأت"
+                                m.delivered -> "اتسلمت"
+                                else -> "اتبعتت"
+                            }
+                        },
+                    )
+                }
+            }
         }
     }
 }
