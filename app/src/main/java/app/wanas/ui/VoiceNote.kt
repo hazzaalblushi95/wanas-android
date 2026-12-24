@@ -4,7 +4,9 @@ import android.content.Context
 import android.media.MediaRecorder
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -101,6 +103,7 @@ class VoiceRecorder(private val context: Context) {
 }
 
 /** فقاعة رسالة صوتية: تشغيل/إيقاف + المدة + زرار تفريغ. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun VoiceBubble(
     url: String?,
@@ -110,6 +113,7 @@ fun VoiceBubble(
     transcribing: Boolean,
     onPlayed: () -> Unit,
     onTranscribe: () -> Unit,
+    onLongPress: () -> Unit = {},
 ) {
     var playing by remember(url) { mutableStateOf(false) }
     var failed by remember(url) { mutableStateOf(false) }
@@ -166,7 +170,7 @@ fun VoiceBubble(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .background(tint.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
-                .clickable { toggle() }
+                .combinedClickable(onClick = { toggle() }, onLongClick = onLongPress)
                 .padding(horizontal = 10.dp, vertical = 8.dp)
                 .semantics { contentDescription = "تشغيل الرسالة الصوتية" },
         ) {

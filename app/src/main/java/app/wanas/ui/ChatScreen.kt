@@ -684,6 +684,7 @@ private fun Bubble(
                     transcribing = transcribing,
                     onPlayed = {},
                     onTranscribe = onTranscribe,
+                    onLongPress = onLongPress,
                 )
             }
             if (m.body.isNotBlank() && m.mediaType != "audio") {
