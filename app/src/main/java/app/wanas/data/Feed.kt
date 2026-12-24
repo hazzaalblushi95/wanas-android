@@ -25,7 +25,9 @@ internal fun parsePost(o: JSONObject): FeedPost {
     val profile = o.optJSONObject("profiles")
     val display = profile?.optString("display_name").orEmpty()
     val username = profile?.optString("username").orEmpty()
+    // types معروفة بس — أي قيمة تانية (زي "text") معناها مفيش مرفق
     val mediaType = o.optString("media_type").ifEmpty { null }
+        ?.takeIf { it.lowercase() in setOf("image", "video", "audio", "file", "pdf", "gif") }
     val mediaUrl = o.optString("media_url").ifEmpty { null }
     return FeedPost(
         id = o.optString("id"),
