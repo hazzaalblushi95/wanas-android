@@ -155,7 +155,7 @@ class SupabaseClient(context: Context) {
 
 
     /** الموجز: ترتيب السيرفر (rank_posts) ولو رجع فاضي نرجع لآخر المنشورات. */
-    fun feed(limit: Int = 60): List<FeedPost> {
+    fun feed(limit: Int = 30): List<FeedPost> {
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
         val ids = rankedIds(token, limit)
         val posts = if (ids.isNotEmpty()) postsByIds(token, ids) else recentPosts(token, limit)
