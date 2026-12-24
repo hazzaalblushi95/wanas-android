@@ -324,6 +324,18 @@ for i in 1 2 3; do
 done
 adb exec-out screencap -p > shots/08-profile-tab.png
 
+echo "=== 4d1) who can message me: set to friends, then back to everyone ==="
+python3 scripts/find_and_tap.py "الملف الشخصي" >/dev/null 2>&1; sleep 3
+python3 scripts/find_and_tap.py "مين يقدر يبعتلك الأصدقاء بس" && sleep 3 && echo "WHO_FRIENDS_TAPPED"
+adb exec-out screencap -p > shots/08e-who-friends.png
+adb logcat -d | grep -a "WanasDmSettings" | tail -3 > shots/dm-settings-log.txt || true
+cat shots/dm-settings-log.txt
+python3 scripts/find_and_tap.py "مين يقدر يبعتلك الكل" && sleep 3 && echo "WHO_EVERYONE_TAPPED"
+adb logcat -d | grep -a "WanasDmSettings" | tail -4 > shots/dm-settings-log2.txt || true
+cat shots/dm-settings-log2.txt
+grep -q "set who=friends ok=true" shots/dm-settings-log.txt && echo "WHO_SET_FRIENDS_OK" || echo "WHO_SET_FRIENDS_FAILED"
+grep -q "set who=everyone ok=true" shots/dm-settings-log2.txt && echo "WHO_SET_EVERYONE_OK" || echo "WHO_SET_EVERYONE_FAILED"
+
 echo "=== 4d2) app PIN: set, restart, unlock, remove ==="
 python3 scripts/find_and_tap.py "قفل التطبيق" && sleep 2 && echo "PIN_CARD_OPENED"
 python3 scripts/find_and_tap.py "رمز جديد" && adb shell input text "1234"
