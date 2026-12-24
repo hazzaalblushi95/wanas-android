@@ -446,4 +446,5 @@ sleep 6
 adb exec-out screencap -p > shots/05-home-light.png
 adb shell cmd uimode night yes || true
 adb logcat -d > shots/logcat.txt
+adb logcat -d | grep -aE "WanasTyping|WanasScheduled|WanasDmSettings|WanasNotifs|WanasPin|WanasChatLock|WanasChatActions|WanasPick|WanasVoice|WanasNet" | tail -60 > shots/tags.txt || true
 ls -l shots
