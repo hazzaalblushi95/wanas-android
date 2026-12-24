@@ -35,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import app.wanas.data.ChatMessage
+import app.wanas.data.RealtimeWatcher
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -300,15 +302,32 @@ fun ChatScreen(
         }
     }
 
-    // تحديث هادي كل ٥ ثواني: علامات التسليم/القراءة بتتغيّر من الطرف التاني
+    // Realtime أولًا: أي تحديث على direct_messages بيوصل فورًا
+    val watcher = remember(peerId) {
+        RealtimeWatcher(
+            baseUrl = app.wanas.data.WanasConfig.SUPABASE_URL,
+            anonKey = app.wanas.data.WanasConfig.SUPABASE_ANON,
+            accessToken = client.accessToken,
+            onUpdate = { reload() },
+        )
+    }
+    DisposableEffect(peerId) {
+        watcher.start()
+        onDispose { watcher.stop() }
+    }
+
+    // بولنج احتياطي بس: لو الـrealtime مش متصل أو مجابتش أي حدث
     LaunchedEffect(peerId) {
+        kotlinx.coroutines.delay(12000)
         while (true) {
-            kotlinx.coroutines.delay(5000)
-            val fresh = withContext(Dispatchers.IO) { client.thread(peerId) }
-            val current = messages
-            val changed = current == null || fresh.size != current.size ||
-                fresh.zip(current).any { (a, b) -> a.delivered != b.delivered || a.read != b.read || a.body != b.body }
-            if (changed) messages = fresh
+            kotlinx.coroutines.delay(8000)
+            if (!watcher.connected || !watcher.gotEvent) {
+                val fresh = withContext(Dispatchers.IO) { client.thread(peerId) }
+                val current = messages
+                val changed = current == null || fresh.size != current.size ||
+                    fresh.zip(current).any { (a, b) -> a.delivered != b.delivered || a.read != b.read || a.body != b.body }
+                if (changed) messages = fresh
+            }
         }
     }
 

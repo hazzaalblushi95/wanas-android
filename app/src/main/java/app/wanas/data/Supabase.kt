@@ -646,6 +646,9 @@ class SupabaseClient(context: Context) {
 
     val userId: String? get() = prefs.getString(KEY_USER, null)
 
+    /** التوكن الحالي — للتخويل في Realtime. */
+    val accessToken: String get() = prefs.getString(KEY_TOKEN, "") ?: ""
+
     /** تفاعلات البوستات — القراءة من post_reactions نفسها (نفس المصدر اللي بنكتب فيه). */
     fun reactions(postIds: List<String>): List<ReactionRow> {
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
