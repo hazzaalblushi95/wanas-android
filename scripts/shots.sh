@@ -838,6 +838,23 @@ python3 scripts/find_and_tap.py "سويتش الموافقة التلقائية"
 adb exec-out screencap -p > shots/07bt-remix.png
 python3 scripts/find_and_tap.py "رجوع من الريمكس" >/dev/null 2>&1; sleep 2
 
+echo "=== 4c30) search: people, posts, rooms (row 277) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+python3 scripts/find_and_tap_deep.py "البحث" 16 && sleep 4 && echo "SEARCH_OPENED"
+python3 scripts/type_into.py "خانة البحث" "a" || echo "SEARCH_TYPE_FAILED"
+python3 scripts/find_and_tap.py "زر البحث" && sleep 5
+adb logcat -d | grep -a "WanasSearch" | tail -4 > shots/search-log.txt || true
+cat shots/search-log.txt
+grep -q "WanasSearch: term=" shots/search-log.txt && echo "SEARCH_OK" || echo "SEARCH_FAILED"
+adb exec-out screencap -p > shots/07bu-search.png
+python3 scripts/find_and_tap.py "تبويب منشورات" >/dev/null 2>&1; sleep 2
+adb exec-out screencap -p > shots/07bv-search-posts.png
+python3 scripts/find_and_tap.py "رجوع من البحث" >/dev/null 2>&1; sleep 2
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

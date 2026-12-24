@@ -138,6 +138,8 @@ data class StarredMessage(
 
 data class ProfileVisitor(val name: String, val at: String)
 
+data class SearchHit(val id: String, val title: String, val kind: String)
+
 data class ThankCard(val id: String, val message: String, val at: String)
 data class RemixRequest(
     val id: String,
@@ -2081,5 +2083,75 @@ class SupabaseClient(context: Context) {
         val res = authedSend("POST", "/rest/v1/rpc/respond_remix", payload)
         android.util.Log.i("WanasRemix", "respond approve=$approve http=${res.first} ${res.second.take(100)}")
         return if (res.first in 200..299) null else "HTTP ${res.first}"
+    }
+    // ===== البحث =====
+
+    fun searchPosts(q: String): List<SearchHit> {
+        val enc = java.net.URLEncoder.encode(q.trim(), "UTF-8")
+        val raw = authedGet(
+            "/rest/v1/posts?select=id,body,media_type&deleted_at=is.null&body=ilike.*$enc*&order=created_at.desc&limit=30"
+        ) ?: return emptyList()
+        val out = ArrayList<SearchHit>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val body = o.optString("body").let { if (it == "null") "" else it }
+                out += SearchHit(
+                    id = o.optString("id"),
+                    title = body.ifBlank {
+                        if (o.optString("media_type") == "video") "[فيديو]" else "[صورة]"
+                    },
+                    kind = "post",
+                )
+            }
+        } catch (e: Exception) {
+            netLog("searchPosts", "parse ${e.message}")
+        }
+        return out
+    }
+
+    fun searchRooms(q: String): List<SearchHit> {
+        val enc = java.net.URLEncoder.encode(q.trim(), "UTF-8")
+        val raw = authedGet(
+            "/rest/v1/majlis_rooms?select=id,title,status&title=ilike.*$enc*&limit=20"
+        ) ?: return emptyList()
+        val out = ArrayList<SearchHit>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += SearchHit(o.optString("id"), o.optString("title"), "room")
+            }
+        } catch (e: Exception) {
+            netLog("searchRooms", "parse ${e.message}")
+        }
+        return out
+    }
+
+    fun searchHistory(): List<String> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val raw = authedGet(
+            "/rest/v1/search_history?select=term&user_id=eq.$uid&order=created_at.desc&limit=12"
+        ) ?: return emptyList()
+        val out = ArrayList<String>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val t = arr.getJSONObject(i).optString("term")
+                if (t.isNotEmpty() && t != "null" && !out.contains(t)) out += t
+            }
+        } catch (e: Exception) {
+            netLog("searchHistory", "parse ${e.message}")
+        }
+        return out
+    }
+
+    fun addSearchTerm(term: String, tab: String) {
+        val uid = prefs.getString(KEY_USER, null) ?: return
+        if (term.isBlank()) return
+        val payload = JSONObject().put("user_id", uid).put("term", term.trim()).put("tab", tab).toString()
+        val res = authedSend("POST", "/rest/v1/search_history", payload)
+        android.util.Log.i("WanasSearch", "history http=${res.first} term=$term tab=$tab")
     }
 }

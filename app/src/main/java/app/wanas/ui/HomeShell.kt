@@ -113,6 +113,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var showCapsule by remember { mutableStateOf(false) }
     var showThanks by remember { mutableStateOf(false) }
     var showRemix by remember { mutableStateOf(false) }
+    var showSearch by remember { mutableStateOf(false) }
     var unread by remember { mutableIntStateOf(0) }
     var unreadChats by remember { mutableIntStateOf(0) }
 
@@ -213,6 +214,10 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             RemixScreen(client = client, onBack = { showRemix = false })
             return@Column
         }
+        if (showSearch) {
+            SearchScreen(client = client, onBack = { showSearch = false })
+            return@Column
+        }
         if (showRamadan) {
             RamadanScreen(
                 onBack = { showRamadan = false },
@@ -231,7 +236,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             } else if (selected == 3) {
                 ChatsTab(client = client)
             } else if (selected == 4) {
-                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true }, onOpenAdhkar = { showAdhkar = true }, onOpenHadith = { showHadith = true }, onOpenTasbih = { showTasbih = true }, onOpenPrayer = { showPrayer = true }, onOpenRamadan = { showRamadan = true }, onOpenStarred = { showStarred = true }, onOpenVisitors = { showVisitors = true }, onOpenMemories = { showMemories = true }, onOpenAsma = { showAsma = true }, onOpenQuranDuas = { showQuranDuas = true }, onOpenCapsule = { showCapsule = true }, onOpenThanks = { showThanks = true }, onOpenRemix = { showRemix = true })
+                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true }, onOpenAdhkar = { showAdhkar = true }, onOpenHadith = { showHadith = true }, onOpenTasbih = { showTasbih = true }, onOpenPrayer = { showPrayer = true }, onOpenRamadan = { showRamadan = true }, onOpenStarred = { showStarred = true }, onOpenVisitors = { showVisitors = true }, onOpenMemories = { showMemories = true }, onOpenAsma = { showAsma = true }, onOpenQuranDuas = { showQuranDuas = true }, onOpenCapsule = { showCapsule = true }, onOpenThanks = { showThanks = true }, onOpenRemix = { showRemix = true }, onOpenSearch = { showSearch = true })
             } else {
                 PlaceholderTab(TABS[selected].label)
             }
