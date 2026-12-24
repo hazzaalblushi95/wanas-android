@@ -39,6 +39,8 @@ import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,12 +59,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wanas.R
 import app.wanas.data.FeedPost
 import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
+import app.wanas.data.Reactor
 import app.wanas.sound.ReactionSounds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -147,11 +152,14 @@ private fun HeaderIcon(icon: ImageVector) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean) {
     val c = LocalWanasColors.current
     var posts by remember { mutableStateOf<List<FeedPost>?>(null) }
     var reactions by remember { mutableStateOf<Map<String, Map<String, Int>>>(emptyMap()) }
+    var reactorSheetFor by remember { mutableStateOf<String?>(null) }
+    var reactorList by remember { mutableStateOf<List<Reactor>>(emptyList()) }
     var mine by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val myId = remember { client.userId }
     val scope = rememberCoroutineScope()
@@ -257,7 +265,57 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
                     counts = reactions[post.id] ?: emptyMap(),
                     mine = mine[post.id],
                     onToggleReaction = { next -> toggleReaction(post.id, next) },
+                    onShowReactors = {
+                        reactorSheetFor = post.id
+                        reactorList = emptyList()
+                        scope.launch {
+                            reactorList = withContext(Dispatchers.IO) { client.reactors(listOf(post.id)) }
+                        }
+                    },
                 )
+            }
+        }
+    }
+
+    // شيت «مين تفاعل» — أسماء اللي تفاعلوا على البوست وصورتهم
+    reactorSheetFor?.let { _ ->
+        ModalBottomSheet(onDismissRequest = { reactorSheetFor = null }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .semantics { contentDescription = "شيت مين تفاعل" },
+            ) {
+                Text("اللي تفاعلوا", style = MaterialTheme.typography.titleMedium, color = c.text)
+                Spacer(Modifier.height(10.dp))
+                if (reactorList.isEmpty()) {
+                    Text(
+                        "لسه محدش تفاعل على البوست ده.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                    )
+                } else {
+                    reactorList.forEach { r ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(reactionEmoji(r.reaction), fontSize = 18.sp)
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text(r.name, style = MaterialTheme.typography.bodyMedium, color = c.text)
+                                if (r.username.isNotEmpty()) {
+                                    Text(
+                                        "@" + r.username,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = c.muted,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
             }
         }
     }

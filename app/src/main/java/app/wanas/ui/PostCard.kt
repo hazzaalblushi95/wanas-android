@@ -49,7 +49,7 @@ private val REACTIONS = listOf(
 )
 
 /** إيموجي كل نوع تفاعل — نفس اللي في constants/wanas.ts */
-private fun reactionEmoji(type: String): String = when (type) {
+internal fun reactionEmoji(type: String): String = when (type) {
     "ونسّتني" -> "\uD83E\uDEF6"
     "ورود" -> "\uD83D\uDC90"
     "أثر فيّ" -> "\uD83E\uDD79"
@@ -81,6 +81,7 @@ fun PostCard(
     counts: Map<String, Int> = emptyMap(),
     mine: String? = null,
     onToggleReaction: (String?) -> Unit = {},
+    onShowReactors: () -> Unit = {},
 ) {
     var pickerOpen by remember { mutableStateOf(false) }
     val c = LocalWanasColors.current
@@ -251,6 +252,15 @@ fun PostCard(
                 Spacer(Modifier.width(4.dp))
                 Text(post.comments.toString(), style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
             }
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable { onShowReactors() }
+                    .semantics { contentDescription = "مين تفاعل" }
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
             counts.entries
                 .filter { it.key != "أحببته" && it.value > 0 }
                 .take(3)
@@ -266,6 +276,7 @@ fun PostCard(
                         )
                     }
                 }
+            }
         }
     }
 }

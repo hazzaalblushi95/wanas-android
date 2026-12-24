@@ -17,6 +17,14 @@ object WanasConfig {
 
 data class ReactionRow(val postId: String, val userId: String, val reaction: String)
 
+data class Reactor(
+    val postId: String,
+    val reaction: String,
+    val name: String,
+    val username: String,
+    val avatarUrl: String?,
+)
+
 data class Profile(
     val id: String,
     val displayName: String?,
@@ -247,6 +255,51 @@ class SupabaseClient(context: Context) {
             }
         } catch (e: Exception) {
             emptyList()
+        }
+    }
+
+    /** مين تفاعل: صفوف post_reactions + بيانات صاحبها من profiles. */
+    fun reactors(postIds: List<String>): List<Reactor> {
+        val rows = reactions(postIds)
+        if (rows.isEmpty()) return emptyList()
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        val ids = rows.map { it.userId }.distinct().joinToString(",")
+        val people = mutableMapOf<String, Triple<String, String, String?>>()
+        try {
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/profiles?select=id,display_name,username,avatar_url&id=in.($ids)")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .get()
+                .build()
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (response.isSuccessful) {
+                    val array = JSONArray(body)
+                    for (i in 0 until array.length()) {
+                        val o = array.optJSONObject(i) ?: continue
+                        val avatar = o.optString("avatar_url").ifEmpty { null }
+                        people[o.optString("id")] = Triple(
+                            o.optString("display_name"),
+                            o.optString("username"),
+                            avatar,
+                        )
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // الأسماء مش شرط — لو فشلت بنعرض التفاعل من غير اسم
+        }
+        val signed = people.values.mapNotNull { it.third }.let { signMedia(token, it) }
+        return rows.map { r ->
+            val p = people[r.userId]
+            Reactor(
+                postId = r.postId,
+                reaction = r.reaction,
+                name = p?.first?.ifEmpty { null } ?: p?.second.orEmpty().ifEmpty { "مستخدم" },
+                username = p?.second.orEmpty(),
+                avatarUrl = p?.third?.let { signed[it] },
+            )
         }
     }
 
