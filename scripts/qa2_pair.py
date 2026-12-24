@@ -50,6 +50,16 @@ print("QA1", uid1)
 print("QA2_LOGIN_OK", uid2)
 a2 = {"Authorization": "Bearer " + t2}
 
+if MODE == "publicpost":
+    # بوست عام من الحساب التاني (حساب ١ مش متابعه) — عشان نتأكد إن الموجز بيعرض العام كمان
+    row = {"author_id": uid2, "body": "بوست عام من الحساب التاني", "audience": "public"}
+    s, out = call("/rest/v1/posts", row, headers={**a2, "Prefer": "return=representation"})
+    print("PUBLIC_POST", s, str(out)[:160])
+    if s not in (200, 201):
+        sys.exit(1)
+    print("PUBLIC_POST_SEEDED", out[0]["id"] if isinstance(out, list) and out else "?")
+    sys.exit(0)
+
 if MODE == "seed":
     s, d = call(f"/rest/v1/profiles?id=eq.{uid2}", {"display_name": NAME2}, headers={**a2, "Prefer": "return=minimal"}, method="PATCH")
     print("PROFILE_NAME", s)

@@ -50,6 +50,13 @@ jobs:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         run: python3 scripts/seed_share.py
+      - name: Seed public post from the second QA account
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: python3 scripts/qa2_pair.py publicpost
       - name: Seed second QA account conversation
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
