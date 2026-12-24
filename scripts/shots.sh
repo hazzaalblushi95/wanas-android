@@ -194,8 +194,8 @@ echo "=== 4d) two accounts: delivered / read ticks (نفس المحادثة مف
 python3 scripts/find_and_tap.py "خانة الرسالة" && adb shell input text "two%saccounts%stest" && sleep 1
 adb shell input keyevent 111
 python3 scripts/find_and_tap.py "إرسال" && sleep 7 && adb exec-out screencap -p > shots/07m-2acc-sent.png && echo "QA2_MSG_SENT"
-python3 scripts/qa2_pair.py deliver && sleep 9 && adb exec-out screencap -p > shots/07n-2acc-delivered.png && echo "QA2_DELIVERED_SHOT"
-python3 scripts/qa2_pair.py read && sleep 9 && adb exec-out screencap -p > shots/07o-2acc-read.png && echo "QA2_READ_SHOT"
+python3 scripts/qa2_pair.py deliver && sleep 14 && adb exec-out screencap -p > shots/07n-2acc-delivered.png && echo "QA2_DELIVERED_SHOT"
+python3 scripts/qa2_pair.py read && sleep 14 && adb exec-out screencap -p > shots/07o-2acc-read.png && echo "QA2_READ_SHOT"
 
 echo "=== realtime evidence ==="
 adb logcat -d -s WanasRealtime > shots/realtime-log.txt 2>/dev/null || true

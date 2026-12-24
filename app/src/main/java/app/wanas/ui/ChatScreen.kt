@@ -434,19 +434,32 @@ private fun Bubble(
                 )
                 if (mine) {
                     Spacer(Modifier.width(4.dp))
-                    Text(
-                        if (m.delivered || m.read) "\u2713\u2713" else "\u2713",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (m.read) theme.tickRead else theme.tickMuted,
-                        fontSize = 9.sp,
-                        modifier = Modifier.semantics {
-                            contentDescription = when {
-                                m.read -> "اتقرأت"
-                                m.delivered -> "اتسلمت"
-                                else -> "اتبعتت"
-                            }
-                        },
-                    )
+                    val label = when {
+                        m.read -> "اتقرأت"
+                        m.delivered -> "اتسلمت"
+                        else -> "اتبعتت"
+                    }
+                    val glyph = if (m.delivered || m.read) "\u2713\u2713" else "\u2713"
+                    if (m.read) {
+                        // مقروءة = شارة معكوسة (خلفية بلون نص الفقاعة ونص بلون الفقاعة) — تبان في كل الثيمات
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(theme.bubbleOutText)
+                                .padding(horizontal = 3.dp, vertical = 1.dp)
+                                .semantics { contentDescription = label },
+                        ) {
+                            Text(glyph, color = theme.bubbleOut, fontSize = 8.sp)
+                        }
+                    } else {
+                        Text(
+                            glyph,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = theme.tickMuted,
+                            fontSize = 9.sp,
+                            modifier = Modifier.semantics { contentDescription = label },
+                        )
+                    }
                 }
             }
         }
