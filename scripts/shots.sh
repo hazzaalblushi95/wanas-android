@@ -255,6 +255,23 @@ cat shots/voice-log.txt
 grep -q "player started" shots/voice-log.txt && echo "VOICE_PLAYER_STARTED" || echo "VOICE_PLAYER_NOT_STARTED"
 grep -q "transcript=" shots/voice-log.txt && echo "VOICE_TRANSCRIPT_RETURNED" || echo "VOICE_TRANSCRIPT_NONE"
 
+echo "=== 4c9) long-press actions: pin a message, then search in the chat ==="
+python3 scripts/find_and_tap.py "skeleton test" --long >/dev/null 2>&1 || python3 scripts/find_and_tap.py "reply test from CI" --long
+sleep 2
+adb shell uiautomator dump /sdcard/act.xml >/dev/null 2>&1; adb shell cat /sdcard/act.xml > shots/chat-actions.xml
+adb exec-out screencap -p > shots/07q-chat-actions.png
+python3 scripts/find_and_tap.py "تثبيت" && sleep 5 && echo "PIN_TAPPED"
+adb shell uiautomator dump /sdcard/pin.xml >/dev/null 2>&1; adb shell cat /sdcard/pin.xml > shots/pinned-check.xml
+if grep -q "رسالة مثبتة" shots/pinned-check.xml; then echo "PIN_STRIP_VISIBLE"; else echo "PIN_STRIP_MISSING"; fi
+adb exec-out screencap -p > shots/07r-pinned.png
+python3 scripts/find_and_tap.py "بحث جوه المحادثة" && sleep 2 && echo "SEARCH_OPENED"
+adb shell input text "skeleton" && sleep 3
+adb exec-out screencap -p > shots/07s-search.png
+adb shell uiautomator dump /sdcard/se.xml >/dev/null 2>&1; adb shell cat /sdcard/se.xml > shots/search-check.xml
+grep -q "reply test from CI" shots/search-check.xml && echo "SEARCH_NOT_FILTERING" || echo "SEARCH_FILTERED"
+adb logcat -d | grep -a "WanasChatActions" | tail -6 > shots/chat-actions-log.txt || true
+cat shots/chat-actions-log.txt
+
 echo "=== 4d) profile tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
 SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')

@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import app.wanas.data.ChatMessage
+import app.wanas.data.Conversation
 import app.wanas.data.RealtimeWatcher
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
@@ -564,10 +565,14 @@ fun ChatScreen(
         }
     }
 
-    // تحويل: اختيار المحادثة اللي هتستقبل الرسالة
+    // تحويل: اختيار المحادثة اللي هتستقبل الرسالة (القراءة في الخلفية مش على خيط الواجهة)
+    var fwdConvs by remember { mutableStateOf<List<Conversation>>(emptyList()) }
+    LaunchedEffect(forwardFor?.id) {
+        if (forwardFor != null) fwdConvs = withContext(Dispatchers.IO) { client.conversations() }
+    }
     val fwd = forwardFor
     if (fwd != null) {
-        val convs = remember(fwd.id) { client.conversations() }
+        val convs = fwdConvs
         ModalBottomSheet(onDismissRequest = { forwardFor = null }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text("تحويل إلى…", style = MaterialTheme.typography.titleSmall, color = theme.text, modifier = Modifier.padding(bottom = 8.dp))
