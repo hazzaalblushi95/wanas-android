@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,12 +30,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wanas.data.Cutout
@@ -126,6 +130,13 @@ fun CutoutScreen(onBack: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 val shown = cut ?: original
+                if (shown != null && cut != null) {
+                    Checkerboard(
+                        modifier = Modifier.fillMaxSize().padding(8.dp).clip(RoundedCornerShape(10.dp)),
+                        light = c.surface2,
+                        dark = c.surface,
+                    )
+                }
                 if (shown != null) {
                     Image(
                         bitmap = shown.asImageBitmap(),
@@ -195,6 +206,31 @@ fun CutoutScreen(onBack: () -> Unit) {
                     .padding(vertical = 14.dp)
                     .semantics { contentDescription = "اختار صورة للتفريغ" },
             )
+        }
+    }
+}
+
+/** رقعة شطرنجية ورا الصورة المفرّغة — علامة الشفافية المعروفة. */
+@Composable
+private fun Checkerboard(modifier: Modifier, light: androidx.compose.ui.graphics.Color, dark: androidx.compose.ui.graphics.Color, cell: Dp = 14.dp) {
+    Canvas(modifier) {
+        val s = cell.toPx()
+        var y = 0f
+        var row = 0
+        while (y < size.height) {
+            var x = 0f
+            var col = 0
+            while (x < size.width) {
+                drawRect(
+                    color = if ((row + col) % 2 == 0) light else dark,
+                    topLeft = Offset(x, y),
+                    size = Size(minOf(s, size.width - x), minOf(s, size.height - y)),
+                )
+                x += s
+                col++
+            }
+            y += s
+            row++
         }
     }
 }
