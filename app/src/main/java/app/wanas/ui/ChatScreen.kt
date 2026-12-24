@@ -138,6 +138,8 @@ fun ChatScreen(
     var peerTyping by remember { mutableStateOf(false) }
     var lastTypingAt by remember { mutableStateOf(0L) }
     var sendError by remember { mutableStateOf<String?>(null) }
+    var scheduleOpen by remember { mutableStateOf(false) }
+    val scheduled = remember { app.wanas.data.ScheduledStore(context.applicationContext) }
     var searchOpen by remember { mutableStateOf(false) }
     var searchQ by remember { mutableStateOf("") }
 
@@ -191,6 +193,22 @@ fun ChatScreen(
             android.util.Log.i("WanasVoice", "transcript=${text?.take(60)}")
             transcribing = null
             if (text != null) transcripts = transcripts + (m.id to text)
+        }
+    }
+
+    // الرسائل المجدولة اللي ميعادها جه بتتبعت وهي متخزنة على الجهاز
+    LaunchedEffect(Unit) {
+        while (true) {
+            val due = scheduled.due()
+            due.forEach { item ->
+                val ok = withContext(Dispatchers.IO) { client.sendMessage(item.peerId, item.body) }
+                android.util.Log.i("WanasScheduled", "send id=${item.id} peer=${item.peerId} ok=$ok")
+                if (ok) {
+                    scheduled.remove(item.id)
+                    if (item.peerId == peerId) reload()
+                }
+            }
+            kotlinx.coroutines.delay(20_000)
         }
     }
 
@@ -503,6 +521,18 @@ fun ChatScreen(
                         .size(38.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(theme.inputBg)
+                        .clickable(enabled = draft.isNotBlank()) { scheduleOpen = true }
+                        .semantics { contentDescription = "جدولة الرسالة" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("\u23F0", fontSize = 15.sp)
+                }
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(theme.inputBg)
                         .clickable(enabled = !sending) {
                             pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         }
@@ -697,6 +727,39 @@ fun ChatScreen(
                             android.util.Log.i("WanasChatActions", "forward ok=$ok to=$target id=${fwd.id}")
                         }
                     }
+                }
+            }
+        }
+    }
+
+    if (scheduleOpen) {
+        val options = listOf(
+            "بعد دقيقة" to 60_000L,
+            "بعد ٥ دقايق" to 5 * 60_000L,
+            "بعد ساعة" to 60 * 60_000L,
+        )
+        ModalBottomSheet(onDismissRequest = { scheduleOpen = false }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text("ابعت الرسالة بعد…", style = MaterialTheme.typography.titleSmall, color = theme.text)
+                options.forEach { (label, delayMs) ->
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = theme.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                val body = draft.trim()
+                                if (body.isNotEmpty()) {
+                                    val item = scheduled.add(peerId, body, System.currentTimeMillis() + delayMs)
+                                    android.util.Log.i("WanasScheduled", "queued ${item.id} in=${delayMs / 1000}s")
+                                    draft = ""
+                                }
+                                scheduleOpen = false
+                            }
+                            .padding(vertical = 12.dp)
+                            .semantics { contentDescription = label },
+                    )
                 }
             }
         }
