@@ -47,6 +47,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,7 @@ import app.wanas.R
 import app.wanas.data.FeedPost
 import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
+import app.wanas.sound.ReactionSounds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -153,6 +155,7 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
     var mine by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val myId = remember { client.userId }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     fun reloadReactions(ids: List<String>) {
         scope.launch {
@@ -177,6 +180,7 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
     fun toggleReaction(postId: String, next: String?) {
         val previous = mine[postId]
         mine = mine.toMutableMap().apply { if (next == null) remove(postId) else put(postId, next) }
+        if (next != null) ReactionSounds.play(context, next)
         scope.launch {
             val ok = withContext(Dispatchers.IO) { client.setReaction(postId, next, previous) }
             if (!ok) {
