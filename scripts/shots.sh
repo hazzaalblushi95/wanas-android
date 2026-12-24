@@ -223,6 +223,8 @@ python3 scripts/find_and_tap.py "إرفاق صورة" && sleep 6 && adb exec-out
 adb shell uiautomator dump /sdcard/pick0.xml >/dev/null 2>&1; adb shell cat /sdcard/pick0.xml > shots/picker-tree.xml
 python3 scripts/tap_first_photo.py || echo "PICK_TAP_FAILED"
 sleep 10
+adb shell input swipe $(( SW / 2 )) $(( SH * 45 / 100 )) $(( SW / 2 )) $(( SH * 25 / 100 )) 300
+sleep 3
 adb exec-out screencap -p > shots/07l-picked.png
 python3 scripts/dm_last.py > shots/pick-after.txt || true
 cat shots/pick-after.txt
