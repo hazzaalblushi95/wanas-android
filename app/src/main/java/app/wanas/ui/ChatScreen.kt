@@ -129,6 +129,13 @@ fun ChatScreen(
         }
     }
 
+    // قائمة الضغطة الطويلة: ردّ / تثبيت / تمييز / تحويل
+    var actionsFor by remember { mutableStateOf<ChatMessage?>(null) }
+    var forwardFor by remember { mutableStateOf<ChatMessage?>(null) }
+    var starred by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var searchOpen by remember { mutableStateOf(false) }
+    var searchQ by remember { mutableStateOf("") }
+
     // رسالة صوتية: تسجيل من الميكروفون ← رفع على dm-media ← صف direct_messages
     val recorder = remember { VoiceRecorder(context) }
     var recording by remember { mutableStateOf(false) }
@@ -184,9 +191,15 @@ fun ChatScreen(
 
     LaunchedEffect(peerId) {
         reload()
+        starred = withContext(Dispatchers.IO) { client.starredIds() }
         // فتح المحادثة = قراءة: بنعلّم رسايل الطرف التاني
         withContext(Dispatchers.IO) { client.markThreadRead(peerId) }
         reload()
+    }
+
+    // البحث بيشتغل على الرسايل المحمّلة في المحادثة (زي التطبيق الحالي)
+    val shown = messages?.let { all ->
+        if (searchOpen && searchQ.isNotBlank()) all.filter { it.body.contains(searchQ.trim(), ignoreCase = true) } else all
     }
 
     ChatThemeSurface(theme, Modifier.fillMaxSize()) {
@@ -212,6 +225,17 @@ fun ChatScreen(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(RoundedCornerShape(999.dp))
+                        .clickable { searchOpen = !searchOpen; if (!searchOpen) searchQ = "" }
+                        .semantics { contentDescription = "بحث جوه المحادثة" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("\uD83D\uDD0D", fontSize = 16.sp)
+                }
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(999.dp))
                         .clickable { themeSheet = true }
                         .semantics { contentDescription = "ثيم المحادثة" },
                     contentAlignment = Alignment.Center,
@@ -221,13 +245,80 @@ fun ChatScreen(
             }
             Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.border))
 
+            // شريط الرسالة المثبتة — أول رسالة مثبتة، وضغطة على «فك التثبيت» بتشيلها
+            val pinnedFirst = messages?.firstOrNull { it.pinned }
+            if (pinnedFirst != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(theme.surface)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .semantics { contentDescription = "رسالة مثبتة" },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("\uD83D\uDCCC", fontSize = 13.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("رسالة مثبتة", style = MaterialTheme.typography.bodySmall, color = theme.accent, fontSize = 10.sp)
+                        Text(
+                            pinnedFirst.body.ifBlank { "مرفق" }.take(60),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = theme.text,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                        )
+                    }
+                    Text(
+                        "فك التثبيت",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = theme.muted,
+                        fontSize = 10.sp,
+                        modifier = Modifier
+                            .clickable {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { client.setPinned(pinnedFirst.id, false) }
+                                    reload()
+                                }
+                            }
+                            .padding(6.dp)
+                            .semantics { contentDescription = "فك التثبيت" },
+                    )
+                }
+            }
+
+            if (searchOpen) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().background(theme.surface).padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = searchQ,
+                        onValueChange = { searchQ = it },
+                        placeholder = { Text("ابحث في الرسايل", style = MaterialTheme.typography.bodySmall, color = theme.muted) },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f).semantics { contentDescription = "بحث جوه المحادثة" },
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "إلغاء",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = theme.accent,
+                        modifier = Modifier
+                            .clickable { searchOpen = false; searchQ = "" }
+                            .padding(6.dp)
+                            .semantics { contentDescription = "اقفل البحث" },
+                    )
+                }
+            }
+
             val list = messages
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("بنجيب الرسايل…", style = MaterialTheme.typography.bodySmall, color = theme.muted)
                     }
-                    list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    (shown ?: list).isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             "مفيش رسايل في المحادثة دي.",
                             style = MaterialTheme.typography.bodySmall,
@@ -243,13 +334,14 @@ fun ChatScreen(
                         // (زي الصورة) بتختفي جزء منها تحت الشريط حتى بعد التمرير لآخر رسالة
                         contentPadding = PaddingValues(bottom = 96.dp),
                     ) {
-                        items(list, key = { it.id }) { m ->
+                        items(shown ?: list, key = { it.id }) { m ->
                             Bubble(
                                 m = m,
                                 theme = theme,
                                 quoted = m.replyTo?.let { rid -> list.firstOrNull { it.id == rid } },
                                 signedUrl = m.mediaUrl?.let { u -> signed[u] ?: if (u.startsWith("http")) u else null },
-                                onLongPress = { replyTo = m },
+                                onLongPress = { actionsFor = m },
+                                starred = starred.contains(m.id),
                                 transcript = transcripts[m.id],
                                 transcribing = transcribing == m.id,
                                 onTranscribe = { transcribe(m) },
@@ -430,6 +522,69 @@ fun ChatScreen(
         }
     }
 
+    // قائمة الضغطة الطويلة: ردّ · تثبيت/فك · تمييز/شيل · تحويل
+    val actionTarget = actionsFor
+    if (actionTarget != null) {
+        ModalBottomSheet(onDismissRequest = { actionsFor = null }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(
+                    actionTarget.body.ifBlank { "مرفق" }.take(80),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = theme.muted,
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+                ChatAction("\u21A9  ردّ", "ردّ") {
+                    replyTo = actionTarget
+                    actionsFor = null
+                }
+                ChatAction(if (actionTarget.pinned) "\uD83D\uDCCC  فك التثبيت" else "\uD83D\uDCCC  تثبيت", if (actionTarget.pinned) "فك التثبيت" else "تثبيت") {
+                    val on = !actionTarget.pinned
+                    actionsFor = null
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) { client.setPinned(actionTarget.id, on) }
+                        android.util.Log.i("WanasChatActions", "pin=$on ok=$ok id=${actionTarget.id}")
+                        reload()
+                    }
+                }
+                val isStarred = starred.contains(actionTarget.id)
+                ChatAction(if (isStarred) "\u2605  شيل التمييز" else "\u2606  رسالة مميزة", if (isStarred) "شيل التمييز" else "رسالة مميزة") {
+                    val on = !isStarred
+                    actionsFor = null
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) { client.setStar(actionTarget.id, on) }
+                        android.util.Log.i("WanasChatActions", "star=$on ok=$ok id=${actionTarget.id}")
+                        starred = withContext(Dispatchers.IO) { client.starredIds() }
+                    }
+                }
+                ChatAction("\u21AA  تحويل", "تحويل") {
+                    forwardFor = actionTarget
+                    actionsFor = null
+                }
+            }
+        }
+    }
+
+    // تحويل: اختيار المحادثة اللي هتستقبل الرسالة
+    val fwd = forwardFor
+    if (fwd != null) {
+        val convs = remember(fwd.id) { client.conversations() }
+        ModalBottomSheet(onDismissRequest = { forwardFor = null }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text("تحويل إلى…", style = MaterialTheme.typography.titleSmall, color = theme.text, modifier = Modifier.padding(bottom = 8.dp))
+                convs.forEach { c ->
+                    ChatAction(c.name.ifBlank { c.peerId }, "تحويل إلى " + c.name) {
+                        val target = c.peerId
+                        forwardFor = null
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) { client.forwardMessage(fwd, target) }
+                            android.util.Log.i("WanasChatActions", "forward ok=$ok to=$target id=${fwd.id}")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     if (themeSheet) {
         ModalBottomSheet(onDismissRequest = { themeSheet = false }) {
             ChatThemePicker(current = theme, onPick = {
@@ -452,6 +607,7 @@ private fun Bubble(
     transcript: String? = null,
     transcribing: Boolean = false,
     onTranscribe: () -> Unit = {},
+    starred: Boolean = false,
 ) {
     val mine = m.mine
     val shape = RoundedCornerShape(theme.radius.dp)
@@ -533,6 +689,10 @@ private fun Bubble(
             }
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (starred) {
+                    Text("\u2605", fontSize = 9.sp, color = if (mine) theme.bubbleOutText else theme.accent)
+                    Spacer(Modifier.width(4.dp))
+                }
                 Text(
                     m.createdAt.substringAfter('T').take(5),
                     style = MaterialTheme.typography.bodySmall,
@@ -571,4 +731,18 @@ private fun Bubble(
             }
         }
     }
+}
+
+/** صف في قائمة إجراءات الرسالة. */
+@Composable
+private fun ChatAction(label: String, description: String, onClick: () -> Unit) {
+    Text(
+        label,
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 12.dp)
+            .semantics { contentDescription = description },
+    )
 }

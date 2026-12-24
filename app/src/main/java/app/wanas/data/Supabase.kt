@@ -36,6 +36,7 @@ data class ChatMessage(
     val replyTo: String? = null,
     val mediaType: String? = null,
     val mediaUrl: String? = null,
+    val pinned: Boolean = false,
 )
 
 data class MajlisRoom(
@@ -229,7 +230,7 @@ class SupabaseClient(context: Context) {
             val request = Request.Builder()
                 .url(
                     "${WanasConfig.SUPABASE_URL}/rest/v1/direct_messages" +
-                        "?select=id,sender_id,recipient_id,body,created_at,read_at,delivered_at,reply_to,media_type,media_url" +
+                        "?select=id,sender_id,recipient_id,body,created_at,read_at,delivered_at,reply_to,media_type,media_url,pinned" +
                         "&or=(and(sender_id.eq.$uid,recipient_id.eq.$peerId),and(sender_id.eq.$peerId,recipient_id.eq.$uid))" +
                         "&order=created_at.desc&limit=$limit",
                 )
@@ -255,6 +256,7 @@ class SupabaseClient(context: Context) {
                         replyTo = o.optString("reply_to").let { if (it.isEmpty() || it == "null") null else it },
                         mediaType = o.optString("media_type").let { if (it.isEmpty() || it == "null") null else it },
                         mediaUrl = o.optString("media_url").let { if (it.isEmpty() || it == "null") null else it },
+                        pinned = o.optString("pinned").let { it == "true" },
                     )
                 }.reversed()
             }
@@ -673,6 +675,96 @@ class SupabaseClient(context: Context) {
      * dm-media بيتوقّع من storage مباشرةً (دالة media-sign مش بتعرف البكت ده)،
      * وأي بكت تاني بيمشي على media-sign زي باقي التطبيق.
      */
+    /** تثبيت/فك تثبيت رسالة في المحادثة (عمود pinned + pinned_at على direct_messages). */
+    fun setPinned(messageId: String, pinned: Boolean): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("setPinned", "no session token"); return false }
+        return try {
+            val payload = JSONObject()
+                .put("pinned", pinned)
+                .put("pinned_at", if (pinned) java.time.Instant.now().toString() else JSONObject.NULL)
+                .toString()
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/direct_messages?id=eq.$messageId")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=minimal")
+                .patch(payload.toRequestBody(JSON))
+                .build()
+            http.newCall(request).execute().use { r ->
+                if (!r.isSuccessful) netLog("setPinned", "http ${r.code} ${r.body?.string()?.take(160)}")
+                r.isSuccessful
+            }
+        } catch (e: Exception) {
+            netLog("setPinned", "threw ${e.message}")
+            false
+        }
+    }
+
+    /** الرسايل المميزة للمستخدم (جدول starred_messages — تمييز شخصي مش بيبان للطرف التاني). */
+    fun starredIds(): Set<String> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("starredIds", "no session token"); return emptySet() }
+        val uid = prefs.getString(KEY_USER, null) ?: run { netLog("starredIds", "no uid in session"); return emptySet() }
+        return try {
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/starred_messages?select=message_id&user_id=eq.$uid")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .build()
+            http.newCall(request).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                if (!r.isSuccessful) {
+                    netLog("starredIds", "http ${r.code} ${body.take(160)}")
+                    return emptySet()
+                }
+                val arr = JSONArray(body)
+                (0 until arr.length()).map { arr.getJSONObject(it).optString("message_id") }.toSet()
+            }
+        } catch (e: Exception) {
+            netLog("starredIds", "threw ${e.message}")
+            emptySet()
+        }
+    }
+
+    fun setStar(messageId: String, on: Boolean): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("setStar", "no session token"); return false }
+        val uid = prefs.getString(KEY_USER, null) ?: run { netLog("setStar", "no uid in session"); return false }
+        return try {
+            val url = if (on) {
+                "${WanasConfig.SUPABASE_URL}/rest/v1/starred_messages"
+            } else {
+                "${WanasConfig.SUPABASE_URL}/rest/v1/starred_messages?user_id=eq.$uid&message_id=eq.$messageId"
+            }
+            val builder = Request.Builder()
+                .url(url)
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=minimal")
+            val request = if (on) {
+                builder.post(JSONObject().put("user_id", uid).put("message_id", messageId).toString().toRequestBody(JSON))
+                    .build()
+            } else {
+                builder.delete().build()
+            }
+            http.newCall(request).execute().use { r ->
+                if (!r.isSuccessful) netLog("setStar", "http ${r.code} ${r.body?.string()?.take(160)}")
+                r.isSuccessful
+            }
+        } catch (e: Exception) {
+            netLog("setStar", "threw ${e.message}")
+            false
+        }
+    }
+
+    /** تحويل رسالة لمحادثة تانية: نفس نص التطبيق الحالي «↪ » + الميديا لو موجودة. */
+    fun forwardMessage(m: ChatMessage, recipientId: String): Boolean {
+        val mark = "\u21AA "
+        val raw = m.body.removePrefix(mark)
+        val body = mark + raw.ifBlank { "رسالة محوّلة" }
+        return sendMessage(recipientId, body, null, m.mediaType, m.mediaUrl)
+    }
+
     /**
      * تفريغ رسالة صوتية: نفس دالة السيرفر اللي التطبيق الحالي بيستخدمها (ai-stt2، وبعدها transcribe).
      * التفريغ بأمر المستخدم بس — مفيش تفريغ تلقائي.
