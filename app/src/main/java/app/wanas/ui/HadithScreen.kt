@@ -26,7 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -112,7 +114,12 @@ fun HadithScreen(onBack: () -> Unit) {
                         .padding(14.dp)
                         .semantics { contentDescription = "حديث ${index + 1}" },
                 ) {
-                    Text(h.text, style = MaterialTheme.typography.bodyMedium, color = c.text)
+                    Text(
+                        h.text,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontFamily = Amiri, lineHeight = 32.sp),
+                        color = c.text,
+                        textAlign = TextAlign.End,
+                    )
                     Spacer(Modifier.height(6.dp))
                     Text(h.ref, style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }

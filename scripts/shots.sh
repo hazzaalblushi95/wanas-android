@@ -579,10 +579,9 @@ adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
 bash scripts/clear_dialog.sh
-python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 6
-python3 scripts/find_and_tap_deep.py "تنزيل صورة" 10 && sleep 3 && echo "WM_SHEET_OPENED"
+python3 scripts/find_and_tap_deep.py "تنزيل صورة" 6 && sleep 3 && echo "WM_SHEET_OPENED"
 adb exec-out screencap -p > shots/07al-watermark-sheet.png
-python3 scripts/find_and_tap.py "نص الختم" && sleep 2 && adb shell input text "WANAS-QA" && sleep 1
+python3 scripts/type_into.py "نص الختم" "WANAS-QA" || echo "WM_TYPE_FAILED"
 adb shell input keyevent 111; sleep 1
 adb exec-out screencap -p > shots/07am-watermark-sheet-filled.png
 python3 scripts/find_and_tap.py "تنزيل بختم" && sleep 30 && echo "WM_IMG_TAPPED"
@@ -620,7 +619,7 @@ adb exec-out screencap -p > shots/07at-squads.png
 adb logcat -d | grep -a "WanasSquad" | tail -5 > shots/squads-log.txt || true
 cat shots/squads-log.txt
 python3 scripts/find_and_tap.py "أنشئ شلّة" && sleep 2 && echo "SQUAD_FORM_OPENED"
-python3 scripts/find_and_tap.py "اسم الشلّة" && sleep 2 && adb shell input text "$SQ" && sleep 2
+python3 scripts/type_into.py "اسم الشلّة" "$SQ" || echo "SQUAD_TYPE_FAILED"
 adb shell input keyevent 111; sleep 2
 adb shell uiautomator dump /sdcard/sqname.xml >/dev/null 2>&1; adb shell cat /sdcard/sqname.xml > shots/squad-name.xml
 grep -q "$SQ" shots/squad-name.xml && echo "SQUAD_NAME_TYPED" || echo "SQUAD_NAME_MISSING"
@@ -646,8 +645,8 @@ python3 scripts/find_and_tap.py "رجوع من الشلّة" >/dev/null 2>&1; sl
 python3 scripts/find_and_tap_deep.py "الصفحات" 6 && sleep 4 && echo "PAGES_OPENED"
 adb exec-out screencap -p > shots/07ay-pages.png
 python3 scripts/find_and_tap.py "اعمل صفحة" && sleep 2 && echo "PAGE_FORM_OPENED"
-python3 scripts/find_and_tap.py "اسم الصفحة" && sleep 2 && adb shell input text "$PG" && sleep 2
-python3 scripts/find_and_tap.py "هاندل الصفحة" && sleep 2 && adb shell input text "$HND" && sleep 2
+python3 scripts/type_into.py "اسم الصفحة" "$PG" || echo "PAGE_TYPE_FAILED"
+python3 scripts/type_into.py "هاندل الصفحة" "$HND" || echo "PAGE_HANDLE_TYPE_FAILED"
 adb shell input keyevent 111; sleep 2
 adb shell uiautomator dump /sdcard/pgname.xml >/dev/null 2>&1; adb shell cat /sdcard/pgname.xml > shots/page-name.xml
 grep -q "$HND" shots/page-name.xml && echo "PAGE_NAME_TYPED" || echo "PAGE_NAME_MISSING"
@@ -699,7 +698,7 @@ python3 scripts/find_and_tap_deep.py "السبحة" 6 && sleep 3 && echo "TASBIH
 python3 scripts/find_and_tap.py "عدّ" && sleep 1
 python3 scripts/find_and_tap.py "عدّ" && sleep 1
 python3 scripts/find_and_tap.py "هدف 33" && sleep 1
-adb logcat -d | grep -a "WanasTasbih" | tail -3 > shots/tasbih-log.txt || true
+adb logcat -d | grep -a "WanasTasbih" | tail -4 > shots/tasbih-log.txt || true
 cat shots/tasbih-log.txt
 grep -q "tap count=" shots/tasbih-log.txt && echo "TASBIH_COUNT_OK" || echo "TASBIH_COUNT_FAILED"
 adb exec-out screencap -p > shots/07bg-tasbih.png

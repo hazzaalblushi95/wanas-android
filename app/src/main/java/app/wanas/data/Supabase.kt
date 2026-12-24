@@ -1748,8 +1748,14 @@ class SupabaseClient(context: Context) {
     fun createPage(name: String, handle: String, category: String, about: String?): Pair<Boolean, String> {
         val uid = prefs.getString(KEY_USER, null) ?: return false to "مفيش جلسة"
         val clean = handle.trim().lowercase().filter { it.isLetterOrDigit() || it == '_' || it == '.' }
-        if (name.isBlank()) return false to "اكتب اسم الصفحة"
-        if (clean.length < 3) return false to "الهاندل لازم ٣ حروف على الأقل (إنجليزي/أرقام)"
+        if (name.isBlank()) {
+            android.util.Log.i("WanasPage", "create rejected: empty name")
+            return false to "اكتب اسم الصفحة"
+        }
+        if (clean.length < 3) {
+            android.util.Log.i("WanasPage", "create rejected: handle='$handle' clean='$clean'")
+            return false to "الهاندل لازم ٣ حروف على الأقل (إنجليزي/أرقام)"
+        }
         val payload = JSONObject()
             .put("owner_id", uid)
             .put("name", name.trim())

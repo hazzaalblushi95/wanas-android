@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -87,9 +88,10 @@ fun TasbihScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(24.dp))
         Box(
             modifier = Modifier
-                .padding(8.dp)
+                .size(190.dp)
                 .background(c.surface, CircleShape)
                 .clickable {
+                    android.util.Log.i("WanasTasbih", "tap-in count=$count target=$target")
                     count += 1
                     if (count >= target) {
                         count = 0
@@ -99,7 +101,6 @@ fun TasbihScreen(onBack: () -> Unit) {
                     save()
                     android.util.Log.i("WanasTasbih", "tap count=$count rounds=$rounds target=$target")
                 }
-                .padding(horizontal = 56.dp, vertical = 56.dp)
                 .semantics { contentDescription = "عدّ" },
             contentAlignment = Alignment.Center,
         ) {

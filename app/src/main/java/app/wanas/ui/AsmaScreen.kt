@@ -98,7 +98,11 @@ fun AsmaScreen(onBack: () -> Unit) {
                     .semantics { contentDescription = "الاسم المختار" },
             ) {
                 Column {
-                    Text(p.name, style = MaterialTheme.typography.titleMedium, color = c.goldText)
+                    Text(
+                        p.name,
+                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = Amiri),
+                        color = c.goldText,
+                    )
                     Text("${p.n} · ${p.tr}", style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }
             }
@@ -121,7 +125,7 @@ fun AsmaScreen(onBack: () -> Unit) {
                 ) {
                     Text(
                         a.name,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontFamily = Amiri),
                         color = c.text,
                         textAlign = TextAlign.Center,
                     )
@@ -185,7 +189,12 @@ fun QuranDuasScreen(onBack: () -> Unit) {
                 ) {
                     Text("سورة ${d.surah} · ${d.ref}", style = MaterialTheme.typography.labelLarge, color = c.goldText)
                     Spacer(Modifier.height(6.dp))
-                    Text(d.text, style = MaterialTheme.typography.bodyMedium, color = c.text)
+                    Text(
+                        d.text,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontFamily = Amiri, lineHeight = 32.sp),
+                        color = c.text,
+                        textAlign = TextAlign.End,
+                    )
                 }
             }
         }

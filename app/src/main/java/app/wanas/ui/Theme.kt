@@ -85,6 +85,12 @@ val Cairo = FontFamily(
     Font(R.font.cairo_black, FontWeight.W900),
 )
 
+/** خط النصوص الدينية: تشكيل أوضح وحركات ملتصقة بحروفها. */
+val Amiri = FontFamily(
+    Font(R.font.amiri_regular, FontWeight.W400),
+    Font(R.font.amiri_bold, FontWeight.W700),
+)
+
 val WanasTypography = Typography(
     displaySmall = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.W900, fontSize = 26.sp),
     titleLarge = TextStyle(fontFamily = Cairo, fontWeight = FontWeight.W700, fontSize = 22.sp),
