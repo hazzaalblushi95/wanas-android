@@ -265,7 +265,11 @@ fun SquadsScreen(client: SupabaseClient, onBack: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(c.gold, RoundedCornerShape(999.dp))
-                        .clickable(enabled = !busy && name.isNotBlank()) {
+                        .clickable(enabled = !busy) {
+                            if (name.isBlank()) {
+                                note = "اكتب اسم الشلّة الأول"
+                                return@clickable
+                            }
                             busy = true
                             note = null
                             scope.launch {
@@ -316,7 +320,11 @@ fun SquadsScreen(client: SupabaseClient, onBack: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(c.gold, RoundedCornerShape(999.dp))
-                        .clickable(enabled = !busy && code.isNotBlank()) {
+                        .clickable(enabled = !busy) {
+                            if (code.isBlank()) {
+                                note = "اكتب كود الدعوة الأول"
+                                return@clickable
+                            }
                             busy = true
                             note = null
                             scope.launch {

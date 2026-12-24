@@ -182,7 +182,11 @@ fun PagesScreen(client: SupabaseClient, onBack: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(c.gold, RoundedCornerShape(999.dp))
-                        .clickable(enabled = !busy && name.isNotBlank() && handle.isNotBlank()) {
+                        .clickable(enabled = !busy) {
+                            if (name.isBlank() || handle.isBlank()) {
+                                note = "اكتب اسم الصفحة والهاندل الأول"
+                                return@clickable
+                            }
                             busy = true
                             note = null
                             scope.launch {
