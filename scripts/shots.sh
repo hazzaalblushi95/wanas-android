@@ -190,6 +190,11 @@ adb exec-out screencap -p > shots/07l-picked.png
 adb shell uiautomator dump /sdcard/pick.xml >/dev/null 2>&1; adb shell cat /sdcard/pick.xml > shots/picker-after-check.xml
 if grep -q "No photos or videos" shots/picker-after-check.xml; then echo "PICKER_EMPTY"; else echo "PICKER_HAS_PHOTOS"; fi
 
+echo "=== 4c7) share post shows the original inside ==="
+adb shell uiautomator dump /sdcard/sh.xml >/dev/null 2>&1; adb shell cat /sdcard/sh.xml > shots/share-check.xml
+adb exec-out screencap -p > shots/03h-share.png
+if grep -q "البوست الأصلي" shots/share-check.xml; then echo "SHARE_EMBED_VISIBLE"; else echo "SHARE_EMBED_MISSING"; fi
+
 echo "=== 4d) two accounts: delivered / read ticks (نفس المحادثة مفتوحة) ==="
 python3 scripts/find_and_tap.py "خانة الرسالة" && adb shell input text "two%saccounts%stest" && sleep 1
 adb shell input keyevent 111
