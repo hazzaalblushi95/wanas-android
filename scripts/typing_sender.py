@@ -88,7 +88,17 @@ def main():
         "ref": "1",
     }
     sock.sendall(frame(json.dumps(join)))
+    # التوكن كحدث منفصل كمان، زي ما التطبيق بيعمل
+    sock.sendall(frame(json.dumps({
+        "topic": topic, "event": "access_token",
+        "payload": {"access_token": token}, "ref": "9",
+    })))
     time.sleep(1.5)
+    try:
+        reply = sock.recv(8192).decode("utf8", "ignore")
+        print("JOIN_REPLY", "ok" if '"status":"ok"' in reply else reply[:160])
+    except Exception as e:
+        print("JOIN_REPLY_TIMEOUT", e)
     send = {
         "topic": topic,
         "event": "broadcast",

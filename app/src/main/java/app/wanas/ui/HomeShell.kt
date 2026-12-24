@@ -91,12 +91,26 @@ private val TABS = listOf(
 @Composable
 fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     val c = LocalWanasColors.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var selected by remember { mutableIntStateOf(0) }
     var profile by remember { mutableStateOf<Profile?>(null) }
     var loadingProfile by remember { mutableStateOf(true) }
     var showNotifs by remember { mutableStateOf(false) }
     var unread by remember { mutableIntStateOf(0) }
     var unreadChats by remember { mutableIntStateOf(0) }
+
+    // الرسائل المجدولة بتتبعت والتطبيق شغال — من أي شاشة، مش من المحادثة بس
+    LaunchedEffect(Unit) {
+        val scheduled = app.wanas.data.ScheduledStore(context.applicationContext)
+        while (true) {
+            scheduled.due().forEach { item ->
+                val ok = withContext(Dispatchers.IO) { client.sendMessage(item.peerId, item.body) }
+                android.util.Log.i("WanasScheduled", "send id=${item.id} peer=${item.peerId} ok=$ok")
+                if (ok) scheduled.remove(item.id)
+            }
+            kotlinx.coroutines.delay(20_000)
+        }
+    }
 
     LaunchedEffect(Unit) {
         profile = withContext(Dispatchers.IO) { client.profile() }

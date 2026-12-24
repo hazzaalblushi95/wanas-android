@@ -196,22 +196,6 @@ fun ChatScreen(
         }
     }
 
-    // الرسائل المجدولة اللي ميعادها جه بتتبعت وهي متخزنة على الجهاز
-    LaunchedEffect(Unit) {
-        while (true) {
-            val due = scheduled.due()
-            due.forEach { item ->
-                val ok = withContext(Dispatchers.IO) { client.sendMessage(item.peerId, item.body) }
-                android.util.Log.i("WanasScheduled", "send id=${item.id} peer=${item.peerId} ok=$ok")
-                if (ok) {
-                    scheduled.remove(item.id)
-                    if (item.peerId == peerId) reload()
-                }
-            }
-            kotlinx.coroutines.delay(20_000)
-        }
-    }
-
     // إشارة «بيكتب…» على نفس قناة التطبيق الحالي (typing-to-<id>)
     val typingSignal = remember(peerId) {
         TypingSignal(
@@ -280,6 +264,7 @@ fun ChatScreen(
                     .fillMaxWidth()
                     .background(theme.accent, RoundedCornerShape(999.dp))
                     .clickable {
+                        android.util.Log.i("WanasChatLock", "unlock tapped digits=${value.length}")
                         if (pin.verify(value)) {
                             lockStore.grantAccess(peerId)
                             unlockedNow = true
