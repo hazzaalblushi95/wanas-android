@@ -461,7 +461,7 @@ cat shots/cutout-save-log.txt
 python3 scripts/find_and_tap.py "رجوع من التفريغ" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c17) verification badges (15 tones) ==="
-python3 scripts/find_and_tap_scroll.py "شارات التوثيق" 4 && sleep 3 && echo "BADGES_OPENED"
+python3 scripts/find_and_tap_scroll.py "شارات التوثيق" 4 up && sleep 3 && echo "BADGES_OPENED"
 adb shell uiautomator dump /sdcard/bd.xml >/dev/null 2>&1; adb shell cat /sdcard/bd.xml > shots/badges-tree.xml
 grep -c "شارة" shots/badges-tree.xml | sed 's/^/BADGE_ROWS=/'
 adb exec-out screencap -p > shots/07al-badges.png
