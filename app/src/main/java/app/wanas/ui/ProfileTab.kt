@@ -57,7 +57,7 @@ import kotlinx.coroutines.withContext
 
 /** الملف الشخصي — الغلاف والصورة والبيانات الحقيقية من profiles + منشوراتك. */
 @Composable
-fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Unit = {}, onOpenSquads: () -> Unit = {}, onOpenPages: () -> Unit = {}, onOpenAdhkar: () -> Unit = {}, onOpenHadith: () -> Unit = {}, onOpenTasbih: () -> Unit = {}) {
+fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Unit = {}, onOpenSquads: () -> Unit = {}, onOpenPages: () -> Unit = {}, onOpenAdhkar: () -> Unit = {}, onOpenHadith: () -> Unit = {}, onOpenTasbih: () -> Unit = {}, onOpenPrayer: () -> Unit = {}) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -291,6 +291,21 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                             .clickable { onOpenCutout() }
                             .padding(14.dp)
                             .semantics { contentDescription = "تفريغ صورة" },
+                    )
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    Text(
+                        "\uD83D\uDD4E  مواقيت الصلاة",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface, RoundedCornerShape(16.dp))
+                            .clickable { onOpenPrayer() }
+                            .padding(14.dp)
+                            .semantics { contentDescription = "مواقيت الصلاة" },
                     )
                 }
             }

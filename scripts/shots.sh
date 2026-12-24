@@ -705,6 +705,25 @@ grep -q "tap count=" shots/tasbih-log.txt && echo "TASBIH_COUNT_OK" || echo "TAS
 adb exec-out screencap -p > shots/07bg-tasbih.png
 python3 scripts/find_and_tap.py "تصفير السبحة" && sleep 1 && echo "TASBIH_RESET"
 
+echo "=== 4c23) prayer times on device (row 274) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+python3 scripts/find_and_tap_deep.py "مواقيت الصلاة" 8 && sleep 4 && echo "PRAYER_OPENED"
+adb logcat -d | grep -a "WanasPrayer" | tail -4 > shots/prayer-log.txt || true
+cat shots/prayer-log.txt
+grep -q "selftest ok=true" shots/prayer-log.txt && echo "PRAYER_SELFTEST_OK" || echo "PRAYER_SELFTEST_FAILED"
+grep -q "city=" shots/prayer-log.txt && echo "PRAYER_TIMES_LOGGED" || echo "PRAYER_TIMES_MISSING"
+adb exec-out screencap -p > shots/07bh-prayer.png
+python3 scripts/find_and_tap.py "مدينة الجيزة" && sleep 3 && echo "PRAYER_CITY_SWITCH"
+adb logcat -d | grep -a "WanasPrayer" | tail -2 > shots/prayer-log2.txt || true
+cat shots/prayer-log2.txt
+grep -q "city=الجيزة" shots/prayer-log2.txt && echo "PRAYER_CITY_OK" || echo "PRAYER_CITY_FAILED"
+adb exec-out screencap -p > shots/07bi-prayer-giza.png
+python3 scripts/find_and_tap.py "رجوع من الصلاة" >/dev/null 2>&1; sleep 2
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

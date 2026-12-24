@@ -103,6 +103,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var showAdhkar by remember { mutableStateOf(false) }
     var showHadith by remember { mutableStateOf(false) }
     var showTasbih by remember { mutableStateOf(false) }
+    var showPrayer by remember { mutableStateOf(false) }
     var unread by remember { mutableIntStateOf(0) }
     var unreadChats by remember { mutableIntStateOf(0) }
 
@@ -167,6 +168,10 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             TasbihScreen(onBack = { showTasbih = false })
             return@Column
         }
+        if (showPrayer) {
+            PrayerScreen(onBack = { showPrayer = false })
+            return@Column
+        }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (selected == 0) {
                 HomeTab(client = client, profile = profile, loading = loadingProfile)
@@ -177,7 +182,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             } else if (selected == 3) {
                 ChatsTab(client = client)
             } else if (selected == 4) {
-                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true }, onOpenAdhkar = { showAdhkar = true }, onOpenHadith = { showHadith = true }, onOpenTasbih = { showTasbih = true })
+                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true }, onOpenAdhkar = { showAdhkar = true }, onOpenHadith = { showHadith = true }, onOpenTasbih = { showTasbih = true }, onOpenPrayer = { showPrayer = true })
             } else {
                 PlaceholderTab(TABS[selected].label)
             }
