@@ -81,7 +81,10 @@ def main():
     join = {
         "topic": topic,
         "event": "phx_join",
-        "payload": {"config": {"broadcast": {"self": False, "ack": False}}},
+        "payload": {
+            "config": {"broadcast": {"self": False, "ack": False}},
+            "access_token": token,
+        },
         "ref": "1",
     }
     sock.sendall(frame(json.dumps(join)))

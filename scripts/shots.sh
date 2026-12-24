@@ -269,14 +269,14 @@ adb shell input text "skeleton" && sleep 3
 adb exec-out screencap -p > shots/07s-search.png
 adb shell uiautomator dump /sdcard/se.xml >/dev/null 2>&1; adb shell cat /sdcard/se.xml > shots/search-check.xml
 grep -q "reply test from CI" shots/search-check.xml && echo "SEARCH_NOT_FILTERING" || echo "SEARCH_FILTERED"
-python3 scripts/find_and_tap.py "اقفل البحث" >/dev/null 2>&1 || adb shell input keyevent 4
+python3 scripts/find_and_tap.py "اقفل البحث" >/dev/null 2>&1 || adb shell input keyevent 111
 sleep 2
 # تمييز الرسالة: ضغطة طويلة ← «رسالة مميزة»
 for i in 1 2 3; do
   python3 scripts/find_and_tap.py "skeleton test 123" --long >/dev/null 2>&1 || python3 scripts/find_and_tap.py "أهلًا من الحساب التاني" --long >/dev/null 2>&1
   sleep 3
   python3 scripts/find_and_tap.py "رسالة مميزة" 1 && break
-  adb shell input keyevent 4; sleep 1
+  adb shell input keyevent 111; sleep 1
 done
 sleep 4; echo "STAR_TAPPED"
 adb exec-out screencap -p > shots/07t-starred.png
@@ -285,7 +285,7 @@ for i in 1 2 3; do
   python3 scripts/find_and_tap.py "skeleton test 123" --long >/dev/null 2>&1 || python3 scripts/find_and_tap.py "أهلًا من الحساب التاني" --long >/dev/null 2>&1
   sleep 3
   python3 scripts/find_and_tap.py "تحويل" 1 && break
-  adb shell input keyevent 4; sleep 1
+  adb shell input keyevent 111; sleep 1
 done
 sleep 3; echo "FORWARD_SHEET_OPENED"
 adb shell uiautomator dump /sdcard/fw.xml >/dev/null 2>&1; adb shell cat /sdcard/fw.xml > shots/forward-sheet.xml
@@ -328,7 +328,7 @@ echo "=== 4c12) scheduled message: queue for a minute, wait, confirm it sent ===
 python3 scripts/dm_last.py > shots/sched-before.txt || true
 cat shots/sched-before.txt
 python3 scripts/find_and_tap.py "خانة الرسالة" && adb shell input text "scheduled%sfrom%sCI"
-adb shell input keyevent 4; sleep 1
+adb shell input keyevent 111; sleep 1
 python3 scripts/find_and_tap.py "جدولة الرسالة" && sleep 2 && echo "SCHEDULE_SHEET_OPENED"
 adb exec-out screencap -p > shots/07y-schedule.png
 python3 scripts/find_and_tap.py "بعد دقيقة" && sleep 3 && echo "SCHEDULED_FOR_MINUTE"
@@ -350,7 +350,7 @@ adb exec-out screencap -p > shots/07aa-notifications.png
 if grep -qE "مفيش إشعارات|بنجيب الإشعارات" shots/notifs-check.xml; then echo "NOTIFS_SCREEN_EMPTY_OR_LOADING"; else echo "NOTIFS_SCREEN_HAS_ROWS"; fi
 adb logcat -d | grep -a "WanasNotifs" | tail -4 > shots/notifs-log.txt || true
 cat shots/notifs-log.txt
-python3 scripts/find_and_tap.py "رجوع" >/dev/null 2>&1 || adb shell input keyevent 4
+python3 scripts/find_and_tap.py "رجوع" >/dev/null 2>&1 || adb shell input keyevent 111
 sleep 2
 
 echo "=== 4d1) who can message me: set to friends, then back to everyone ==="
@@ -369,7 +369,7 @@ echo "=== 4d2) app PIN: set, restart, unlock, remove ==="
 python3 scripts/find_and_tap.py "قفل التطبيق" && sleep 2 && echo "PIN_CARD_OPENED"
 python3 scripts/find_and_tap.py "رمز جديد" && adb shell input text "1234"
 python3 scripts/find_and_tap.py "تأكيد الرمز" && adb shell input text "1234"
-adb shell input keyevent 4
+adb shell input keyevent 111
 sleep 1
 python3 scripts/find_and_tap.py "حفظ الرمز" && sleep 3 && echo "PIN_SAVED_TAPPED"
 adb shell uiautomator dump /sdcard/pinsave.xml >/dev/null 2>&1; adb shell cat /sdcard/pinsave.xml > shots/pin-saved.xml
@@ -382,7 +382,7 @@ adb shell uiautomator dump /sdcard/gate.xml >/dev/null 2>&1; adb shell cat /sdca
 adb exec-out screencap -p > shots/08c-pin-gate.png
 if grep -q "ونس مقفول" shots/pin-gate.xml; then echo "PIN_GATE_VISIBLE"; else echo "PIN_GATE_MISSING"; fi
 python3 scripts/find_and_tap.py "رمز PIN" && adb shell input text "1234"
-adb shell input keyevent 4
+adb shell input keyevent 111
 sleep 1
 python3 scripts/find_and_tap.py "فتح القفل" && sleep 6 && echo "PIN_UNLOCK_TAPPED"
 adb shell uiautomator dump /sdcard/home2.xml >/dev/null 2>&1; adb shell cat /sdcard/home2.xml > shots/pin-home.xml
@@ -398,13 +398,13 @@ adb shell uiautomator dump /sdcard/cl.xml >/dev/null 2>&1; adb shell cat /sdcard
 adb exec-out screencap -p > shots/07x-chat-locked.png
 if grep -q "المحادثة مقفولة" shots/chat-locked-check.xml; then echo "CHAT_LOCK_GATE_VISIBLE"; else echo "CHAT_LOCK_GATE_MISSING"; fi
 python3 scripts/find_and_tap.py "رمز فتح المحادثة" && adb shell input text "1234"
-adb shell input keyevent 4; sleep 1
+adb shell input keyevent 111; sleep 1
 python3 scripts/find_and_tap.py "فتح المحادثة" && sleep 4 && echo "CHAT_UNLOCK_TAPPED"
 adb shell uiautomator dump /sdcard/cl2.xml >/dev/null 2>&1; adb shell cat /sdcard/cl2.xml > shots/chat-unlocked-check.xml
 if grep -q "اكتب رسالة" shots/chat-unlocked-check.xml; then echo "CHAT_UNLOCKED"; else echo "CHAT_UNLOCK_FAILED"; fi
 adb logcat -d | grep -a "WanasChatLock" | tail -6 > shots/chat-lock-log.txt || true
 cat shots/chat-lock-log.txt
-python3 scripts/find_and_tap.py "رجوع" >/dev/null 2>&1 || adb shell input keyevent 4
+python3 scripts/find_and_tap.py "رجوع" >/dev/null 2>&1 || adb shell input keyevent 111
 sleep 2
 
 # نشيل القفل بعد الاختبار عشان الخطوات اللي بعده متتقفلش

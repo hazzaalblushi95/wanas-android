@@ -51,7 +51,7 @@ class TypingSignal(
                         val payload = root.optJSONObject("payload")?.optJSONObject("payload") ?: return
                         val from = payload.optString("from")
                         val typing = payload.optBoolean("typing")
-                        if (from.isNotEmpty()) {
+                        if (from.isNotEmpty() && from != myUid) {
                             Log.i(TAG, "TYPING_IN from=$from typing=$typing")
                             onTyping?.invoke(from, typing)
                         }
