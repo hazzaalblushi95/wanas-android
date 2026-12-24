@@ -111,7 +111,15 @@ python3 scripts/find_and_tap.py "الرئيسية" && sleep 3
 
 echo "=== 4b) video tab ==="
 bash scripts/clear_dialog.sh
-python3 scripts/find_and_tap.py "الفيديو" && sleep 7 && adb exec-out screencap -p > shots/06-video-tab.png && echo "VIDEO_TAB_OPEN"
+# الضغط على التاب مش مضمون من أول مرة (سكرول/أنيميشن) — بنتأكد من شجرة الـUI وبنجرّب تاني
+for i in 1 2 3; do
+  python3 scripts/find_and_tap.py "الفيديو" >/dev/null 2>&1 || true
+  sleep 5
+  adb shell uiautomator dump /sdcard/vt0.xml >/dev/null 2>&1; adb shell cat /sdcard/vt0.xml > shots/video-tab-check.xml
+  if grep -q "تبويب الفيديو" shots/video-tab-check.xml; then echo "VIDEO_TAB_OPEN"; break; fi
+  echo "VIDEO_TAB_RETRY_$i"
+done
+adb exec-out screencap -p > shots/06-video-tab.png
 adb shell uiautomator dump /sdcard/vt.xml >/dev/null 2>&1; adb shell cat /sdcard/vt.xml > shots/ui-video-tab.xml
 python3 scripts/find_and_tap.py "تفاعل الفيديو" && sleep 4 && adb exec-out screencap -p > shots/06b-video-tab-reacted.png && echo "VIDEO_TAB_REACTED"
 python3 scripts/find_and_tap.py "الرئيسية" && sleep 3
