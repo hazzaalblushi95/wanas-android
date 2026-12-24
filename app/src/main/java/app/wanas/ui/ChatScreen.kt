@@ -162,7 +162,7 @@ fun ChatScreen(
             android.util.Log.i("WanasVoice", "uploaded ref=$ref bytes=${bytes.size}")
             var ok = false
             if (ref != null) {
-                ok = withContext(Dispatchers.IO) { client.sendMessage(peerId, "", replyTo?.id, "audio", ref) }
+                ok = withContext(Dispatchers.IO) { client.sendMessage(peerId, "رسالة صوتية", replyTo?.id, "audio", ref) }
                 android.util.Log.i("WanasVoice", "insert ok=$ok")
             }
             if (ok) replyTo = null

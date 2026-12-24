@@ -141,6 +141,7 @@ fun VoiceBubble(
             mp.setOnPreparedListener {
                 it.start()
                 playing = true
+                android.util.Log.i("WanasVoice", "player started url=$url")
                 onPlayed()
             }
             mp.setOnCompletionListener { playing = false }

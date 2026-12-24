@@ -246,6 +246,14 @@ adb exec-out screencap -p > shots/07n-voice-sent.png
 python3 scripts/dm_last.py > shots/voice-after.txt || true
 cat shots/voice-after.txt
 if ! diff -q shots/voice-before.txt shots/voice-after.txt >/dev/null 2>&1; then echo "VOICE_UPLOADED"; else echo "VOICE_NO_NEW_ROW"; fi
+python3 scripts/find_and_tap.py "تشغيل الرسالة الصوتية" && sleep 4 && echo "VOICE_PLAY_TAPPED"
+adb exec-out screencap -p > shots/07o-voice-playing.png
+python3 scripts/find_and_tap.py "تفريغ الرسالة الصوتية" && sleep 10 && echo "VOICE_TRANSCRIBE_TAPPED"
+adb exec-out screencap -p > shots/07p-voice-transcript.png
+adb logcat -d | grep -a "WanasVoice" | tail -12 > shots/voice-log.txt || true
+cat shots/voice-log.txt
+grep -q "player started" shots/voice-log.txt && echo "VOICE_PLAYER_STARTED" || echo "VOICE_PLAYER_NOT_STARTED"
+grep -q "transcript=" shots/voice-log.txt && echo "VOICE_TRANSCRIPT_RETURNED" || echo "VOICE_TRANSCRIPT_NONE"
 
 echo "=== 4d) profile tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
