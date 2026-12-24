@@ -20,7 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
@@ -34,6 +37,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -45,7 +51,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** شاشة محادثة واحدة — قراءة وإرسال على direct_messages. */
+/** شاشة محادثة واحدة — قراءة وإرسال على direct_messages، بثيم من الخمسة. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
     client: SupabaseClient,
@@ -54,10 +61,13 @@ fun ChatScreen(
     onBack: () -> Unit,
 ) {
     val c = LocalWanasColors.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var messages by remember(peerId) { mutableStateOf<List<ChatMessage>?>(null) }
     var draft by remember(peerId) { mutableStateOf("") }
     var sending by remember(peerId) { mutableStateOf(false) }
+    var theme by remember { mutableStateOf(ChatThemeStore.load(context)) }
+    var themeSheet by remember { mutableStateOf(false) }
 
     fun reload() {
         scope.launch {
@@ -72,122 +82,172 @@ fun ChatScreen(
         reload()
     }
 
-    Column(modifier = Modifier.fillMaxSize().semantics { contentDescription = "شاشة محادثة" }) {
-        TabHeader(peerName) {
-            androidx.compose.material3.Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "رجوع",
-                tint = c.goldText,
-                modifier = Modifier.size(26.dp).clickable { onBack() },
-            )
-        }
-        val list = messages
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("بنجيب الرسايل…", style = MaterialTheme.typography.bodySmall, color = c.muted)
-                }
-                list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        "مفيش رسايل في المحادثة دي.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.muted,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    items(list, key = { it.id }) { m -> Bubble(m) }
-                }
-            }
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                placeholder = { Text("اكتب رسالة…", style = MaterialTheme.typography.bodySmall, color = c.muted) },
-                singleLine = true,
-                shape = RoundedCornerShape(20.dp),
-                textStyle = MaterialTheme.typography.bodyMedium,
-                keyboardOptions = KeyboardOptions.Default,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = c.surface2,
-                    unfocusedContainerColor = c.surface2,
-                    focusedTextColor = c.text,
-                    unfocusedTextColor = c.text,
-                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                    cursorColor = c.gold,
-                ),
+    ChatThemeSurface(theme, Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().semantics { contentDescription = "شاشة محادثة" }) {
+            // هيدر المحادثة زي باقي التطبيق (مش متأثر بالثيم): رجوع + الاسم + منتقي الثيم
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .border(1.dp, c.muted.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
-                    .semantics { contentDescription = "خانة الرسالة" },
-            )
-            Spacer(Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(c.gold.copy(alpha = if (draft.isBlank() || sending) 0.45f else 1f))
-                    .clickable(enabled = draft.isNotBlank() && !sending) {
-                        val text = draft.trim()
-                        draft = ""
-                        sending = true
-                        scope.launch {
-                            withContext(Dispatchers.IO) { client.sendMessage(peerId, text) }
-                            sending = false
-                            reload()
-                        }
-                    }
-                    .semantics { contentDescription = "إرسال" },
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .background(c.background)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("\u27A4", style = MaterialTheme.typography.titleMedium, color = c.background)
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "رجوع",
+                    tint = c.goldText,
+                    modifier = Modifier.size(26.dp).clickable { onBack() },
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(peerName, style = MaterialTheme.typography.titleMedium, color = c.text)
+                Spacer(Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable { themeSheet = true }
+                        .semantics { contentDescription = "ثيم المحادثة" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("\uD83C\uDFA8", fontSize = 17.sp)
+                }
             }
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.border))
+
+            val list = messages
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("بنجيب الرسايل…", style = MaterialTheme.typography.bodySmall, color = theme.muted)
+                    }
+                    list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            "مفيش رسايل في المحادثة دي.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = theme.muted,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(list, key = { it.id }) { m -> Bubble(m, theme) }
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(theme.surface)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    placeholder = { Text("اكتب رسالة…", style = MaterialTheme.typography.bodySmall, color = theme.muted) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(theme.radius.dp),
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    keyboardOptions = KeyboardOptions.Default,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = theme.inputBg,
+                        unfocusedContainerColor = theme.inputBg,
+                        focusedTextColor = theme.text,
+                        unfocusedTextColor = theme.text,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        cursorColor = theme.accent,
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .border(
+                            if (theme.outline > 0f) theme.outline.dp else 1.dp,
+                            if (theme.outline > 0f) theme.border else theme.muted.copy(alpha = 0.45f),
+                            RoundedCornerShape(theme.radius.dp),
+                        )
+                        .semantics { contentDescription = "خانة الرسالة" },
+                )
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(theme.accent.copy(alpha = if (draft.isBlank() || sending) 0.45f else 1f))
+                        .clickable(enabled = draft.isNotBlank() && !sending) {
+                            val text = draft.trim()
+                            draft = ""
+                            sending = true
+                            scope.launch {
+                                withContext(Dispatchers.IO) { client.sendMessage(peerId, text) }
+                                sending = false
+                                reload()
+                            }
+                        }
+                        .semantics { contentDescription = "إرسال" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("\u27A4", style = MaterialTheme.typography.titleMedium, color = theme.accentText)
+                }
+            }
+        }
+    }
+
+    if (themeSheet) {
+        ModalBottomSheet(onDismissRequest = { themeSheet = false }) {
+            ChatThemePicker(current = theme, onPick = {
+                theme = it
+                ChatThemeStore.save(context, it)
+                themeSheet = false
+            })
         }
     }
 }
 
 @Composable
-private fun Bubble(m: ChatMessage) {
-    val c = LocalWanasColors.current
+private fun Bubble(m: ChatMessage, theme: ChatTheme) {
+    val mine = m.mine
+    val shape = RoundedCornerShape(theme.radius.dp)
+    val bgModifier = if (mine && theme.bubbleOutGradient != null) {
+        Modifier.background(Brush.linearGradient(theme.bubbleOutGradient), shape)
+    } else {
+        Modifier.background(if (mine) theme.bubbleOut else theme.bubbleIn, shape)
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = if (m.mine) Arrangement.Start else Arrangement.End,
+        horizontalArrangement = if (mine) Arrangement.Start else Arrangement.End,
     ) {
         Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
-                .background(if (m.mine) c.surface2 else c.gold)
+                .clip(shape)
+                .then(bgModifier)
+                .then(
+                    if (theme.outline > 0f && !mine)
+                        Modifier.border(theme.outline.dp, theme.border, shape)
+                    else Modifier
+                )
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Text(
                 m.body,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (m.mine) c.text else c.background,
+                color = if (mine) theme.bubbleOutText else theme.bubbleInText,
             )
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     m.createdAt.substringAfter('T').take(5),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (m.mine) c.muted else c.background,
+                    color = if (mine) theme.bubbleOutText.copy(alpha = 0.65f) else theme.muted,
                     fontSize = 9.sp,
                 )
-                if (m.mine) {
+                if (mine) {
                     Spacer(Modifier.width(4.dp))
                     Text(
                         if (m.delivered || m.read) "\u2713\u2713" else "\u2713",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (m.read) c.goldText else c.muted,
+                        color = if (m.read) theme.accent else theme.bubbleOutText.copy(alpha = 0.65f),
                         fontSize = 9.sp,
                         modifier = Modifier.semantics {
                             contentDescription = when {
