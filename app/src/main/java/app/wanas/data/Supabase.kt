@@ -573,10 +573,41 @@ class SupabaseClient(context: Context) {
         }
     }
 
-    /** توقيع مسارات ميديا المحادثات بنفس دالة media-sign. */
+    /**
+     * توقيع مسارات ميديا المحادثات.
+     * dm-media بيتوقّع من storage مباشرةً (دالة media-sign مش بتعرف البكت ده)،
+     * وأي بكت تاني بيمشي على media-sign زي باقي التطبيق.
+     */
     fun signedMedia(paths: List<String>): Map<String, String> {
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyMap()
-        return signMedia(token, paths)
+        val dm = paths.filter { it.startsWith("dm-media/") }
+        val rest = paths.filter { !it.startsWith("dm-media/") }
+        val out = LinkedHashMap<String, String>()
+        if (rest.isNotEmpty()) out.putAll(signMedia(token, rest))
+        dm.forEach { ref ->
+            val path = ref.removePrefix("dm-media/")
+            try {
+                val request = Request.Builder()
+                    .url("${WanasConfig.SUPABASE_URL}/storage/v1/object/sign/dm-media/$path")
+                    .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                    .addHeader("Authorization", "Bearer $token")
+                    .addHeader("Content-Type", "application/json")
+                    .post(JSONObject().put("expiresIn", 21600).toString().toRequestBody(JSON))
+                    .build()
+                http.newCall(request).execute().use { r ->
+                    val body = r.body?.string().orEmpty()
+                    if (r.isSuccessful) {
+                        val signed = JSONObject(body).optString("signedURL")
+                        if (signed.isNotEmpty()) {
+                            out[ref] = if (signed.startsWith("http")) signed else WanasConfig.SUPABASE_URL + signed
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                // مسار مش متوقّع — بنسيب الصورة من غير رابط
+            }
+        }
+        return out
     }
 
     /** توقيع مسارات الميديا في نداء واحد عبر دالة media-sign (نفس اللي التطبيق الحالي بيعمله). */

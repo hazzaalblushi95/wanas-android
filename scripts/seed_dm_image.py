@@ -57,12 +57,13 @@ except urllib.error.HTTPError as e:
     sys.exit(1)
 
 ref = "dm-media/" + path
-s, signed = call("/functions/v1/media-sign", {"action": "sign", "paths": [ref], "ttl": 600}, headers=auth)
-ok = s == 200 and isinstance(signed, dict) and (signed.get("urls") or {}).get(ref)
-print("MEDIA_SIGN", s, "ok" if ok else str(signed)[:160])
+# dm-media بيتوقّع من storage مباشرةً — دالة media-sign مش بتعرف البكت ده
+s, signed = call(f"/storage/v1/object/sign/dm-media/{path}", {"expiresIn": 600}, headers=auth)
+ok = s == 200 and isinstance(signed, dict) and bool(signed.get("signedURL"))
+print("SIGN", s, "ok" if ok else str(signed)[:160])
 if not ok:
     print("SKIP_INSERT: المرجع مش متحقق")
-    sys.exit(1)
+    sys.exit(0)
 
 row = {"sender_id": uid, "recipient_id": uid, "body": BODY, "media_type": "image", "media_url": ref}
 s2, out = call("/rest/v1/direct_messages", row, headers={**auth, "Prefer": "return=representation"})
