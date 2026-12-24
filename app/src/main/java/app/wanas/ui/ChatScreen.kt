@@ -97,6 +97,7 @@ fun ChatScreen(
 
     // اختيار صورة من المعرض ورفعها في المحادثة
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        android.util.Log.i("WanasPick", "picked uri=$uri")
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             sending = true
@@ -110,8 +111,10 @@ fun ChatScreen(
                 mime.contains("gif") -> "gif"
                 else -> "jpg"
             }
+            android.util.Log.i("WanasPick", "bytes=${bytes?.size} mime=$mime ext=$ext")
             if (bytes != null) {
                 val ref = withContext(Dispatchers.IO) { client.uploadDmMedia(bytes, ext, mime) }
+                android.util.Log.i("WanasPick", "uploaded ref=$ref")
                 if (ref != null) {
                     withContext(Dispatchers.IO) {
                         client.sendMessage(peerId, "", replyTo?.id, "image", ref)

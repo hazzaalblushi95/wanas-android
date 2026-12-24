@@ -602,6 +602,7 @@ class SupabaseClient(context: Context) {
         val uid = prefs.getString(KEY_USER, null) ?: return null
         if (bytes.isEmpty()) return null
         val path = "$uid/dm-" + System.currentTimeMillis() + "." + ext
+        android.util.Log.i("WanasPick", "upload start path=$path bytes=${bytes.size} mime=$mime")
         return try {
             val request = Request.Builder()
                 .url("${WanasConfig.SUPABASE_URL}/storage/v1/object/dm-media/$path")
@@ -610,7 +611,12 @@ class SupabaseClient(context: Context) {
                 .addHeader("x-upsert", "false")
                 .post(bytes.toRequestBody(mime.toMediaTypeOrNull()))
                 .build()
-            http.newCall(request).execute().use { r -> if (r.isSuccessful) "dm-media/$path" else null }
+            http.newCall(request).execute().use { r ->
+                if (r.isSuccessful) "dm-media/$path" else {
+                    android.util.Log.e("WanasPick", "upload failed ${r.code} ${r.body?.string()?.take(200)} path=$path")
+                    null
+                }
+            }
         } catch (e: Exception) {
             null
         }
