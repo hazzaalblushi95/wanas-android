@@ -229,7 +229,7 @@ fun ChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(theme.background)
+                .background(theme.bg)
                 .padding(24.dp)
                 .semantics { contentDescription = "محادثة مقفولة" },
             horizontalAlignment = Alignment.CenterHorizontally,
