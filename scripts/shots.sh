@@ -111,12 +111,16 @@ python3 scripts/find_and_tap.py "الرئيسية" && sleep 3
 
 echo "=== 4b) video tab ==="
 bash scripts/clear_dialog.sh
-# الضغط على التاب مش مضمون من أول مرة (سكرول/أنيميشن) — بنتأكد من شجرة الـUI وبنجرّب تاني
-for i in 1 2 3; do
-  python3 scripts/find_and_tap.py "الفيديو" >/dev/null 2>&1 || true
-  sleep 5
+# الضغط على التاب مش مضمون من أول مرة — بنضغط مكان التاب نفسه (تحت الشاشة) ونتأكد إن الموجز اختفى
+SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
+SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
+TABX=$(( SW * 7 / 10 ))
+TABY=$(( SH - 150 ))
+for i in 1 2 3 4; do
+  adb shell input tap $TABX $TABY
+  sleep 6
   adb shell uiautomator dump /sdcard/vt0.xml >/dev/null 2>&1; adb shell cat /sdcard/vt0.xml > shots/video-tab-check.xml
-  if grep -q "تبويب الفيديو" shots/video-tab-check.xml; then echo "VIDEO_TAB_OPEN"; break; fi
+  if ! grep -q "الموجز" shots/video-tab-check.xml; then echo "VIDEO_TAB_OPEN"; break; fi
   echo "VIDEO_TAB_RETRY_$i"
 done
 adb exec-out screencap -p > shots/06-video-tab.png
