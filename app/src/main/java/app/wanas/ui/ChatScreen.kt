@@ -137,6 +137,7 @@ fun ChatScreen(
     var starred by remember { mutableStateOf<Set<String>>(emptySet()) }
     var peerTyping by remember { mutableStateOf(false) }
     var lastTypingAt by remember { mutableStateOf(0L) }
+    var sendError by remember { mutableStateOf<String?>(null) }
     var searchOpen by remember { mutableStateOf(false) }
     var searchQ by remember { mutableStateOf("") }
 
@@ -544,6 +545,17 @@ fun ChatScreen(
                         )
                         .semantics { contentDescription = "خانة الرسالة" },
                 )
+                if (sendError != null) {
+                    Text(
+                        sendError!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 10.sp,
+                        modifier = Modifier
+                            .padding(horizontal = 6.dp)
+                            .semantics { contentDescription = "خطأ الإرسال" },
+                    )
+                }
                 Spacer(Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
@@ -558,7 +570,8 @@ fun ChatScreen(
                             sending = true
                             typingSignal.send(peerId, false)
                             scope.launch {
-                                withContext(Dispatchers.IO) { client.sendMessage(peerId, text, replyId) }
+                                val ok = withContext(Dispatchers.IO) { client.sendMessage(peerId, text, replyId) }
+                                sendError = if (ok) null else (client.lastSendError ?: "مقدرناش نبعت الرسالة")
                                 sending = false
                                 reload()
                             }

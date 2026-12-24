@@ -323,7 +323,15 @@ class SupabaseClient(context: Context) {
                 .build()
             http.newCall(request).execute().use { r ->
                 if (!r.isSuccessful) {
-                    android.util.Log.e("WanasPick", "insert failed ${r.code} ${r.body?.string()?.take(200)}")
+                    val err = r.body?.string().orEmpty()
+                    android.util.Log.e("WanasPick", "insert failed ${r.code} ${err.take(200)}")
+                    lastSendError = when {
+                        err.contains("recipient_not_accepting") -> "الشخص ده مش بيستقبل رسايل منك"
+                        err.contains("blocked") -> "مينفعش تبعت رسالة لشخص محظور"
+                        else -> "مقدرناش نبعت الرسالة (${r.code})"
+                    }
+                } else {
+                    lastSendError = null
                 }
                 r.isSuccessful
             }
@@ -675,6 +683,58 @@ class SupabaseClient(context: Context) {
      * dm-media بيتوقّع من storage مباشرةً (دالة media-sign مش بتعرف البكت ده)،
      * وأي بكت تاني بيمشي على media-sign زي باقي التطبيق.
      */
+    /** «مين يقدر يبعتلك ونسة» — نفس إعداد السيرفر (message_settings). */
+    fun messageSettings(): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("messageSettings", "no session token"); return null }
+        return try {
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/rpc/get_message_settings")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .post("{}".toRequestBody(JSON))
+                .build()
+            http.newCall(request).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                if (!r.isSuccessful) {
+                    netLog("messageSettings", "http ${r.code} ${body.take(160)}")
+                    return null
+                }
+                JSONObject(body).optString("who_can_message").ifEmpty { "everyone" }
+            }
+        } catch (e: Exception) {
+            netLog("messageSettings", "threw ${e.message}")
+            null
+        }
+    }
+
+    fun setMessageSettings(who: String): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("setMessageSettings", "no session token"); return false }
+        return try {
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/rpc/set_message_settings")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .post(JSONObject().put("p_who", who).toString().toRequestBody(JSON))
+                .build()
+            http.newCall(request).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                if (!r.isSuccessful) netLog("setMessageSettings", "http ${r.code} ${body.take(160)}")
+                android.util.Log.i("WanasDmSettings", "set who=$who ok=${r.isSuccessful}")
+                r.isSuccessful
+            }
+        } catch (e: Exception) {
+            netLog("setMessageSettings", "threw ${e.message}")
+            false
+        }
+    }
+
+    /** آخر سبب فشل لإرسال رسالة — عشان الواجهة تقول السبب بدل ما تسكت. */
+    @Volatile
+    var lastSendError: String? = null
+        private set
+
     /** تثبيت/فك تثبيت رسالة في المحادثة (عمود pinned + pinned_at على direct_messages). */
     fun setPinned(messageId: String, pinned: Boolean): Boolean {
         val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("setPinned", "no session token"); return false }

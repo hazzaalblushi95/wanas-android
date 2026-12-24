@@ -62,6 +62,11 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?) {
                 }
             }
             item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    MessageSettingsCard(client)
+                }
+            }
+            item {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

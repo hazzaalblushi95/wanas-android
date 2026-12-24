@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wanas.data.PinStore
+import kotlinx.coroutines.launch
 
 /** شاشة قفل ونس: بتظهر قبل التطبيق لو فيه PIN، وبتفتح بالرمز. */
 @Composable
@@ -183,6 +185,60 @@ fun PinSettingsCard(pin: PinStore) {
         }
         if (msg != null) {
             Spacer(Modifier.height(8.dp))
+            Text(msg!!, style = MaterialTheme.typography.bodySmall, color = c.muted)
+        }
+    }
+}
+
+
+/** «مين يقدر يبعتلك ونسة» — نفس إعداد السيرفر: الكل · الأصدقاء · مفيش حد. */
+@Composable
+fun MessageSettingsCard(client: app.wanas.data.SupabaseClient) {
+    val c = LocalWanasColors.current
+    var who by remember { mutableStateOf<String?>(null) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        who = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { client.messageSettings() }
+    }
+    val options = listOf(
+        "everyone" to "الكل",
+        "friends" to "الأصدقاء بس",
+        "nobody" to "مفيش حد",
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(c.surface, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+    ) {
+        Text("مين يقدر يبعتلك ونسة", style = MaterialTheme.typography.bodyMedium, color = c.text)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { (key, label) ->
+                val on = who == key
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (on) c.goldText else c.muted,
+                    modifier = Modifier
+                        .background(if (on) c.gold else c.surface2, RoundedCornerShape(999.dp))
+                        .clickable {
+                            who = key
+                            msg = null
+                            kotlinx.coroutines.MainScope().launch {
+                                val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    client.setMessageSettings(key)
+                                }
+                                msg = if (ok) "اتحفظ" else "مقدرناش نحفظ الاختيار"
+                            }
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .semantics { contentDescription = "مين يقدر يبعتلك " + label },
+                )
+            }
+        }
+        if (msg != null) {
+            Spacer(Modifier.height(6.dp))
             Text(msg!!, style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
     }
