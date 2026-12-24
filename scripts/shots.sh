@@ -282,7 +282,9 @@ sleep 2
 python3 scripts/find_and_tap.py "تحويل" && sleep 4 && echo "FORWARD_SHEET_OPENED"
 adb shell uiautomator dump /sdcard/fw.xml >/dev/null 2>&1; adb shell cat /sdcard/fw.xml > shots/forward-sheet.xml
 adb exec-out screencap -p > shots/07u-forward.png
-python3 scripts/find_and_tap.py "تحويل إلى" && sleep 5 && echo "FORWARD_TAPPED"
+python3 scripts/find_and_tap.py "تحويل إلى" && sleep 6 && echo "FORWARD_TAPPED"
+python3 scripts/dm_last.py > shots/forward-after.txt || true
+cat shots/forward-after.txt
 adb logcat -d | grep -a "WanasChatActions" | tail -8 > shots/chat-actions-log2.txt || true
 cat shots/chat-actions-log2.txt
 grep -q "star=true ok=true" shots/chat-actions-log2.txt && echo "STAR_OK" || echo "STAR_FAILED"
