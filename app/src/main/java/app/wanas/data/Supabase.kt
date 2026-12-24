@@ -39,6 +39,15 @@ data class ChatMessage(
     val pinned: Boolean = false,
 )
 
+data class AppNotification(
+    val id: String,
+    val kind: String,
+    val text: String,
+    val actorName: String?,
+    val createdAt: String,
+    val read: Boolean,
+)
+
 data class MajlisRoom(
     val id: String,
     val title: String,
@@ -683,6 +692,94 @@ class SupabaseClient(context: Context) {
      * dm-media بيتوقّع من storage مباشرةً (دالة media-sign مش بتعرف البكت ده)،
      * وأي بكت تاني بيمشي على media-sign زي باقي التطبيق.
      */
+    /** إشعارات المستخدم من جدول notifications (RLS بتمنع غير صاحبه). */
+    fun notifications(limit: Int = 50): List<AppNotification> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("notifications", "no session token"); return emptyList() }
+        val uid = prefs.getString(KEY_USER, null) ?: run { netLog("notifications", "no uid in session"); return emptyList() }
+        return try {
+            val request = Request.Builder()
+                .url(
+                    "${WanasConfig.SUPABASE_URL}/rest/v1/notifications" +
+                        "?select=id,actor_id,kind,payload,read_at,created_at" +
+                        "&recipient_id=eq.$uid&hidden_at=is.null&order=created_at.desc&limit=$limit",
+                )
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .build()
+            http.newCall(request).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                if (!r.isSuccessful) {
+                    netLog("notifications", "http ${r.code} ${body.take(160)}")
+                    return emptyList()
+                }
+                val arr = JSONArray(body)
+                (0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    val payload = o.optJSONObject("payload")
+                    AppNotification(
+                        id = o.optString("id"),
+                        kind = o.optString("kind"),
+                        text = payload?.optString("text").orEmpty().ifEmpty { o.optString("kind") },
+                        actorName = payload?.optString("actor").takeUnless { it.isNullOrEmpty() || it == "null" },
+                        createdAt = o.optString("created_at"),
+                        read = o.optString("read_at").let { it.isNotEmpty() && it != "null" },
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            netLog("notifications", "threw ${e.message}")
+            emptyList()
+        }
+    }
+
+    /** عدد الإشعارات اللي لسه ما اتقريتش — للعدّاد على الجرس. */
+    fun unreadNotifications(): Int {
+        val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("unreadNotifications", "no session token"); return 0 }
+        val uid = prefs.getString(KEY_USER, null) ?: run { netLog("unreadNotifications", "no uid in session"); return 0 }
+        return try {
+            val request = Request.Builder()
+                .url(
+                    "${WanasConfig.SUPABASE_URL}/rest/v1/notifications" +
+                        "?select=id&recipient_id=eq.$uid&read_at=is.null&hidden_at=is.null",
+                )
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Prefer", "count=exact")
+                .addHeader("Range", "0-0")
+                .build()
+            http.newCall(request).execute().use { r ->
+                val range = r.header("Content-Range") ?: return 0
+                range.substringAfter('/').trim().toIntOrNull() ?: 0
+            }
+        } catch (e: Exception) {
+            netLog("unreadNotifications", "threw ${e.message}")
+            0
+        }
+    }
+
+    fun markNotificationsRead(): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("markNotificationsRead", "no session token"); return false }
+        val uid = prefs.getString(KEY_USER, null) ?: run { netLog("markNotificationsRead", "no uid in session"); return false }
+        return try {
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/notifications?recipient_id=eq.$uid&read_at=is.null")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=minimal")
+                .patch(JSONObject().put("read_at", java.time.Instant.now().toString()).toString().toRequestBody(JSON))
+                .build()
+            http.newCall(request).execute().use { r ->
+                if (!r.isSuccessful) netLog("markNotificationsRead", "http ${r.code}")
+                android.util.Log.i("WanasNotifs", "mark read ok=${r.isSuccessful}")
+                r.isSuccessful
+            }
+        } catch (e: Exception) {
+            netLog("markNotificationsRead", "threw ${e.message}")
+            false
+        }
+    }
+
     /** «مين يقدر يبعتلك ونسة» — نفس إعداد السيرفر (message_settings). */
     fun messageSettings(): String? {
         val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("messageSettings", "no session token"); return null }

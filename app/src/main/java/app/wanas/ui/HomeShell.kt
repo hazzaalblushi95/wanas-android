@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,13 +16,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Forum
@@ -97,10 +94,14 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var selected by remember { mutableIntStateOf(0) }
     var profile by remember { mutableStateOf<Profile?>(null) }
     var loadingProfile by remember { mutableStateOf(true) }
+    var showNotifs by remember { mutableStateOf(false) }
+    var unread by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
         profile = withContext(Dispatchers.IO) { client.profile() }
         loadingProfile = false
+        unread = withContext(Dispatchers.IO) { client.unreadNotifications() }
+        android.util.Log.i("WanasNotifs", "unread=$unread")
     }
 
     Column(
@@ -110,7 +111,11 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         // قاعدة موحّدة: «هتونسنا النهارده؟» بتاعة الرئيسية بس. كل تبويب ليه هيدر بتاعه.
-        if (selected == 0) WanasHeader()
+        if (selected == 0) WanasHeader(unread = unread, onBell = { showNotifs = true })
+        if (showNotifs) {
+            NotificationsScreen(client = client, onBack = { showNotifs = false })
+            return@Column
+        }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (selected == 0) {
                 HomeTab(client = client, profile = profile, loading = loadingProfile)
@@ -150,7 +155,7 @@ fun TabHeader(title: String, actions: @Composable androidx.compose.foundation.la
 }
 
 @Composable
-private fun WanasHeader() {
+private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}) {
     val c = LocalWanasColors.current
     Row(
         modifier = Modifier
@@ -168,7 +173,26 @@ private fun WanasHeader() {
         Text("هتونسنا النهارده؟", style = MaterialTheme.typography.labelLarge, color = c.muted)
         Spacer(Modifier.weight(1f))
         HeaderIcon(Icons.Outlined.LocalActivity)
-        HeaderIcon(Icons.Outlined.NotificationsNone)
+        Box {
+            HeaderIcon(Icons.Outlined.NotificationsNone, onClick = onBell, label = "الإشعارات")
+            if (unread > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(15.dp)
+                        .clip(CircleShape)
+                        .background(c.red),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (unread > 9) "9+" else unread.toString(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.text,
+                        fontSize = 8.sp,
+                    )
+                }
+            }
+        }
         HeaderIcon(Icons.Outlined.Search)
         HeaderIcon(Icons.Outlined.Menu)
     }
@@ -176,9 +200,14 @@ private fun WanasHeader() {
 }
 
 @Composable
-private fun HeaderIcon(icon: ImageVector) {
+private fun HeaderIcon(icon: ImageVector, onClick: () -> Unit = {}, label: String? = null) {
     val c = LocalWanasColors.current
-    Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .then(if (label != null) Modifier.clickable { onClick() }.semantics { contentDescription = label } else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
         Icon(imageVector = icon, contentDescription = null, tint = c.text, modifier = Modifier.size(24.dp))
     }
 }
