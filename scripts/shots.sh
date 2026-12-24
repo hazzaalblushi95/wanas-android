@@ -400,7 +400,7 @@ if grep -q "المحادثة مقفولة" shots/chat-locked-check.xml; then ech
 python3 scripts/find_and_tap.py "رمز فتح المحادثة" && adb shell input text "1234"
 adb shell input keyevent 111; sleep 1
 for i in 1 2 3; do
-  python3 scripts/find_and_tap.py "فتح المحادثة" && sleep 4
+  python3 scripts/find_and_tap.py "تأكيد فتح المحادثة" && sleep 4
   adb shell uiautomator dump /sdcard/cl2.xml >/dev/null 2>&1; adb shell cat /sdcard/cl2.xml > shots/chat-unlocked-check.xml
   grep -q "اكتب رسالة" shots/chat-unlocked-check.xml && break
   python3 scripts/find_and_tap.py "رمز فتح المحادثة" >/dev/null 2>&1 && adb shell input text "1234"; adb shell input keyevent 111; sleep 1

@@ -274,7 +274,7 @@ fun ChatScreen(
                         }
                     }
                     .padding(vertical = 12.dp)
-                    .semantics { contentDescription = "فتح المحادثة" },
+                    .semantics { contentDescription = "تأكيد فتح المحادثة" },
             )
         }
         return
