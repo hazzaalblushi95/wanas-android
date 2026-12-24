@@ -48,6 +48,19 @@ fun ChatsTab(client: SupabaseClient) {
         chats = withContext(Dispatchers.IO) { client.conversations() }
     }
 
+    Column(modifier = Modifier.fillMaxSize()) {
+        TabHeader("الونسة") {
+            Text("بحث", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            Spacer(Modifier.width(12.dp))
+            Text("جديد", style = MaterialTheme.typography.bodySmall, color = c.goldText)
+        }
+        ChatsBody(chats)
+    }
+}
+
+@Composable
+private fun ChatsBody(chats: List<Conversation>?) {
+    val c = LocalWanasColors.current
     val list = chats
     when {
         list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -66,14 +79,6 @@ fun ChatsTab(client: SupabaseClient) {
                 .fillMaxSize()
                 .semantics { contentDescription = "قائمة المحادثات" },
         ) {
-            item {
-                Text(
-                    "الونسة",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = c.text,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                )
-            }
             items(list, key = { it.peerId }) { chat -> ChatRow(chat) }
         }
     }

@@ -145,6 +145,19 @@ class SupabaseClient(context: Context) {
         return ordered.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
     }
 
+    /** منشورات صاحب الحساب — للملف الشخصي. */
+    fun myPosts(limit: Int = 30): List<FeedPost> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val posts = queryPosts(
+            token,
+            "select=$FEED_SELECT&author_id=eq.$uid&deleted_at=is.null&order=created_at.desc&limit=$limit",
+        )
+        if (posts.isEmpty()) return emptyList()
+        val signed = signMedia(token, posts.mapNotNull { it.mediaPath })
+        return posts.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
+    }
+
     /** الونسة: آخر رسالة لكل محادثة + عدد غير المقروء — من direct_messages. */
     fun conversations(): List<Conversation> {
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()

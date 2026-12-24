@@ -140,6 +140,18 @@ for i in 1 2 3; do
 done
 adb exec-out screencap -p > shots/07-chats-tab.png
 
+echo "=== 4d) profile tab ==="
+SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
+SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
+for i in 1 2 3; do
+  adb shell input tap $(( SW / 10 )) $(( SH - 150 ))
+  sleep 5
+  adb shell uiautomator dump /sdcard/pt.xml >/dev/null 2>&1; adb shell cat /sdcard/pt.xml > shots/profile-tab-check.xml
+  if grep -q "منشوراتي" shots/profile-tab-check.xml; then echo "PROFILE_TAB_OPEN"; break; fi
+  echo "PROFILE_TAB_RETRY_$i"
+done
+adb exec-out screencap -p > shots/08-profile-tab.png
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

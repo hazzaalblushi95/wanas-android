@@ -106,8 +106,8 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             .background(c.background)
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
-        // تبويب الفيديو مالي الشاشة زي التطبيق الحالي — من غير هيدر الرئيسية
-        if (selected != 1) WanasHeader()
+        // قاعدة موحّدة: «هتونسنا النهارده؟» بتاعة الرئيسية بس. كل تبويب ليه هيدر بتاعه.
+        if (selected == 0) WanasHeader()
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (selected == 0) {
                 HomeTab(client = client, profile = profile, loading = loadingProfile)
@@ -115,11 +115,32 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
                 VideoTab(client = client)
             } else if (selected == 3) {
                 ChatsTab(client = client)
+            } else if (selected == 4) {
+                ProfileTab(client = client, profile = profile)
             } else {
                 PlaceholderTab(TABS[selected].label)
             }
         }
         WanasBottomBar(selected = selected, onSelect = { selected = it })
+    }
+}
+
+/** هيدر موحّد للتبويبات — عنوان التبويب + أدواته، مش هيدر الرئيسية. */
+@Composable
+fun TabHeader(title: String, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}) {
+    val c = LocalWanasColors.current
+    Column(modifier = Modifier.fillMaxWidth().background(c.background)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, style = MaterialTheme.typography.titleLarge, color = c.text)
+            Spacer(Modifier.weight(1f))
+            actions()
+        }
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.border))
     }
 }
 
