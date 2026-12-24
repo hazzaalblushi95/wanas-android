@@ -271,6 +271,22 @@ adb shell uiautomator dump /sdcard/se.xml >/dev/null 2>&1; adb shell cat /sdcard
 grep -q "reply test from CI" shots/search-check.xml && echo "SEARCH_NOT_FILTERING" || echo "SEARCH_FILTERED"
 python3 scripts/find_and_tap.py "اقفل البحث" >/dev/null 2>&1 || adb shell input keyevent 4
 sleep 2
+# تمييز الرسالة: ضغطة طويلة ← «رسالة مميزة»
+python3 scripts/find_and_tap.py "skeleton test 123" --long || python3 scripts/find_and_tap.py "أهلًا من الحساب التاني" --long
+sleep 2
+python3 scripts/find_and_tap.py "رسالة مميزة" && sleep 4 && echo "STAR_TAPPED"
+adb exec-out screencap -p > shots/07t-starred.png
+# تحويل: ضغطة طويلة ← «تحويل» ← أول محادثة في القائمة
+python3 scripts/find_and_tap.py "skeleton test 123" --long || python3 scripts/find_and_tap.py "أهلًا من الحساب التاني" --long
+sleep 2
+python3 scripts/find_and_tap.py "تحويل" && sleep 4 && echo "FORWARD_SHEET_OPENED"
+adb shell uiautomator dump /sdcard/fw.xml >/dev/null 2>&1; adb shell cat /sdcard/fw.xml > shots/forward-sheet.xml
+adb exec-out screencap -p > shots/07u-forward.png
+python3 scripts/find_and_tap.py "تحويل إلى" && sleep 5 && echo "FORWARD_TAPPED"
+adb logcat -d | grep -a "WanasChatActions" | tail -8 > shots/chat-actions-log2.txt || true
+cat shots/chat-actions-log2.txt
+grep -q "star=true ok=true" shots/chat-actions-log2.txt && echo "STAR_OK" || echo "STAR_FAILED"
+grep -q "forward ok=true" shots/chat-actions-log2.txt && echo "FORWARD_OK" || echo "FORWARD_FAILED"
 adb logcat -d | grep -a "WanasChatActions" | tail -6 > shots/chat-actions-log.txt || true
 cat shots/chat-actions-log.txt
 
