@@ -94,7 +94,7 @@ fun ThankCardsScreen(client: SupabaseClient, onBack: () -> Unit) {
         )
         picked?.let { p ->
             Text(
-                "هتبعت لـ ${p.name}",
+                "هتبعت لـ ${p.name ?: "مستخدم"}",
                 style = MaterialTheme.typography.bodySmall,
                 color = c.goldText,
                 modifier = Modifier.padding(top = 6.dp),
@@ -103,7 +103,7 @@ fun ThankCardsScreen(client: SupabaseClient, onBack: () -> Unit) {
         if (found.isNotEmpty() && picked == null) {
             found.take(5).forEach { p ->
                 Text(
-                    p.name,
+                    p.name ?: "مستخدم",
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.text,
                     modifier = Modifier
@@ -112,7 +112,7 @@ fun ThankCardsScreen(client: SupabaseClient, onBack: () -> Unit) {
                         .background(c.surface, RoundedCornerShape(12.dp))
                         .clickable { picked = p }
                         .padding(10.dp)
-                        .semantics { contentDescription = "شخص " + p.name },
+                        .semantics { contentDescription = "شخص " + (p.name ?: "مستخدم") },
                 )
             }
         }

@@ -139,7 +139,6 @@ data class StarredMessage(
 data class ProfileVisitor(val name: String, val at: String)
 
 data class ThankCard(val id: String, val message: String, val at: String)
-data class Person(val id: String, val name: String)
 data class RemixRequest(
     val id: String,
     val postId: String,
@@ -1982,7 +1981,12 @@ class SupabaseClient(context: Context) {
                 val o = arr.getJSONObject(i)
                 val name = o.optString("display_name").takeIf { it.isNotEmpty() && it != "null" }
                     ?: o.optString("username").takeIf { it.isNotEmpty() && it != "null" } ?: "مستخدم"
-                out += Person(id = o.optString("id"), name = name)
+                out += Person(
+                    id = o.optString("id"),
+                    name = name,
+                    username = o.optString("username").let { if (it == "null") null else it },
+                    avatarUrl = null,
+                )
             }
         } catch (e: Exception) {
             netLog("findPeople", "parse ${e.message}")
