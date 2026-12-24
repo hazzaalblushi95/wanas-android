@@ -52,6 +52,7 @@ fun VideoPost(
     modifier: Modifier = Modifier,
     fillScreen: Boolean = false,
     autoPlay: Boolean = false,
+    onProgress: ((Float) -> Unit)? = null,
 ) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
@@ -74,6 +75,14 @@ fun VideoPost(
             prepare()
             playWhenReady = autoPlay
             repeatMode = Player.REPEAT_MODE_OFF
+        }
+    }
+
+    LaunchedEffect(isPlaying) {
+        while (isPlaying) {
+            val total = player.duration
+            if (total > 0) onProgress?.invoke(player.currentPosition.toFloat() / total.toFloat())
+            kotlinx.coroutines.delay(250)
         }
     }
 

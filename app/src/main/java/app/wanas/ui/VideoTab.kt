@@ -94,13 +94,31 @@ fun VideoTab(client: SupabaseClient) {
                 modifier = Modifier.fillMaxSize().semantics { contentDescription = "تبويب الفيديو" },
             ) { page ->
                 val post = list[page]
+                var progress by remember(post.id) { mutableStateOf(0f) }
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     VideoPost(
                         url = post.mediaUrl,
                         modifier = Modifier.fillMaxSize(),
                         fillScreen = true,
                         autoPlay = pager.currentPage == page,
+                        onProgress = { progress = it },
                     )
+                    // شريط تقدم بيتحرك مع التشغيل — بيوري إن الفيديو شغال فعلًا
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(Color.White.copy(alpha = 0.25f))
+                            .semantics { contentDescription = "شريط تقدم الفيديو" },
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                                .height(3.dp)
+                                .background(c.gold),
+                        )
+                    }
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomStart)

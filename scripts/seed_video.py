@@ -40,8 +40,7 @@ uid = tok["user"]["id"]
 auth = {"Authorization": "Bearer " + token}
 
 status, rows = call(f"/rest/v1/posts?select=id&author_id=eq.{uid}&body=eq.{urllib.parse.quote(BODY)}", headers=auth)
-if status == 200 and rows:
-    print("ALREADY_SEEDED", rows[0]["id"]); sys.exit(0)
+existing = rows[0]["id"] if status == 200 and rows else None
 
 path = f"{uid}/qa/aspect-9x16.mp4"
 blob = open(LOCAL, "rb").read()
@@ -59,6 +58,10 @@ status, signed = call("/functions/v1/media-sign", {"action": "sign", "paths": [p
 ok = status == 200 and path in json.dumps(signed)
 if not ok:
     print("REFERENCE_NOT_VERIFIED", status, str(signed)[:300]); sys.exit(1)
+
+if existing:
+    print("ALREADY_SEEDED", existing, "(clip re-uploaded)")
+    sys.exit(0)
 
 status, post = call(
     "/rest/v1/posts",
