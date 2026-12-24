@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import app.wanas.data.Cutout
 import app.wanas.data.ImageExport
 import app.wanas.data.Segmenter
+import app.wanas.data.Watermark
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -55,9 +57,10 @@ import kotlinx.coroutines.withContext
  * ولو الموديل مش متاح بيرجع لخوارزمية ألوان الحواف.
  */
 @Composable
-fun CutoutScreen(onBack: () -> Unit) {
+fun CutoutScreen(onBack: () -> Unit, handle: String? = null) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
+    var stampOn by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var original by remember { mutableStateOf<Bitmap?>(null) }
     var cut by remember { mutableStateOf<Bitmap?>(null) }
@@ -153,6 +156,31 @@ fun CutoutScreen(onBack: () -> Unit) {
             Text(note, style = MaterialTheme.typography.bodySmall, color = c.muted, textAlign = TextAlign.Center)
 
             Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(c.surface2)
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .semantics { contentDescription = "سويتش الختم" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("حط الختم", style = MaterialTheme.typography.titleSmall, color = c.text)
+                    Text(
+                        "لوجو ونس" + (if (handle != null) " + @" + handle else ""),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                    )
+                }
+                Switch(
+                    checked = stampOn,
+                    onCheckedChange = { stampOn = it },
+                    modifier = Modifier.semantics { contentDescription = "حط الختم" },
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth()) {
                 Text(
                     "حفظ في الجهاز",
@@ -164,7 +192,8 @@ fun CutoutScreen(onBack: () -> Unit) {
                         .background(if (cut == null) c.surface2 else c.gold, RoundedCornerShape(999.dp))
                         .clickable(enabled = cut != null) {
                             val bmp = cut ?: return@clickable
-                            val uri = ImageExport.saveToGallery(context, bmp)
+                            val out = if (stampOn) Watermark.onImage(context, bmp, handle, null) else bmp
+                            val uri = ImageExport.saveToGallery(context, out)
                             Toast.makeText(
                                 context,
                                 if (uri != null) "اتحفظت في معرض الصور" else "الحفظ فشل",
@@ -185,7 +214,8 @@ fun CutoutScreen(onBack: () -> Unit) {
                         .background(c.surface2, RoundedCornerShape(999.dp))
                         .clickable(enabled = cut != null) {
                             val bmp = cut ?: return@clickable
-                            ImageExport.share(context, bmp)
+                            val out = if (stampOn) Watermark.onImage(context, bmp, handle, null) else bmp
+                            ImageExport.share(context, out)
                         }
                         .padding(vertical = 14.dp)
                         .semantics { contentDescription = "مشاركة النتيجة" },

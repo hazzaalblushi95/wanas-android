@@ -85,7 +85,9 @@ fun PostCard(
     onShare: () -> Unit = {},
 ) {
     var pickerOpen by remember { mutableStateOf(false) }
+    var downloadOpen by remember { mutableStateOf(false) }
     val c = LocalWanasColors.current
+    if (downloadOpen) DownloadSheet(post = post, onClose = { downloadOpen = false })
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -289,6 +291,25 @@ fun PostCard(
                     color = c.muted,
                     fontSize = 11.sp,
                 )
+            }
+            if (post.mediaType == "image" || post.mediaType == "video") {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable { downloadOpen = true }
+                        .semantics { contentDescription = if (post.mediaType == "video") "تنزيل فيديو" else "تنزيل صورة" }
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("\u2B07", fontSize = 14.sp, color = c.muted)
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "تنزيل",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                        fontSize = 11.sp,
+                    )
+                }
             }
             Row(
                 modifier = Modifier

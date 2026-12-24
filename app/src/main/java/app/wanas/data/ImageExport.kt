@@ -16,8 +16,8 @@ object ImageExport {
 
     private fun stamp(): String = System.currentTimeMillis().toString()
 
-    fun saveToGallery(ctx: Context, bmp: Bitmap): Uri? {
-        val name = "wanas-cutout-${stamp()}.png"
+    fun saveToGallery(ctx: Context, bmp: Bitmap, prefix: String = "wanas-cutout"): Uri? {
+        val name = "$prefix-${stamp()}.png"
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
@@ -67,6 +67,38 @@ object ImageExport {
         } catch (t: Throwable) {
             android.util.Log.w("WanasCutout", "share ok=false ${t.javaClass.simpleName}: ${t.message}")
             false
+        }
+    }
+
+    /** حفظ فيديو في معرض الجهاز — نفس طريق الصورة، من غير أي صلاحية على أندرويد ١٠ وفوق. */
+    fun saveVideoToGallery(ctx: Context, file: File): Uri? {
+        val name = "wanas-post-${stamp()}.mp4"
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Video.Media.DISPLAY_NAME, name)
+                    put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                    put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/WANAS")
+                    put(MediaStore.Video.Media.IS_PENDING, 1)
+                }
+                val resolver = ctx.contentResolver
+                val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return null
+                resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
+                values.clear()
+                values.put(MediaStore.Video.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                android.util.Log.i("WanasWatermark", "save vid ok=true uri=$uri at=/sdcard/Movies/WANAS/$name")
+                uri
+            } else {
+                val dir = File(ctx.getExternalFilesDir(Environment.DIRECTORY_MOVIES), "WANAS").apply { mkdirs() }
+                val f = File(dir, name)
+                file.copyTo(f, overwrite = true)
+                android.util.Log.i("WanasWatermark", "save vid ok=true path=${f.absolutePath}")
+                Uri.fromFile(f)
+            }
+        } catch (t: Throwable) {
+            android.util.Log.w("WanasWatermark", "save vid ok=false ${t.javaClass.simpleName}: ${t.message}")
+            null
         }
     }
 }

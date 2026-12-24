@@ -139,7 +139,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             return@Column
         }
         if (showCutout) {
-            CutoutScreen(onBack = { showCutout = false })
+            CutoutScreen(onBack = { showCutout = false }, handle = profile?.username)
             return@Column
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
