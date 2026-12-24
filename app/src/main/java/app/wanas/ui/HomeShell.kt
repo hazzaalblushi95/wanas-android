@@ -98,6 +98,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var showNotifs by remember { mutableStateOf(false) }
     var showAssistant by remember { mutableStateOf(false) }
     var showCutout by remember { mutableStateOf(false) }
+    var showSquads by remember { mutableStateOf(false) }
     var unread by remember { mutableIntStateOf(0) }
     var unreadChats by remember { mutableIntStateOf(0) }
 
@@ -142,6 +143,10 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             CutoutScreen(onBack = { showCutout = false }, handle = profile?.username)
             return@Column
         }
+        if (showSquads) {
+            SquadsScreen(client = client, onBack = { showSquads = false })
+            return@Column
+        }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (selected == 0) {
                 HomeTab(client = client, profile = profile, loading = loadingProfile)
@@ -152,7 +157,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             } else if (selected == 3) {
                 ChatsTab(client = client)
             } else if (selected == 4) {
-                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true })
+                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true })
             } else {
                 PlaceholderTab(TABS[selected].label)
             }

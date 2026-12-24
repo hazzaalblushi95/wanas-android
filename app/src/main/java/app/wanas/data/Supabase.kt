@@ -96,6 +96,30 @@ private const val KEY_REFRESH = "refresh_token"
 private const val KEY_USER = "user_id"
 private val JSON = "application/json; charset=utf-8".toMediaType()
 
+data class Squad(
+    val id: String,
+    val name: String,
+    val emoji: String,
+    val theme: String,
+    val maxMembers: Int,
+    val inviteCode: String,
+    val myRole: String? = null,
+)
+
+data class SquadMember(
+    val userId: String,
+    val name: String?,
+    val username: String?,
+    val role: String,
+)
+
+data class SquadInvite(
+    val id: String,
+    val squadId: String,
+    val name: String,
+    val emoji: String,
+)
+
 class SupabaseClient(context: Context) {
 
     /** أي فشل شبكة بيتسجل بمسمّاه — مفيش فشل صامت في الطبقة دي. */
@@ -1416,5 +1440,220 @@ class SupabaseClient(context: Context) {
             raw.isEmpty() -> "مش قادر أدخل. جرّب تاني."
             else -> "مش قادر أدخل. جرّب تاني."
         }
+    }
+
+    // ===== الشّلة (Squads) — نفس جداول ودوال التطبيق القديم =====
+
+    private fun authedGet(path: String): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        val request = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + path)
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .get()
+            .build()
+        return try {
+            http.newCall(request).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                if (!r.isSuccessful) {
+                    netLog("GET $path", "http ${r.code} ${body.take(160)}")
+                    null
+                } else body
+            }
+        } catch (e: Exception) {
+            netLog("GET $path", "threw ${e.message}")
+            null
+        }
+    }
+
+    private fun authedSend(method: String, path: String, body: String?, prefer: String? = null): Pair<Int, String> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return 401 to "no session"
+        val b = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + path)
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Content-Type", "application/json")
+        if (prefer != null) b.addHeader("Prefer", prefer)
+        when (method) {
+            "POST" -> b.post((body ?: "{}").toRequestBody(JSON))
+            "PATCH" -> b.patch((body ?: "{}").toRequestBody(JSON))
+            "DELETE" -> b.delete()
+            else -> b.get()
+        }
+        return try {
+            http.newCall(b.build()).execute().use { r -> r.code to r.body?.string().orEmpty() }
+        } catch (e: Exception) {
+            netLog("$method $path", "threw ${e.message}")
+            0 to ""
+        }
+    }
+
+    /** شللي أنا عضو فيها. */
+    fun mySquads(): List<Squad> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val members = authedGet("/rest/v1/squad_members?select=squad_id,role&user_id=eq.$uid") ?: return emptyList()
+        val roles = HashMap<String, String>()
+        try {
+            val arr = JSONArray(members)
+            for (i in 0 until arr.length()) {
+                val row = arr.getJSONObject(i)
+                roles[row.optString("squad_id")] = row.optString("role")
+            }
+        } catch (e: Exception) {
+            netLog("mySquads", "parse ${e.message}")
+            return emptyList()
+        }
+        if (roles.isEmpty()) return emptyList()
+        val ids = roles.keys.joinToString(",")
+        val body = authedGet("/rest/v1/squads?select=id,name,emoji,theme,max_members,invite_code&id=in.($ids)") ?: return emptyList()
+        val out = ArrayList<Squad>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val id = o.optString("id")
+                out += Squad(
+                    id = id,
+                    name = o.optString("name"),
+                    emoji = o.optString("emoji").ifEmpty { "🤝" },
+                    theme = o.optString("theme").ifEmpty { "masri" },
+                    maxMembers = o.optInt("max_members", 15),
+                    inviteCode = o.optString("invite_code"),
+                    myRole = roles[id],
+                )
+            }
+        } catch (e: Exception) {
+            netLog("mySquads", "parse2 ${e.message}")
+        }
+        android.util.Log.i("WanasSquad", "my count=${out.size}")
+        return out
+    }
+
+    fun squad(id: String): Squad? {
+        val body = authedGet("/rest/v1/squads?select=id,name,emoji,theme,max_members,invite_code&id=eq.$id&limit=1") ?: return null
+        return try {
+            val arr = JSONArray(body)
+            if (arr.length() == 0) null else {
+                val o = arr.getJSONObject(0)
+                Squad(
+                    id = o.optString("id"),
+                    name = o.optString("name"),
+                    emoji = o.optString("emoji").ifEmpty { "🤝" },
+                    theme = o.optString("theme").ifEmpty { "masri" },
+                    maxMembers = o.optInt("max_members", 15),
+                    inviteCode = o.optString("invite_code"),
+                )
+            }
+        } catch (e: Exception) {
+            netLog("squad", "parse ${e.message}")
+            null
+        }
+    }
+
+    fun squadMembers(id: String): List<SquadMember> {
+        val body = authedGet(
+            "/rest/v1/squad_members?select=user_id,role,profiles:user_id(display_name,username)&squad_id=eq.$id"
+        ) ?: return emptyList()
+        val out = ArrayList<SquadMember>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val p = o.optJSONObject("profiles")
+                out += SquadMember(
+                    userId = o.optString("user_id"),
+                    name = p?.optString("display_name")?.takeIf { it.isNotEmpty() && it != "null" },
+                    username = p?.optString("username")?.takeIf { it.isNotEmpty() && it != "null" },
+                    role = o.optString("role").ifEmpty { "member" },
+                )
+            }
+        } catch (e: Exception) {
+            netLog("squadMembers", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasSquad", "members squad=$id count=${out.size}")
+        return out
+    }
+
+    /** إنشاء شلّة — دالة السيرفر create_squad. */
+    fun createSquad(name: String, emoji: String, theme: String, max: Int): String? {
+        val payload = JSONObject()
+            .put("p_name", name)
+            .put("p_emoji", emoji)
+            .put("p_theme", theme)
+            .put("p_max", max)
+            .toString()
+        val (code, body) = authedSend("POST", "/rest/v1/rpc/create_squad", payload)
+        val ok = code in 200..299
+        android.util.Log.i("WanasSquad", "create ok=$ok code=$code body=${body.take(120)}")
+        if (!ok) return null
+        return body.trim().trim('"').ifEmpty { null }
+    }
+
+    /** الانضمام بكود — دالة السيرفر join_squad_by_code. */
+    fun joinSquad(code: String): Pair<Boolean, String> {
+        val payload = JSONObject().put("p_code", code).toString()
+        val (status, body) = authedSend("POST", "/rest/v1/rpc/join_squad_by_code", payload)
+        val ok = status in 200..299
+        android.util.Log.i("WanasSquad", "join ok=$ok code=$status body=${body.take(120)}")
+        val msg = when {
+            ok -> "اتضفت للشلّة"
+            body.contains("SQUAD_NOT_FOUND") -> "مفيش شلّة بالكود ده"
+            body.contains("SQUAD_FULL") -> "الشلّة وصلت للحد الأقصى"
+            else -> "الانضمام فشل"
+        }
+        return ok to msg
+    }
+
+    fun squadInvites(): List<SquadInvite> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val body = authedGet(
+            "/rest/v1/squad_invites?select=id,squad_id,squads:squad_id(name,emoji)&invitee_id=eq.$uid&status=eq.pending"
+        ) ?: return emptyList()
+        val out = ArrayList<SquadInvite>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val sq = o.optJSONObject("squads")
+                out += SquadInvite(
+                    id = o.optString("id"),
+                    squadId = o.optString("squad_id"),
+                    name = sq?.optString("name").orEmpty(),
+                    emoji = sq?.optString("emoji").orEmpty().ifEmpty { "🤝" },
+                )
+            }
+        } catch (e: Exception) {
+            netLog("squadInvites", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasSquad", "invites count=${out.size}")
+        return out
+    }
+
+    fun respondInvite(invite: SquadInvite, accept: Boolean): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val (code, _) = authedSend(
+            "PATCH",
+            "/rest/v1/squad_invites?id=eq.${invite.id}",
+            JSONObject().put("status", if (accept) "accepted" else "declined").toString(),
+            "return=minimal",
+        )
+        if (code !in 200..299) return false
+        if (!accept) return true
+        val (jc, _) = authedSend(
+            "POST",
+            "/rest/v1/squad_members",
+            JSONObject().put("squad_id", invite.squadId).put("user_id", uid).put("role", "member").toString(),
+            "resolution=merge-duplicates,return=minimal",
+        )
+        android.util.Log.i("WanasSquad", "invite accept=$accept join=$jc")
+        return jc in 200..299
+    }
+
+    fun leaveSquad(squadId: String): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val (code, body) = authedSend("DELETE", "/rest/v1/squad_members?squad_id=eq.$squadId&user_id=eq.$uid", null, "return=minimal")
+        val ok = code in 200..299
+        android.util.Log.i("WanasSquad", "leave ok=$ok code=$code body=${body.take(100)}")
+        return ok
     }
 }

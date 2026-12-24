@@ -595,6 +595,34 @@ VID=$(adb shell ls -1 /sdcard/Movies/WANAS/*.mp4 2>/dev/null | tr -d '\r' | head
 if [ -n "$VID" ]; then adb pull "$VID" shots/07an-watermarked.mp4 >/dev/null 2>&1 && echo "WM_VID_PULLED $VID"; fi
 adb exec-out screencap -p > shots/07ao-after-download.png
 
+echo "=== 4c19) squads: create, open, members, invite code (row 264) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
+python3 scripts/find_and_tap_scroll.py "الشّلة" 4 && sleep 4 && echo "SQUADS_OPENED"
+adb exec-out screencap -p > shots/07at-squads.png
+adb logcat -d | grep -a "WanasSquad" | tail -5 > shots/squads-log.txt || true
+cat shots/squads-log.txt
+python3 scripts/find_and_tap.py "أنشئ شلّة" && sleep 2 && echo "SQUAD_FORM_OPENED"
+python3 scripts/find_and_tap.py "اسم الشلّة" && sleep 1 && adb shell input text "Shalla-QA" && sleep 1
+adb shell input keyevent 111; sleep 1
+adb exec-out screencap -p > shots/07au-squad-form.png
+python3 scripts/find_and_tap.py "اعمل الشلّة" && sleep 8 && echo "SQUAD_CREATE_TAPPED"
+adb logcat -d | grep -a "WanasSquad" | tail -8 > shots/squads-create-log.txt || true
+cat shots/squads-create-log.txt
+grep -q "create ok=true" shots/squads-create-log.txt && echo "SQUAD_CREATED" || echo "SQUAD_CREATE_FAILED"
+python3 scripts/find_and_tap_scroll.py "شلّة Shalla-QA" 3 && sleep 5 && echo "SQUAD_ROW_OPENED"
+adb logcat -d | grep -a "WanasSquad" | tail -8 > shots/squads-detail-log.txt || true
+cat shots/squads-detail-log.txt
+grep -q "members squad=" shots/squads-detail-log.txt && echo "SQUAD_MEMBERS_OK" || echo "SQUAD_MEMBERS_FAILED"
+adb exec-out screencap -p > shots/07av-squad-detail.png
+python3 scripts/find_and_tap.py "انسخ كود الشلّة" && sleep 2 && echo "SQUAD_CODE_COPIED"
+adb exec-out screencap -p > shots/07aw-squad-code.png
+python3 scripts/find_and_tap.py "رجوع من تفاصيل الشلّة" >/dev/null 2>&1; sleep 2
+adb exec-out screencap -p > shots/07ax-squads-list.png
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6
