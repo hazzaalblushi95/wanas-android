@@ -409,6 +409,23 @@ grep -q "follows kind=followers" shots/follows-log.txt && echo "PEOPLE_OK" || ec
 adb exec-out screencap -p > shots/07ak-people.png
 python3 scripts/find_and_tap.py "رجوع من القايمة" >/dev/null 2>&1; sleep 2
 
+echo "=== 4c16b) profile: cover upload + post filters (row 262) ==="
+python3 scripts/find_and_tap_scroll.py "غيّر الغلاف" 3 up && sleep 6 && echo "COVER_PICKER_OPENED"
+python3 scripts/tap_first_photo.py qa-avatar || python3 scripts/tap_first_photo.py || echo "COVER_PICK_FAILED"
+sleep 25
+adb logcat -d | grep -a "WanasProfile" | tail -8 > shots/cover-log.txt || true
+cat shots/cover-log.txt
+grep -q "image kind=cover saved=true" shots/cover-log.txt && echo "COVER_SAVED" || echo "COVER_SAVE_FAILED"
+adb exec-out screencap -p > shots/07ap-cover.png
+python3 scripts/find_and_tap_scroll.py "فلتر منشوراتي صور" 3 && sleep 3 && echo "FILTER_IMAGES_TAPPED"
+adb shell uiautomator dump /sdcard/fimg.xml >/dev/null 2>&1; adb shell cat /sdcard/fimg.xml > shots/filter-images.xml
+adb exec-out screencap -p > shots/07aq-filter-images.png
+python3 scripts/find_and_tap.py "فلتر منشوراتي فيديو" && sleep 3 && echo "FILTER_VIDEO_TAPPED"
+adb exec-out screencap -p > shots/07ar-filter-video.png
+python3 scripts/find_and_tap.py "فلتر منشوراتي كتابة" && sleep 2 && echo "FILTER_TEXT_TAPPED"
+python3 scripts/find_and_tap.py "فلتر منشوراتي الكل" && sleep 2 && echo "FILTER_ALL_BACK"
+adb exec-out screencap -p > shots/07as-filter-all.png
+
 echo "=== 4d1) who can message me: set to friends, then back to everyone ==="
 # إعادة تشغيل نضيفة بدل سلسلة ضغطات رجوع هشّة (الرجوع سايب الشاشة على المساعد قبل كده)
 adb shell am force-stop $PKG
