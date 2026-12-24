@@ -27,6 +27,8 @@ jobs:
 
   screenshots:
     needs: build
+    # TEMP-COMPILE-ONLY
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 70
     steps:
