@@ -1,5 +1,10 @@
 package app.wanas.ui
 
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,10 +17,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,40 +32,241 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import app.wanas.data.FeedPost
 import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
+import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** الملف الشخصي — بيانات الحساب الحقيقية + منشوراته. */
+/** الملف الشخصي — الغلاف والصورة والبيانات الحقيقية من profiles + منشوراتك. */
 @Composable
 fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Unit = {}) {
     val c = LocalWanasColors.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var me by remember { mutableStateOf(profile) }
     var posts by remember { mutableStateOf<List<FeedPost>?>(null) }
+    var stats by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
+    var avatarUrl by remember { mutableStateOf<String?>(null) }
+    var coverUrl by remember { mutableStateOf<String?>(null) }
+    var uploading by remember { mutableStateOf<String?>(null) }
+    var editOpen by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var tab by remember { mutableStateOf("all") }
+
+    suspend fun sign(path: String?): String? {
+        if (path.isNullOrBlank()) return null
+        if (path.startsWith("http")) return path
+        return withContext(Dispatchers.IO) { client.signedMedia(listOf(path))[path] }
+    }
+
+    suspend fun reload() {
+        val fresh = withContext(Dispatchers.IO) { client.profile() }
+        if (fresh != null) me = fresh
+        avatarUrl = sign(me?.avatarUrl)
+        coverUrl = sign(me?.coverUrl)
+        android.util.Log.i(
+            "WanasProfile",
+            "me name=${me?.displayName} bio=${me?.bio?.length ?: 0} link=${me?.linkUrl} cover=${me?.coverUrl != null} avatar=${me?.avatarUrl != null}",
+        )
+    }
 
     LaunchedEffect(Unit) {
         posts = withContext(Dispatchers.IO) { client.myPosts() }
+        stats = withContext(Dispatchers.IO) { client.profileStats() }
+        reload()
     }
 
-    val name = profile?.displayName?.takeIf { it.isNotBlank() }
-        ?: profile?.username.orEmpty().ifEmpty { "ونس" }
-    val handle = profile?.username?.takeIf { it.isNotBlank() }
+    fun upload(kind: String, uri: android.net.Uri) {
+        scope.launch {
+            uploading = kind
+            val bytes = withContext(Dispatchers.IO) {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }
+            if (bytes == null) {
+                uploading = null
+                return@launch
+            }
+            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+            val ext = when {
+                mime.contains("png") -> "png"
+                mime.contains("webp") -> "webp"
+                else -> "jpg"
+            }
+            val path = withContext(Dispatchers.IO) { client.uploadProfileImage(bytes, ext, mime) }
+            if (path != null) {
+                val field = if (kind == "cover") "cover_url" else "avatar_url"
+                val ok = withContext(Dispatchers.IO) { client.updateProfile(mapOf(field to path)) }
+                android.util.Log.i("WanasProfile", "image kind=$kind saved=$ok path=$path")
+                if (ok) reload()
+            }
+            uploading = null
+        }
+    }
+
+    val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) upload("cover", uri)
+    }
+    val pickAvatar = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) upload("avatar", uri)
+    }
+
+    val name = me?.displayName?.takeIf { it.isNotBlank() }
+        ?: me?.username.orEmpty().ifEmpty { "ونس" }
+    val handle = me?.username?.takeIf { it.isNotBlank() }
 
     Column(modifier = Modifier.fillMaxSize().semantics { contentDescription = "الملف الشخصي" }) {
         TabHeader("الملف الشخصي") {
-            Text("إعدادات", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            Text(
+                "تعديل",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.goldText,
+                modifier = Modifier
+                    .clickable { editOpen = true }
+                    .semantics { contentDescription = "افتح تعديل الركن" },
+            )
         }
         LazyColumn(modifier = Modifier.fillMaxSize()) {
+            // الغلاف
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(140.dp)
+                        .clickable { pickCover.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                        .semantics { contentDescription = "غيّر الغلاف" },
+                ) {
+                    if (coverUrl != null) {
+                        AsyncImage(
+                            model = coverUrl,
+                            contentDescription = "غلاف الركن",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Box(
+                            Modifier.fillMaxSize().background(
+                                Brush.linearGradient(listOf(c.surface2, c.surface)),
+                            ),
+                        )
+                    }
+                    Text(
+                        if (uploading == "cover") "بنرفع الغلاف…" else "غيّر الغلاف",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.text,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(10.dp)
+                            .background(c.surface.copy(alpha = 0.85f), RoundedCornerShape(999.dp))
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
+            }
+            // الصورة والاسم
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(88.dp)
+                            .clip(CircleShape)
+                            .background(c.surface2)
+                            .clickable { pickAvatar.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                            .semantics { contentDescription = "غيّر صورة الملف الشخصي" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (avatarUrl != null) {
+                            AsyncImage(
+                                model = avatarUrl,
+                                contentDescription = "صورة الركن",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Text(
+                                name.trim().firstOrNull()?.toString() ?: "و",
+                                style = MaterialTheme.typography.displaySmall,
+                                color = c.goldText,
+                            )
+                        }
+                    }
+                    if (uploading == "avatar") {
+                        Text("بنرفع الصورة…", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, style = MaterialTheme.typography.titleLarge, color = c.text)
+                        if (me?.verified == true) {
+                            Spacer(Modifier.width(6.dp))
+                            Text("✓", style = MaterialTheme.typography.titleMedium, color = c.goldText)
+                        }
+                    }
+                    handle?.let {
+                        Spacer(Modifier.height(2.dp))
+                        LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    }
+                    me?.bio?.takeIf { it.isNotBlank() }?.let {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.text,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    me?.linkUrl?.takeIf { it.isNotBlank() }?.let {
+                        Spacer(Modifier.height(4.dp))
+                        LtrText("🔗 " + it, style = MaterialTheme.typography.bodySmall, color = c.goldText)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(c.surface2)
+                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    ) {
+                        StatCell("منشور", stats?.first ?: posts?.size ?: 0, c)
+                        StatCell("متابع", stats?.second ?: 0, c)
+                        StatCell("يتابع", stats?.third ?: 0, c)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        "عدّل ركنك",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = c.background,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.gold, RoundedCornerShape(999.dp))
+                            .clickable { editOpen = true }
+                            .padding(vertical = 13.dp)
+                            .semantics { contentDescription = "عدّل ركنك" },
+                    )
+                    Spacer(Modifier.height(18.dp))
+                }
+            }
+            // أدوات
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
@@ -82,75 +292,212 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                     MessageSettingsCard(client)
                 }
             }
+            // منشوراتي
             item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        modifier = Modifier.size(84.dp).clip(CircleShape).background(c.surface2),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            name.trim().firstOrNull()?.toString() ?: "و",
-                            style = MaterialTheme.typography.displaySmall,
-                            color = c.goldText,
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Text(name, style = MaterialTheme.typography.titleLarge, color = c.text)
-                    handle?.let {
-                        Spacer(Modifier.height(2.dp))
-                        LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Row(
+                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
+                    Text("منشوراتي", style = MaterialTheme.typography.titleSmall, color = c.text)
+                    Spacer(Modifier.height(8.dp))
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.text),
+                        cursorBrush = SolidColor(c.gold),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(c.surface2)
-                            .padding(horizontal = 22.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(26.dp),
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            .fillMaxWidth()
+                            .background(c.surface2, RoundedCornerShape(12.dp))
+                            .padding(12.dp)
+                            .semantics { contentDescription = "دوّر في منشوراتك" },
+                        decorationBox = { inner ->
+                            if (query.isEmpty()) {
+                                Text("دوّر في منشوراتك", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+                            }
+                            inner()
+                        },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((key, label) in listOf(
+                            "all" to "الكل",
+                            "image" to "صور",
+                            "video" to "فيديو",
+                            "text" to "كتابة",
+                        )) {
                             Text(
-                                (posts?.size ?: 0).toString(),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = c.text,
-                            )
-                            Text(
-                                "منشور",
+                                label,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = c.muted,
-                                fontSize = 11.sp,
+                                color = if (tab == key) c.background else c.text,
+                                modifier = Modifier
+                                    .background(if (tab == key) c.gold else c.surface, RoundedCornerShape(999.dp))
+                                    .clickable { tab = key }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                                    .semantics { contentDescription = "فلتر منشوراتي $label" },
                             )
                         }
                     }
-                    Spacer(Modifier.height(18.dp))
-                    Text(
-                        "منشوراتي",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = c.text,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
             val list = posts
+            val filtered = list?.filter { p ->
+                val byTab = when (tab) {
+                    "image" -> p.mediaType == "image"
+                    "video" -> p.mediaType == "video"
+                    "text" -> p.mediaType == null
+                    else -> true
+                }
+                byTab && (query.isBlank() || p.body.contains(query, ignoreCase = true))
+            }
             when {
                 list == null -> item {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                         Text("بنجيب منشوراتك…", style = MaterialTheme.typography.bodySmall, color = c.muted)
                     }
                 }
-                list.isEmpty() -> item {
+                filtered.isNullOrEmpty() -> item {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        Text("لسه مفيش منشورات.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                        Text(
+                            if (list.isEmpty()) "لسه مفيش منشورات." else "مفيش منشورات بالفلتر ده.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.muted,
+                        )
                     }
                 }
-                else -> items(list, key = { it.id }) { post ->
+                else -> items(filtered, key = { it.id }) { post ->
                     PostCard(post = post, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }
         }
+    }
+
+    if (editOpen) {
+        EditProfileDialog(
+            me = me,
+            onDismiss = { editOpen = false },
+            onSave = { fields ->
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { client.updateProfile(fields) }
+                    android.util.Log.i("WanasProfile", "edit saved=$ok")
+                    if (ok) {
+                        editOpen = false
+                        reload()
+                    }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun StatCell(label: String, value: Int, c: WanasColors) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value.toString(), style = MaterialTheme.typography.titleMedium, color = c.text)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun EditProfileDialog(
+    me: Profile?,
+    onDismiss: () -> Unit,
+    onSave: (Map<String, String?>) -> Unit,
+) {
+    val c = LocalWanasColors.current
+    var name by remember { mutableStateOf(me?.displayName.orEmpty()) }
+    var bio by remember { mutableStateOf(me?.bio.orEmpty()) }
+    var link by remember { mutableStateOf(me?.linkUrl.orEmpty()) }
+    var city by remember { mutableStateOf(me?.city.orEmpty()) }
+    var work by remember { mutableStateOf(me?.work.orEmpty()) }
+    var education by remember { mutableStateOf(me?.education.orEmpty()) }
+    var status by remember { mutableStateOf(me?.socialStatus.orEmpty()) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(c.background, RoundedCornerShape(20.dp))
+                .padding(16.dp)
+                .semantics { contentDescription = "تعديل الركن" },
+        ) {
+            Text("عدّل ركنك", style = MaterialTheme.typography.titleMedium, color = c.text)
+            Spacer(Modifier.height(12.dp))
+            Column(
+                modifier = Modifier.height(420.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                EditField("الاسم الظاهر", name, { name = it }, c, "حقل الاسم الظاهر")
+                EditField("نبذة مختصرة", bio, { bio = it }, c, "حقل النبذة")
+                EditField("رابط خارجي", link, { link = it }, c, "حقل الرابط الخارجي")
+                EditField("المدينة", city, { city = it }, c, "حقل المدينة")
+                EditField("العمل", work, { work = it }, c, "حقل العمل")
+                EditField("التعليم", education, { education = it }, c, "حقل التعليم")
+                EditField("الحالة الاجتماعية", status, { status = it }, c, "حقل الحالة الاجتماعية")
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "حفظ",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.background,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(c.gold, RoundedCornerShape(999.dp))
+                        .clickable {
+                            onSave(
+                                mapOf(
+                                    "display_name" to name.trim().ifEmpty { null },
+                                    "bio" to bio.trim().ifEmpty { null },
+                                    "link_url" to link.trim().ifEmpty { null },
+                                    "city" to city.trim().ifEmpty { null },
+                                    "work" to work.trim().ifEmpty { null },
+                                    "education" to education.trim().ifEmpty { null },
+                                    "social_status" to status.trim().ifEmpty { null },
+                                ),
+                            )
+                        }
+                        .padding(vertical = 13.dp)
+                        .semantics { contentDescription = "حفظ تعديل الركن" },
+                )
+                Text(
+                    "إلغاء",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.text,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(c.surface2, RoundedCornerShape(999.dp))
+                        .clickable { onDismiss() }
+                        .padding(vertical = 13.dp)
+                        .semantics { contentDescription = "إلغاء تعديل الركن" },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    c: WanasColors,
+    desc: String,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = c.muted)
+        Spacer(Modifier.height(4.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.text),
+            cursorBrush = SolidColor(c.gold),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(c.surface2, RoundedCornerShape(12.dp))
+                .padding(12.dp)
+                .semantics { contentDescription = desc },
+        )
     }
 }

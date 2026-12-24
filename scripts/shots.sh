@@ -372,13 +372,39 @@ adb logcat -d | grep -a "WanasAi" | tail -4 > shots/ai-image-log.txt || true
 cat shots/ai-image-log.txt
 grep -q "image decoded" shots/ai-image-log.txt && echo "AI_IMAGE_OK" || echo "AI_IMAGE_FAILED"
 
+echo "=== 4c16) profile: avatar upload + edit link (row 262) ==="
+adb push scripts/fixtures/portrait.jpg /sdcard/Pictures/qa-avatar.jpg >/dev/null 2>&1
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/qa-avatar.jpg >/dev/null 2>&1
+adb shell cmd media scan /sdcard/Pictures/qa-avatar.jpg >/dev/null 2>&1
+sleep 2
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
+adb exec-out screencap -p > shots/07ag-profile.png
+python3 scripts/find_and_tap.py "غيّر صورة الملف الشخصي" && sleep 6 && echo "AVATAR_PICKER"
+python3 scripts/tap_first_photo.py qa-avatar || python3 scripts/tap_first_photo.py || echo "AVATAR_PICK_FAILED"
+sleep 25
+adb logcat -d | grep -a "WanasProfile" | tail -6 > shots/profile-log.txt || true
+cat shots/profile-log.txt
+grep -q "image kind=avatar saved=true" shots/profile-log.txt && echo "AVATAR_SAVED" || echo "AVATAR_SAVE_FAILED"
+adb exec-out screencap -p > shots/07ah-avatar.png
+python3 scripts/find_and_tap.py "عدّل ركنك" && sleep 4 && echo "EDIT_OPENED"
+python3 scripts/find_and_tap.py "حقل الرابط الخارجي" && sleep 2
+adb shell input text "wanas.app"; sleep 2
+adb shell input keyevent 111; sleep 2
+adb exec-out screencap -p > shots/07ai-edit-sheet.png
+python3 scripts/find_and_tap.py "حفظ تعديل الركن" && sleep 6 && echo "EDIT_SAVED_TAPPED"
+adb logcat -d | grep -a "WanasProfile" | tail -6 > shots/profile-log2.txt || true
+cat shots/profile-log2.txt
+grep -q "edit saved=true" shots/profile-log2.txt && echo "EDIT_SAVED" || echo "EDIT_SAVE_FAILED"
+grep -q "link=wanas.app" shots/profile-log2.txt && echo "EDIT_LINK_OK" || echo "EDIT_LINK_MISSING"
+adb exec-out screencap -p > shots/07aj-profile-after.png
+
 echo "=== 4d1) who can message me: set to friends, then back to everyone ==="
 # إعادة تشغيل نضيفة بدل سلسلة ضغطات رجوع هشّة (الرجوع سايب الشاشة على المساعد قبل كده)
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
-python3 scripts/find_and_tap.py "مين يقدر يبعتلك الأصدقاء بس" || { adb shell input swipe $(( SW / 2 )) $(( SH * 70 / 100 )) $(( SW / 2 )) $(( SH * 40 / 100 )) 300; sleep 2; python3 scripts/find_and_tap.py "مين يقدر يبعتلك الأصدقاء بس"; } && sleep 3 && echo "WHO_FRIENDS_TAPPED"
+python3 scripts/find_and_tap_scroll.py "مين يقدر يبعتلك الأصدقاء بس" 4 && sleep 3 && echo "WHO_FRIENDS_TAPPED"
 adb exec-out screencap -p > shots/08e-who-friends.png
 adb logcat -d | grep -a "WanasDmSettings" | tail -3 > shots/dm-settings-log.txt || true
 cat shots/dm-settings-log.txt
@@ -397,7 +423,7 @@ adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
-python3 scripts/find_and_tap.py "تفريغ صورة" && sleep 3 && echo "CUTOUT_OPENED"
+python3 scripts/find_and_tap_scroll.py "تفريغ صورة" 4 && sleep 3 && echo "CUTOUT_OPENED"
 python3 scripts/find_and_tap.py "اختار صورة للتفريغ" && sleep 6 && echo "CUTOUT_PICKER"
 python3 scripts/tap_first_photo.py qa-portrait || python3 scripts/tap_first_photo.py || echo "CUTOUT_PICK_FAILED"
 sleep 25

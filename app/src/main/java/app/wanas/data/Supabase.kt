@@ -73,6 +73,14 @@ data class Profile(
     val displayName: String?,
     val username: String?,
     val avatarUrl: String?,
+    val coverUrl: String? = null,
+    val bio: String? = null,
+    val linkUrl: String? = null,
+    val city: String? = null,
+    val work: String? = null,
+    val education: String? = null,
+    val socialStatus: String? = null,
+    val verified: Boolean = false,
 )
 
 private const val KEY_TOKEN = "access_token"
@@ -140,7 +148,8 @@ class SupabaseClient(context: Context) {
         if (!prefs.contains(KEY_USER)) netLog("profile", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return null
         val url = "${WanasConfig.SUPABASE_URL}/rest/v1/profiles" +
-            "?select=id,display_name,username,avatar_url&id=eq.$uid&limit=1"
+            "?select=id,display_name,username,avatar_url,cover_url,bio,link_url,city,work,education,social_status,is_verified" +
+            "&id=eq.$uid&limit=1"
         val request = Request.Builder()
             .url(url)
             .addHeader("apikey", WanasConfig.SUPABASE_ANON)
@@ -156,11 +165,20 @@ class SupabaseClient(context: Context) {
                     val array = JSONArray(body)
                     if (array.length() == 0) null else {
                         val row = array.getJSONObject(0)
+                        fun str(k: String): String? = row.optString(k).takeIf { it.isNotEmpty() && it != "null" }
                         Profile(
                             id = row.optString("id"),
-                            displayName = row.optString("display_name").ifEmpty { null },
-                            username = row.optString("username").ifEmpty { null },
-                            avatarUrl = row.optString("avatar_url").ifEmpty { null },
+                            displayName = str("display_name"),
+                            username = str("username"),
+                            avatarUrl = str("avatar_url"),
+                            coverUrl = str("cover_url"),
+                            bio = str("bio"),
+                            linkUrl = str("link_url"),
+                            city = str("city"),
+                            work = str("work"),
+                            education = str("education"),
+                            socialStatus = str("social_status"),
+                            verified = row.optBoolean("is_verified", false),
                         )
                     }
                 }
@@ -171,6 +189,96 @@ class SupabaseClient(context: Context) {
         }
     }
 
+
+    /** أرقام ركنك: عدد المنشورات والمتابعين واللي بتتابعهم. */
+    fun profileStats(): Triple<Int, Int, Int>? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        val uid = prefs.getString(KEY_USER, null) ?: return null
+        fun count(url: String): Int = try {
+            val request = Request.Builder()
+                .url(url)
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Prefer", "count=exact")
+                .addHeader("Range-Unit", "items")
+                .addHeader("Range", "0-0")
+                .head()
+                .build()
+            http.newCall(request).execute().use { r ->
+                val cr = r.header("Content-Range").orEmpty()   // "0-0/12"
+                cr.substringAfter('/', "0").trim().toIntOrNull() ?: 0
+            }
+        } catch (e: Exception) {
+            netLog("profileStats", "count threw ${e.message}")
+            0
+        }
+        val base = "${WanasConfig.SUPABASE_URL}/rest/v1"
+        return try {
+            val posts = count("$base/posts?select=id&author_id=eq.$uid&deleted_at=is.null")
+            val followers = count("$base/follows?select=follower_id&followed_id=eq.$uid")
+            val following = count("$base/follows?select=followed_id&follower_id=eq.$uid")
+            android.util.Log.i("WanasProfile", "stats posts=$posts followers=$followers following=$following")
+            Triple(posts, followers, following)
+        } catch (e: Exception) {
+            netLog("profileStats", "threw ${e.message}")
+            null
+        }
+    }
+
+    /** تعديل بيانات الركن: أي حقل بـnull بيتشال. */
+    fun updateProfile(fields: Map<String, String?>): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val body = JSONObject()
+        for ((k, v) in fields) body.put(k, if (v == null) JSONObject.NULL else v)
+        body.put("updated_at", java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).format(java.util.Date()))
+        val request = Request.Builder()
+            .url("${WanasConfig.SUPABASE_URL}/rest/v1/profiles?id=eq.$uid")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Prefer", "return=minimal")
+            .patch(body.toString().toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { r ->
+                android.util.Log.i("WanasProfile", "update ok=${r.isSuccessful} code=${r.code} fields=${fields.keys}")
+                if (!r.isSuccessful) android.util.Log.e("WanasProfile", "update body=${r.body?.string()?.take(200)}")
+                r.isSuccessful
+            }
+        } catch (e: Exception) {
+            netLog("updateProfile", "threw ${e.message}")
+            false
+        }
+    }
+
+    /** رفع صورة للركن (غلاف أو صورة شخصية) وترجّع مسارها في التخزين. */
+    fun uploadProfileImage(bytes: ByteArray, ext: String, mime: String): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        val uid = prefs.getString(KEY_USER, null) ?: return null
+        if (bytes.isEmpty()) return null
+        val path = "$uid/profile-" + System.currentTimeMillis() + "." + ext
+        return try {
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/storage/v1/object/chat-media/$path")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("x-upsert", "false")
+                .post(bytes.toRequestBody(mime.toMediaTypeOrNull()))
+                .build()
+            http.newCall(request).execute().use { r ->
+                if (r.isSuccessful) {
+                    android.util.Log.i("WanasProfile", "upload ok=true path=$path bytes=${bytes.size}")
+                    "chat-media/$path"
+                } else {
+                    android.util.Log.e("WanasProfile", "upload failed code=${r.code} body=${r.body?.string()?.take(200)}")
+                    null
+                }
+            }
+        } catch (e: Exception) {
+            netLog("uploadProfileImage", "threw ${e.message}")
+            null
+        }
+    }
 
     /** الموجز: ترتيب السيرفر (rank_posts) ولو رجع فاضي نرجع لآخر المنشورات. */
     fun feed(limit: Int = 30): List<FeedPost> {
