@@ -56,7 +56,7 @@ def main():
     token, me = login()
     host = BASE.replace("https://", "")
     path = f"/realtime/v1/websocket?apikey={ANON}&vsn=1.0.0"
-    raw = socket.create_connection((host, 443), timeout=30)
+    raw = socket.create_connection((host, 443), timeout=15)
     sock = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
     key = base64.b64encode(os.urandom(16)).decode()
     sock.sendall(
@@ -66,7 +66,12 @@ def main():
             "Sec-WebSocket-Version: 13\r\n\r\n"
         ).encode()
     )
-    handshake = sock.recv(4096).decode("utf8", "ignore")
+    sock.settimeout(15)
+    try:
+        handshake = sock.recv(4096).decode("utf8", "ignore")
+    except Exception as e:
+        print("HANDSHAKE_TIMEOUT", e)
+        return
     if "101" not in handshake.split("\r\n")[0]:
         print("HANDSHAKE_FAILED", handshake.split("\r\n")[0])
         return

@@ -301,12 +301,12 @@ adb logcat -d | grep -a "WanasChatActions" | tail -6 > shots/chat-actions-log.tx
 cat shots/chat-actions-log.txt
 
 echo "=== 4c10) typing indicator: QA2 broadcasts typing to QA1 ==="
-python3 scripts/typing_sender.py e6489338-db73-4651-a717-da6781814cc8 8 > shots/typing-sender.txt 2>&1 &
+timeout 40 python3 scripts/typing_sender.py e6489338-db73-4651-a717-da6781814cc8 8 > shots/typing-sender.txt 2>&1 &
 TYPING_PID=$!
 sleep 4
 adb shell uiautomator dump /sdcard/ty.xml >/dev/null 2>&1; adb shell cat /sdcard/ty.xml > shots/typing-check.xml
 adb exec-out screencap -p > shots/07v-typing.png
-wait $TYPING_PID || true
+wait $TYPING_PID || echo "TYPING_SENDER_TIMEOUT"
 cat shots/typing-sender.txt
 if grep -q "بيكتب" shots/typing-check.xml; then echo "TYPING_INDICATOR_VISIBLE"; else echo "TYPING_INDICATOR_MISSING"; fi
 adb logcat -d | grep -a "WanasTyping" | tail -8 > shots/typing-log.txt || true
