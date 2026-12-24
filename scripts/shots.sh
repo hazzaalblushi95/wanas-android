@@ -371,11 +371,14 @@ adb exec-out screencap -p > shots/07ac-assistant-image.png
 adb logcat -d | grep -a "WanasAi" | tail -4 > shots/ai-image-log.txt || true
 cat shots/ai-image-log.txt
 grep -q "image decoded" shots/ai-image-log.txt && echo "AI_IMAGE_OK" || echo "AI_IMAGE_FAILED"
-python3 scripts/find_and_tap.py "رجوع من المساعد" >/dev/null 2>&1; sleep 2
 
 echo "=== 4d1) who can message me: set to friends, then back to everyone ==="
-python3 scripts/find_and_tap.py "الملف الشخصي" >/dev/null 2>&1; sleep 3
-python3 scripts/find_and_tap.py "مين يقدر يبعتلك الأصدقاء بس" && sleep 3 && echo "WHO_FRIENDS_TAPPED"
+# إعادة تشغيل نضيفة بدل سلسلة ضغطات رجوع هشّة (الرجوع سايب الشاشة على المساعد قبل كده)
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+python3 scripts/find_and_tap.py "مين يقدر يبعتلك الأصدقاء بس" || { adb shell input swipe $(( SW / 2 )) $(( SH * 70 / 100 )) $(( SW / 2 )) $(( SH * 40 / 100 )) 300; sleep 2; python3 scripts/find_and_tap.py "مين يقدر يبعتلك الأصدقاء بس"; } && sleep 3 && echo "WHO_FRIENDS_TAPPED"
 adb exec-out screencap -p > shots/08e-who-friends.png
 adb logcat -d | grep -a "WanasDmSettings" | tail -3 > shots/dm-settings-log.txt || true
 cat shots/dm-settings-log.txt
@@ -391,7 +394,10 @@ adb push /tmp/qa-cutout.png /sdcard/Pictures/qa-cutout.png >/dev/null 2>&1
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/qa-cutout.png >/dev/null 2>&1
 adb shell cmd media scan /sdcard/Pictures/qa-cutout.png >/dev/null 2>&1
 sleep 2
-python3 scripts/find_and_tap.py "الملف الشخصي" >/dev/null 2>&1; sleep 3
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
 python3 scripts/find_and_tap.py "تفريغ صورة" && sleep 3 && echo "CUTOUT_OPENED"
 python3 scripts/find_and_tap.py "اختار صورة للتفريغ" && sleep 6 && echo "CUTOUT_PICKER"
 python3 scripts/tap_first_photo.py qa-cutout || python3 scripts/tap_first_photo.py || echo "CUTOUT_PICK_FAILED"
