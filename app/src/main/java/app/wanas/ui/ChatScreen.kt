@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -71,6 +72,7 @@ fun ChatScreen(
     var theme by remember { mutableStateOf(ChatThemeStore.load(context)) }
     var themeSheet by remember { mutableStateOf(false) }
     var replyTo by remember(peerId) { mutableStateOf<ChatMessage?>(null) }
+    val listState = rememberLazyListState()
 
     fun reload() {
         scope.launch {
@@ -132,6 +134,7 @@ fun ChatScreen(
                         )
                     }
                     else -> LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -238,6 +241,12 @@ fun ChatScreen(
                 }
             }
         }
+    }
+
+    // المحادثة بتفتح على آخر رسالة، وأي رسالة جديدة بتنزّل ليها
+    LaunchedEffect(messages?.size) {
+        val n = messages?.size ?: 0
+        if (n > 0) listState.animateScrollToItem(n - 1)
     }
 
     if (themeSheet) {
