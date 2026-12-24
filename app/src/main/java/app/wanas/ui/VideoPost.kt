@@ -132,6 +132,7 @@ fun VideoPost(
         }
         Box(
             modifier = Modifier
+                .align(Alignment.Center)
                 .width(frameWidthDp)
                 .height(frameHeight)
                 .clip(RoundedCornerShape(16.dp))
