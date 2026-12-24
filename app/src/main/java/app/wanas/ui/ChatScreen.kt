@@ -349,11 +349,13 @@ fun ChatScreen(
     // المحادثة بتفتح على آخر رسالة، وأي رسالة جديدة بتنزّل ليها.
     // التمرير بيتكرر بعد مهلة لأن فقاعة الصورة ارتفاعها بيكبر بعد ما الصورة تتحمّل،
     // فتمريرة واحدة بتسيب الصورة نصها تحت الشاشة.
-    LaunchedEffect(messages?.size) {
+    LaunchedEffect(messages?.size, signed.size) {
         val n = messages?.size ?: 0
         if (n > 0) {
             listState.animateScrollToItem(n - 1)
             kotlinx.coroutines.delay(700)
+            listState.animateScrollToItem(n - 1)
+            kotlinx.coroutines.delay(900)
             listState.animateScrollToItem(n - 1)
         }
     }
