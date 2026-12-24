@@ -656,6 +656,27 @@ grep -q "detail id=" shots/pages-detail-log.txt && echo "PAGE_DETAIL_OK" || echo
 adb exec-out screencap -p > shots/07ba-page-detail.png
 python3 scripts/find_and_tap.py "رجوع من تفاصيل الصفحة" >/dev/null 2>&1; sleep 2
 
+echo "=== 4c21) adhkar: index, chapter, counter (row 270) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
+python3 scripts/find_and_tap_deep.py "الأذكار والرقية" 6 && sleep 4 && echo "ADHKAR_OPENED"
+adb logcat -d | grep -a "WanasAdhkar" | tail -3 > shots/adhkar-log.txt || true
+cat shots/adhkar-log.txt
+grep -q "chapters=" shots/adhkar-log.txt && echo "ADHKAR_LOADED" || echo "ADHKAR_LOAD_FAILED"
+adb exec-out screencap -p > shots/07bb-adhkar.png
+python3 scripts/find_and_tap_deep.py "باب " 3 && sleep 3 && echo "ADHKAR_CHAPTER_OPENED"
+adb exec-out screencap -p > shots/07bc-adhkar-chapter.png
+python3 scripts/find_and_tap.py "ذكر 1" && sleep 1
+python3 scripts/find_and_tap.py "ذكر 1" && sleep 1
+adb logcat -d | grep -a "count chapter" | tail -2 > shots/adhkar-count.txt || true
+cat shots/adhkar-count.txt
+grep -q "value=" shots/adhkar-count.txt && echo "ADHKAR_COUNT_OK" || echo "ADHKAR_COUNT_FAILED"
+adb exec-out screencap -p > shots/07bd-adhkar-count.png
+python3 scripts/find_and_tap.py "رجوع من الباب" >/dev/null 2>&1; sleep 2
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

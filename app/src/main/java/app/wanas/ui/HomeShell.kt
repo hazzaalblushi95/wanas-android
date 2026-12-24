@@ -100,6 +100,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var showCutout by remember { mutableStateOf(false) }
     var showSquads by remember { mutableStateOf(false) }
     var showPages by remember { mutableStateOf(false) }
+    var showAdhkar by remember { mutableStateOf(false) }
     var unread by remember { mutableIntStateOf(0) }
     var unreadChats by remember { mutableIntStateOf(0) }
 
@@ -152,6 +153,10 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             PagesScreen(client = client, onBack = { showPages = false })
             return@Column
         }
+        if (showAdhkar) {
+            AdhkarScreen(onBack = { showAdhkar = false })
+            return@Column
+        }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (selected == 0) {
                 HomeTab(client = client, profile = profile, loading = loadingProfile)
@@ -162,7 +167,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             } else if (selected == 3) {
                 ChatsTab(client = client)
             } else if (selected == 4) {
-                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true })
+                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true }, onOpenAdhkar = { showAdhkar = true })
             } else {
                 PlaceholderTab(TABS[selected].label)
             }
