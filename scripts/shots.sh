@@ -72,6 +72,19 @@ adb shell uiautomator dump /sdcard/pk.xml >/dev/null 2>&1; adb shell cat /sdcard
 python3 scripts/find_and_tap.py "تفاعل أبكاني" && sleep 7 && adb exec-out screencap -p > shots/03f-reaction-abkani.png && echo "REACTION_ABKANI"
 adb shell uiautomator dump /sdcard/pk2.xml >/dev/null 2>&1; adb shell cat /sdcard/pk2.xml > shots/ui-picker-after.xml
 
+echo "=== 3f) reaction sound log ==="
+adb logcat -c
+python3 scripts/find_and_tap.py "زر التفاعل" && sleep 3
+adb logcat -d | grep -a WanasReactionSound > shots/reaction_sound_check.txt || true
+cat shots/reaction_sound_check.txt
+adb shell "cmd audio set-ringer-mode 0" >/dev/null 2>&1 || true
+sleep 2
+adb logcat -c
+python3 scripts/find_and_tap.py "زر التفاعل" && sleep 3
+adb logcat -d | grep -a WanasReactionSound > shots/reaction_sound_silent.txt || true
+cat shots/reaction_sound_silent.txt
+adb shell "cmd audio set-ringer-mode 2" >/dev/null 2>&1 || true
+
 echo "=== 3g) who-reacted sheet ==="
 python3 scripts/find_and_tap.py "مين تفاعل" && sleep 4 && adb exec-out screencap -p > shots/03g-who-reacted.png && echo "SHEET_OPEN"
 adb shell uiautomator dump /sdcard/wr.xml >/dev/null 2>&1; adb shell cat /sdcard/wr.xml > shots/ui-who-reacted.xml

@@ -34,10 +34,19 @@ object ReactionSounds {
 
     fun play(context: Context, type: String) {
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val mode = when (audio.ringerMode) {
+            AudioManager.RINGER_MODE_SILENT -> "SILENT"
+            AudioManager.RINGER_MODE_VIBRATE -> "VIBRATE"
+            else -> "NORMAL"
+        }
         // صامت أو اهتزاز = مفيش صوت
-        if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+        if (mode != "NORMAL") {
+            android.util.Log.i("WanasReactionSound", "reaction=$type ringer=$mode played=false")
+            return
+        }
         init(context)
         val id = loaded[type] ?: return
-        pool?.play(id, 1f, 1f, 1, 0, 1f)
+        val stream = pool?.play(id, 1f, 1f, 1, 0, 1f) ?: 0
+        android.util.Log.i("WanasReactionSound", "reaction=$type ringer=$mode played=${stream > 0}")
     }
 }
