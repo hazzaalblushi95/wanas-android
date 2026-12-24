@@ -769,6 +769,26 @@ grep -q "WanasMemories: count=" shots/memories-log.txt && echo "MEMORIES_OK" || 
 adb exec-out screencap -p > shots/07bn-memories.png
 python3 scripts/find_and_tap.py "رجوع من الذكريات" >/dev/null 2>&1; sleep 2
 
+echo "=== 4c26) asma allah + quran duas (row 273) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+python3 scripts/find_and_tap_deep.py "أسماء الله الحسنى" 10 && sleep 4 && echo "ASMA_OPENED"
+adb logcat -d | grep -a "WanasAsma" | tail -2 > shots/asma-log.txt || true
+cat shots/asma-log.txt
+grep -q "WanasAsma: count=" shots/asma-log.txt && echo "ASMA_OK" || echo "ASMA_FAILED"
+python3 scripts/find_and_tap.py "اسم 1" >/dev/null 2>&1; sleep 2
+adb exec-out screencap -p > shots/07bo-asma.png
+python3 scripts/find_and_tap.py "رجوع من الأسماء" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap_deep.py "أدعية القرآن" 10 && sleep 4 && echo "DUAS_OPENED"
+adb logcat -d | grep -a "WanasQuranDuas" | tail -2 > shots/duas-log.txt || true
+cat shots/duas-log.txt
+grep -q "WanasQuranDuas: count=" shots/duas-log.txt && echo "DUAS_OK" || echo "DUAS_FAILED"
+adb exec-out screencap -p > shots/07bp-quran-duas.png
+python3 scripts/find_and_tap.py "رجوع من الأدعية" >/dev/null 2>&1; sleep 2
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

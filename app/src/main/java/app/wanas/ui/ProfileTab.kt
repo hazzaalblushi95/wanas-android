@@ -57,7 +57,7 @@ import kotlinx.coroutines.withContext
 
 /** الملف الشخصي — الغلاف والصورة والبيانات الحقيقية من profiles + منشوراتك. */
 @Composable
-fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Unit = {}, onOpenSquads: () -> Unit = {}, onOpenPages: () -> Unit = {}, onOpenAdhkar: () -> Unit = {}, onOpenHadith: () -> Unit = {}, onOpenTasbih: () -> Unit = {}, onOpenPrayer: () -> Unit = {}, onOpenRamadan: () -> Unit = {}, onOpenStarred: () -> Unit = {}, onOpenVisitors: () -> Unit = {}, onOpenMemories: () -> Unit = {}) {
+fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Unit = {}, onOpenSquads: () -> Unit = {}, onOpenPages: () -> Unit = {}, onOpenAdhkar: () -> Unit = {}, onOpenHadith: () -> Unit = {}, onOpenTasbih: () -> Unit = {}, onOpenPrayer: () -> Unit = {}, onOpenRamadan: () -> Unit = {}, onOpenStarred: () -> Unit = {}, onOpenVisitors: () -> Unit = {}, onOpenMemories: () -> Unit = {}, onOpenAsma: () -> Unit = {}, onOpenQuranDuas: () -> Unit = {}) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -336,6 +336,36 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                             .clickable { onOpenMemories() }
                             .padding(14.dp)
                             .semantics { contentDescription = "ذكريات ونس" },
+                    )
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    Text(
+                        "\uD83D\uDC93  أسماء الله الحسنى",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface, RoundedCornerShape(16.dp))
+                            .clickable { onOpenAsma() }
+                            .padding(14.dp)
+                            .semantics { contentDescription = "أسماء الله الحسنى" },
+                    )
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    Text(
+                        "\uD83D\uDCD6  أدعية القرآن",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface, RoundedCornerShape(16.dp))
+                            .clickable { onOpenQuranDuas() }
+                            .padding(14.dp)
+                            .semantics { contentDescription = "أدعية القرآن" },
                     )
                 }
             }
