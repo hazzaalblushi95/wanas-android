@@ -410,14 +410,14 @@ adb exec-out screencap -p > shots/07ak-people.png
 python3 scripts/find_and_tap.py "رجوع من القايمة" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c16b) profile: cover upload + post filters (row 262) ==="
-python3 scripts/find_and_tap_scroll.py "غيّر الغلاف" 3 up && sleep 6 && echo "COVER_PICKER_OPENED"
+python3 scripts/find_and_tap_deep.py "غيّر الغلاف" 6 && sleep 6 && echo "COVER_PICKER_OPENED"
 python3 scripts/tap_first_photo.py qa-avatar || python3 scripts/tap_first_photo.py || echo "COVER_PICK_FAILED"
 sleep 25
 adb logcat -d | grep -a "WanasProfile" | tail -8 > shots/cover-log.txt || true
 cat shots/cover-log.txt
 grep -q "image kind=cover saved=true" shots/cover-log.txt && echo "COVER_SAVED" || echo "COVER_SAVE_FAILED"
 adb exec-out screencap -p > shots/07ap-cover.png
-python3 scripts/find_and_tap_scroll.py "فلتر منشوراتي صور" 3 && sleep 3 && echo "FILTER_IMAGES_TAPPED"
+python3 scripts/find_and_tap_deep.py "فلتر منشوراتي صور" 6 && sleep 3 && echo "FILTER_IMAGES_TAPPED"
 adb shell uiautomator dump /sdcard/fimg.xml >/dev/null 2>&1; adb shell cat /sdcard/fimg.xml > shots/filter-images.xml
 adb exec-out screencap -p > shots/07aq-filter-images.png
 python3 scripts/find_and_tap.py "فلتر منشوراتي فيديو" && sleep 3 && echo "FILTER_VIDEO_TAPPED"
@@ -425,6 +425,10 @@ adb exec-out screencap -p > shots/07ar-filter-video.png
 python3 scripts/find_and_tap.py "فلتر منشوراتي كتابة" && sleep 2 && echo "FILTER_TEXT_TAPPED"
 python3 scripts/find_and_tap.py "فلتر منشوراتي الكل" && sleep 2 && echo "FILTER_ALL_BACK"
 adb exec-out screencap -p > shots/07as-filter-all.png
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
 
 echo "=== 4d1) who can message me: set to friends, then back to everyone ==="
 # إعادة تشغيل نضيفة بدل سلسلة ضغطات رجوع هشّة (الرجوع سايب الشاشة على المساعد قبل كده)
@@ -432,7 +436,7 @@ adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
-python3 scripts/find_and_tap_scroll.py "مين يقدر يبعتلك الأصدقاء بس" 4 && sleep 3 && echo "WHO_FRIENDS_TAPPED"
+python3 scripts/find_and_tap_deep.py "مين يقدر يبعتلك الأصدقاء بس" 6 && sleep 3 && echo "WHO_FRIENDS_TAPPED"
 adb exec-out screencap -p > shots/08e-who-friends.png
 adb logcat -d | grep -a "WanasDmSettings" | tail -3 > shots/dm-settings-log.txt || true
 cat shots/dm-settings-log.txt
@@ -478,14 +482,19 @@ cat shots/cutout-save-log.txt
 python3 scripts/find_and_tap.py "رجوع من التفريغ" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c17) verification badges (15 tones) ==="
-python3 scripts/find_and_tap_scroll.py "شارات التوثيق" 4 up && sleep 3 && echo "BADGES_OPENED"
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+python3 scripts/find_and_tap_deep.py "شارات التوثيق" 6 && sleep 3 && echo "BADGES_OPENED"
 adb shell uiautomator dump /sdcard/bd.xml >/dev/null 2>&1; adb shell cat /sdcard/bd.xml > shots/badges-tree.xml
 grep -c "شارة" shots/badges-tree.xml | sed 's/^/BADGE_ROWS=/'
 adb exec-out screencap -p > shots/07al-badges.png
 python3 scripts/find_and_tap.py "رجوع من الشارات" >/dev/null 2>&1; sleep 2
 
 echo "=== 4d2) app PIN: set, restart, unlock, remove ==="
-python3 scripts/find_and_tap.py "قفل التطبيق" && sleep 2 && echo "PIN_CARD_OPENED"
+python3 scripts/find_and_tap_deep.py "قفل التطبيق" 6 && sleep 2 && echo "PIN_CARD_OPENED"
 python3 scripts/find_and_tap.py "رمز جديد" && adb shell input text "1234"
 python3 scripts/find_and_tap.py "تأكيد الرمز" && adb shell input text "1234"
 adb shell input keyevent 111
@@ -570,7 +579,8 @@ adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
 bash scripts/clear_dialog.sh
-python3 scripts/find_and_tap_scroll.py "تنزيل صورة" 3 && sleep 3 && echo "WM_SHEET_OPENED"
+python3 scripts/find_and_tap.py "الرئيسية" && sleep 4
+python3 scripts/find_and_tap_deep.py "تنزيل صورة" 8 && sleep 3 && echo "WM_SHEET_OPENED"
 adb exec-out screencap -p > shots/07al-watermark-sheet.png
 python3 scripts/find_and_tap.py "نص الختم" && sleep 2 && adb shell input text "WANAS-QA" && sleep 1
 adb shell input keyevent 111; sleep 1
@@ -584,7 +594,7 @@ cat shots/wm-img-files.txt
 IMG=$(adb shell ls -1 /sdcard/Pictures/WANAS/*.png 2>/dev/null | tr -d '\r' | head -1)
 if [ -n "$IMG" ]; then adb pull "$IMG" shots/07am-watermarked.png >/dev/null 2>&1 && echo "WM_IMG_PULLED $IMG"; fi
 
-python3 scripts/find_and_tap_scroll.py "تنزيل فيديو" 4 && sleep 3 && echo "WM_VID_SHEET_OPENED"
+python3 scripts/find_and_tap_deep.py "تنزيل فيديو" 8 && sleep 3 && echo "WM_VID_SHEET_OPENED"
 python3 scripts/find_and_tap.py "تنزيل بختم" && sleep 60 && echo "WM_VID_TAPPED"
 adb logcat -d | grep -a "WanasWatermark" | tail -12 > shots/watermark-vid-log.txt || true
 cat shots/watermark-vid-log.txt
@@ -602,7 +612,7 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
-python3 scripts/find_and_tap_scroll.py "الشّلة" 4 && sleep 4 && echo "SQUADS_OPENED"
+python3 scripts/find_and_tap_deep.py "الشّلة" 6 && sleep 4 && echo "SQUADS_OPENED"
 adb exec-out screencap -p > shots/07at-squads.png
 adb logcat -d | grep -a "WanasSquad" | tail -5 > shots/squads-log.txt || true
 cat shots/squads-log.txt
@@ -614,7 +624,7 @@ python3 scripts/find_and_tap.py "اعمل الشلّة" && sleep 8 && echo "SQUA
 adb logcat -d | grep -a "WanasSquad" | tail -8 > shots/squads-create-log.txt || true
 cat shots/squads-create-log.txt
 grep -q "create ok=true" shots/squads-create-log.txt && echo "SQUAD_CREATED" || echo "SQUAD_CREATE_FAILED"
-python3 scripts/find_and_tap_scroll.py "شلّة $SQ" 3 && sleep 5 && echo "SQUAD_ROW_OPENED"
+python3 scripts/find_and_tap_deep.py "شلّة $SQ" 6 && sleep 5 && echo "SQUAD_ROW_OPENED"
 adb logcat -d | grep -a "WanasSquad" | tail -8 > shots/squads-detail-log.txt || true
 cat shots/squads-detail-log.txt
 grep -q "members squad=" shots/squads-detail-log.txt && echo "SQUAD_MEMBERS_OK" || echo "SQUAD_MEMBERS_FAILED"
@@ -628,7 +638,7 @@ echo "=== 4c20) pages: create + open (row 264) ==="
 PG="Wanas-Page-$RANDOM"
 HND="wanaspage$RANDOM"
 python3 scripts/find_and_tap.py "رجوع من الشلّة" >/dev/null 2>&1; sleep 3
-python3 scripts/find_and_tap_scroll.py "الصفحات" 4 && sleep 4 && echo "PAGES_OPENED"
+python3 scripts/find_and_tap_deep.py "الصفحات" 6 && sleep 4 && echo "PAGES_OPENED"
 adb exec-out screencap -p > shots/07ay-pages.png
 python3 scripts/find_and_tap.py "اعمل صفحة" && sleep 2 && echo "PAGE_FORM_OPENED"
 python3 scripts/find_and_tap.py "اسم الصفحة" && sleep 1 && adb shell input text "$PG" && sleep 1
@@ -639,7 +649,7 @@ python3 scripts/find_and_tap.py "أنشئ الصفحة" && sleep 8 && echo "PAGE
 adb logcat -d | grep -a "WanasPage" | tail -8 > shots/pages-log.txt || true
 cat shots/pages-log.txt
 grep -q "create ok=true" shots/pages-log.txt && echo "PAGE_CREATED" || echo "PAGE_CREATE_FAILED"
-python3 scripts/find_and_tap_scroll.py "صفحة $PG" 3 && sleep 5 && echo "PAGE_ROW_OPENED"
+python3 scripts/find_and_tap_deep.py "صفحة $PG" 6 && sleep 5 && echo "PAGE_ROW_OPENED"
 adb logcat -d | grep -a "WanasPage" | tail -6 > shots/pages-detail-log.txt || true
 cat shots/pages-detail-log.txt
 grep -q "detail id=" shots/pages-detail-log.txt && echo "PAGE_DETAIL_OK" || echo "PAGE_DETAIL_FAILED"
