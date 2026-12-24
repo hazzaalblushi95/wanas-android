@@ -178,14 +178,15 @@ class SupabaseClient(context: Context) {
     }
 
     /** نشر بوست نصي — كتابة حقيقية في posts. */
-    fun createPost(body: String): Boolean {
+    fun createPost(body: String, sharedPostId: String? = null): Boolean {
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
         val uid = prefs.getString(KEY_USER, null) ?: return false
-        if (body.isBlank()) return false
+        if (body.isBlank() && sharedPostId == null) return false
         return try {
             val payload = JSONObject()
                 .put("author_id", uid)
                 .put("body", body)
+                .apply { if (sharedPostId != null) put("shared_post_id", sharedPostId) }
                 .toString()
             val request = Request.Builder()
                 .url("${WanasConfig.SUPABASE_URL}/rest/v1/posts")

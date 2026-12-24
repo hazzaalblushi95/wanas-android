@@ -191,6 +191,7 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
     var reactions by remember { mutableStateOf<Map<String, Map<String, Int>>>(emptyMap()) }
     var reactorSheetFor by remember { mutableStateOf<String?>(null) }
     var composerOpen by remember { mutableStateOf(false) }
+    var shareTarget by remember { mutableStateOf<app.wanas.data.FeedPost?>(null) }
     var reactorList by remember { mutableStateOf<List<Reactor>>(emptyList()) }
     var mine by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val myId = remember { client.userId }
@@ -298,6 +299,10 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
                     counts = reactions[post.id] ?: emptyMap(),
                     mine = mine[post.id],
                     onToggleReaction = { next -> toggleReaction(post.id, next) },
+                    onShare = {
+                        shareTarget = post
+                        composerOpen = true
+                    },
                     onShowReactors = {
                         reactorSheetFor = post.id
                         reactorList = emptyList()
@@ -329,9 +334,11 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
     if (composerOpen) {
         ComposerSheet(
             client = client,
+            sharedPost = shareTarget,
             onClose = { composerOpen = false },
             onPosted = {
                 composerOpen = false
+                shareTarget = null
                 scope.launch {
                     val loaded = withContext(Dispatchers.IO) { client.feed() }
                     posts = loaded

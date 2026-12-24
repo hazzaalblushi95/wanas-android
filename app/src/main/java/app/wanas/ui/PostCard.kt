@@ -82,6 +82,7 @@ fun PostCard(
     mine: String? = null,
     onToggleReaction: (String?) -> Unit = {},
     onShowReactors: () -> Unit = {},
+    onShare: () -> Unit = {},
 ) {
     var pickerOpen by remember { mutableStateOf(false) }
     val c = LocalWanasColors.current
@@ -197,6 +198,56 @@ fun PostCard(
             }
         }
 
+        // المشاركة: البوست الأصلي متضمّن جوه البوست الجديد
+        post.shared?.let { shared ->
+            Spacer(Modifier.height(10.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(c.surface2)
+                    .padding(12.dp)
+                    .semantics { contentDescription = "البوست الأصلي" },
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = shared.authorName,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = c.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    shared.authorUsername?.let {
+                        Spacer(Modifier.width(6.dp))
+                        LtrText(text = "@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    }
+                }
+                if (shared.body.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = shared.body,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (shared.mediaType == "image" && shared.mediaUrl != null) {
+                    Spacer(Modifier.height(8.dp))
+                    AsyncImage(
+                        model = shared.mediaUrl,
+                        contentDescription = "صورة البوست الأصلي",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(c.surface),
+                    )
+                }
+            }
+        }
+
         if (pickerOpen) {
             Spacer(Modifier.height(8.dp))
             Row(
@@ -227,6 +278,23 @@ fun PostCard(
 
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable { onShare() }
+                    .semantics { contentDescription = "مشاركة" }
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("\u21AA", fontSize = 14.sp, color = c.muted)
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = "مشاركة",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                    fontSize = 11.sp,
+                )
+            }
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))

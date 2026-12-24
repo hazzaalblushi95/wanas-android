@@ -40,6 +40,7 @@ fun ComposerSheet(
     client: SupabaseClient,
     onClose: () -> Unit,
     onPosted: () -> Unit,
+    sharedPost: app.wanas.data.FeedPost? = null,
 ) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
@@ -91,7 +92,7 @@ fun ComposerSheet(
                             busy = true
                             error = null
                             scope.launch {
-                                val ok = withContext(Dispatchers.IO) { client.createPost(text.trim()) }
+                                val ok = withContext(Dispatchers.IO) { client.createPost(text.trim(), sharedPost?.id) }
                                 busy = false
                                 if (ok) onPosted() else error = "النشر ماحصلش. جرّب تاني."
                             }
