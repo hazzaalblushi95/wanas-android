@@ -1,5 +1,8 @@
 package app.wanas.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -46,8 +50,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import app.wanas.data.ChatMessage
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
@@ -73,10 +79,46 @@ fun ChatScreen(
     var themeSheet by remember { mutableStateOf(false) }
     var replyTo by remember(peerId) { mutableStateOf<ChatMessage?>(null) }
     val listState = rememberLazyListState()
+    var signed by remember(peerId) { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     fun reload() {
         scope.launch {
-            messages = withContext(Dispatchers.IO) { client.thread(peerId) }
+            val list = withContext(Dispatchers.IO) { client.thread(peerId) }
+            messages = list
+            val paths = list.mapNotNull { it.mediaUrl }.filter { !it.startsWith("http") }
+            if (paths.isNotEmpty()) {
+                val got = withContext(Dispatchers.IO) { client.signedMedia(paths) }
+                signed = signed + got
+            }
+        }
+    }
+
+    // اختيار صورة من المعرض ورفعها في المحادثة
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            sending = true
+            val bytes = withContext(Dispatchers.IO) {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }
+            val mime = withContext(Dispatchers.IO) { context.contentResolver.getType(uri) } ?: "image/jpeg"
+            val ext = when {
+                mime.contains("png") -> "png"
+                mime.contains("webp") -> "webp"
+                mime.contains("gif") -> "gif"
+                else -> "jpg"
+            }
+            if (bytes != null) {
+                val ref = withContext(Dispatchers.IO) { client.uploadDmMedia(bytes, ext, mime) }
+                if (ref != null) {
+                    withContext(Dispatchers.IO) {
+                        client.sendMessage(peerId, "", replyTo?.id, "image", ref)
+                    }
+                    replyTo = null
+                }
+            }
+            sending = false
+            reload()
         }
     }
 
@@ -143,6 +185,7 @@ fun ChatScreen(
                                 m = m,
                                 theme = theme,
                                 quoted = m.replyTo?.let { rid -> list.firstOrNull { it.id == rid } },
+                                signedUrl = m.mediaUrl?.let { u -> signed[u] ?: if (u.startsWith("http")) u else null },
                                 onLongPress = { replyTo = m },
                             )
                         }
@@ -190,6 +233,20 @@ fun ChatScreen(
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(theme.inputBg)
+                        .clickable(enabled = !sending) {
+                            pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }
+                        .semantics { contentDescription = "إرفاق صورة" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("\uD83D\uDCCE", fontSize = 16.sp)
+                }
+                Spacer(Modifier.width(6.dp))
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
@@ -266,6 +323,7 @@ private fun Bubble(
     m: ChatMessage,
     theme: ChatTheme,
     quoted: ChatMessage? = null,
+    signedUrl: String? = null,
     onLongPress: () -> Unit = {},
 ) {
     val mine = m.mine
@@ -317,11 +375,24 @@ private fun Bubble(
                     )
                 }
             }
-            Text(
-                m.body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (mine) theme.bubbleOutText else theme.bubbleInText,
-            )
+            if (m.mediaType?.startsWith("image") == true && signedUrl != null) {
+                AsyncImage(
+                    model = signedUrl,
+                    contentDescription = "صورة في المحادثة",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .sizeIn(maxWidth = 220.dp, maxHeight = 260.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .padding(bottom = 4.dp),
+                )
+            }
+            if (m.body.isNotBlank()) {
+                Text(
+                    m.body,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (mine) theme.bubbleOutText else theme.bubbleInText,
+                )
+            }
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

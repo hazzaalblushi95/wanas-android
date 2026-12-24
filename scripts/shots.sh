@@ -172,6 +172,15 @@ python3 scripts/find_and_tap.py "إرسال" && sleep 6 && adb exec-out screenca
 adb shell uiautomator dump /sdcard/rp2.xml >/dev/null 2>&1; adb shell cat /sdcard/rp2.xml > shots/reply-sent-check.xml
 if grep -q "رسالتك\|رسالته" shots/reply-sent-check.xml; then echo "REPLY_QUOTE_VISIBLE"; fi
 
+echo "=== 4c5) chat image attachment (seeded from CI) ==="
+sleep 2
+adb exec-out screencap -p > shots/07j-dm-image.png
+adb shell uiautomator dump /sdcard/dmi.xml >/dev/null 2>&1; adb shell cat /sdcard/dmi.xml > shots/dm-image-check.xml
+if grep -q "صورة في المحادثة" shots/dm-image-check.xml; then echo "DM_IMAGE_VISIBLE"; fi
+
+echo "=== 4c6) attachment picker opens ==="
+python3 scripts/find_and_tap.py "إرفاق صورة" && sleep 4 && adb exec-out screencap -p > shots/07k-picker-open.png && echo "PICKER_OPENED"
+
 echo "=== 4d) profile tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
 SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')

@@ -2,6 +2,7 @@ package app.wanas.data
 
 import android.content.Context
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -33,6 +34,8 @@ data class ChatMessage(
     val delivered: Boolean = false,
     val read: Boolean = false,
     val replyTo: String? = null,
+    val mediaType: String? = null,
+    val mediaUrl: String? = null,
 )
 
 data class MajlisRoom(
@@ -197,7 +200,7 @@ class SupabaseClient(context: Context) {
             val request = Request.Builder()
                 .url(
                     "${WanasConfig.SUPABASE_URL}/rest/v1/direct_messages" +
-                        "?select=id,sender_id,recipient_id,body,created_at,read_at,delivered_at,reply_to" +
+                        "?select=id,sender_id,recipient_id,body,created_at,read_at,delivered_at,reply_to,media_type,media_url" +
                         "&or=(and(sender_id.eq.$uid,recipient_id.eq.$peerId),and(sender_id.eq.$peerId,recipient_id.eq.$uid))" +
                         "&order=created_at.desc&limit=$limit",
                 )
@@ -219,6 +222,8 @@ class SupabaseClient(context: Context) {
                         delivered = o.optString("delivered_at").isNotEmpty(),
                         read = o.optString("read_at").isNotEmpty(),
                         replyTo = o.optString("reply_to").let { if (it.isEmpty() || it == "null") null else it },
+                        mediaType = o.optString("media_type").let { if (it.isEmpty() || it == "null") null else it },
+                        mediaUrl = o.optString("media_url").let { if (it.isEmpty() || it == "null") null else it },
                     )
                 }.reversed()
             }
@@ -248,7 +253,13 @@ class SupabaseClient(context: Context) {
     }
 
     /** إرسال رسالة — كتابة حقيقية في direct_messages. */
-    fun sendMessage(peerId: String, text: String, replyTo: String? = null): Boolean {
+    fun sendMessage(
+        peerId: String,
+        text: String,
+        replyTo: String? = null,
+        mediaType: String? = null,
+        mediaUrl: String? = null,
+    ): Boolean {
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
         val uid = prefs.getString(KEY_USER, null) ?: return false
         if (text.isBlank()) return false
@@ -258,6 +269,8 @@ class SupabaseClient(context: Context) {
                 .put("recipient_id", peerId)
                 .put("body", text)
                 .apply { if (replyTo != null) put("reply_to", replyTo) }
+                .apply { if (mediaType != null) put("media_type", mediaType) }
+                .apply { if (mediaUrl != null) put("media_url", mediaUrl) }
                 .toString()
             val request = Request.Builder()
                 .url("${WanasConfig.SUPABASE_URL}/rest/v1/direct_messages")
@@ -535,6 +548,35 @@ class SupabaseClient(context: Context) {
         } catch (e: Exception) {
             emptyList()
         }
+    }
+
+    /**
+     * رفع صورة في محادثة. البكت dm-media، والمسار لازم يبدأ بـ<user_id>/ وإلا RLS بيرفض (403).
+     * بيرجع المرجع اللي بيتخزن في media_url: "dm-media/<path>".
+     */
+    fun uploadDmMedia(bytes: ByteArray, ext: String, mime: String): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        val uid = prefs.getString(KEY_USER, null) ?: return null
+        if (bytes.isEmpty()) return null
+        val path = "$uid/dm-" + System.currentTimeMillis() + "." + ext
+        return try {
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/storage/v1/object/dm-media/$path")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("x-upsert", "false")
+                .post(bytes.toRequestBody(mime.toMediaTypeOrNull()))
+                .build()
+            http.newCall(request).execute().use { r -> if (r.isSuccessful) "dm-media/$path" else null }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** توقيع مسارات ميديا المحادثات بنفس دالة media-sign. */
+    fun signedMedia(paths: List<String>): Map<String, String> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyMap()
+        return signMedia(token, paths)
     }
 
     /** توقيع مسارات الميديا في نداء واحد عبر دالة media-sign (نفس اللي التطبيق الحالي بيعمله). */
