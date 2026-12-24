@@ -579,31 +579,34 @@ adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
 bash scripts/clear_dialog.sh
-python3 scripts/find_and_tap.py "الرئيسية" && sleep 4
-python3 scripts/find_and_tap_deep.py "تنزيل صورة" 8 && sleep 3 && echo "WM_SHEET_OPENED"
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 6
+python3 scripts/find_and_tap_deep.py "تنزيل صورة" 10 && sleep 3 && echo "WM_SHEET_OPENED"
 adb exec-out screencap -p > shots/07al-watermark-sheet.png
 python3 scripts/find_and_tap.py "نص الختم" && sleep 2 && adb shell input text "WANAS-QA" && sleep 1
 adb shell input keyevent 111; sleep 1
-python3 scripts/find_and_tap.py "تنزيل بختم" && sleep 25 && echo "WM_IMG_TAPPED"
+adb exec-out screencap -p > shots/07am-watermark-sheet-filled.png
+python3 scripts/find_and_tap.py "تنزيل بختم" && sleep 30 && echo "WM_IMG_TAPPED"
 adb logcat -d | grep -a "WanasWatermark" | tail -12 > shots/watermark-img-log.txt || true
 cat shots/watermark-img-log.txt
 grep -q "img ok=true" shots/watermark-img-log.txt && echo "WM_IMG_OK" || echo "WM_IMG_FAILED"
 grep -q "img save ok=true" shots/watermark-img-log.txt && echo "WM_IMG_SAVED" || echo "WM_IMG_SAVE_FAILED"
 adb shell ls -1 /sdcard/Pictures/WANAS/ > shots/wm-img-files.txt 2>&1 || true
 cat shots/wm-img-files.txt
-IMG=$(adb shell ls -1 /sdcard/Pictures/WANAS/*.png 2>/dev/null | tr -d '\r' | head -1)
-if [ -n "$IMG" ]; then adb pull "$IMG" shots/07am-watermarked.png >/dev/null 2>&1 && echo "WM_IMG_PULLED $IMG"; fi
+IMG=$(adb shell ls -1t /sdcard/Pictures/WANAS/wanas-post-*.png 2>/dev/null | tr -d '\r' | head -1)
+if [ -n "$IMG" ]; then adb pull "$IMG" shots/07an-watermarked.png >/dev/null 2>&1 && echo "WM_IMG_PULLED $IMG"; fi
+python3 scripts/find_and_tap.py "إلغاء التنزيل" >/dev/null 2>&1; sleep 2
 
-python3 scripts/find_and_tap_deep.py "تنزيل فيديو" 8 && sleep 3 && echo "WM_VID_SHEET_OPENED"
-python3 scripts/find_and_tap.py "تنزيل بختم" && sleep 60 && echo "WM_VID_TAPPED"
-adb logcat -d | grep -a "WanasWatermark" | tail -12 > shots/watermark-vid-log.txt || true
+python3 scripts/find_and_tap_deep.py "تنزيل فيديو" 10 && sleep 3 && echo "WM_VID_SHEET_OPENED"
+python3 scripts/find_and_tap.py "تنزيل بختم" && sleep 90 && echo "WM_VID_TAPPED"
+adb logcat -d | grep -a "WanasWatermark" | tail -14 > shots/watermark-vid-log.txt || true
 cat shots/watermark-vid-log.txt
 grep -q "vid ok=true" shots/watermark-vid-log.txt && echo "WM_VID_OK" || echo "WM_VID_FAILED"
 adb shell ls -1 /sdcard/Movies/WANAS/ > shots/wm-vid-files.txt 2>&1 || true
 cat shots/wm-vid-files.txt
-VID=$(adb shell ls -1 /sdcard/Movies/WANAS/*.mp4 2>/dev/null | tr -d '\r' | head -1)
-if [ -n "$VID" ]; then adb pull "$VID" shots/07an-watermarked.mp4 >/dev/null 2>&1 && echo "WM_VID_PULLED $VID"; fi
-adb exec-out screencap -p > shots/07ao-after-download.png
+VID=$(adb shell ls -1t /sdcard/Movies/WANAS/*.mp4 2>/dev/null | tr -d '\r' | head -1)
+if [ -n "$VID" ]; then adb pull "$VID" shots/07ao-watermarked.mp4 >/dev/null 2>&1 && echo "WM_VID_PULLED $VID"; fi
+adb exec-out screencap -p > shots/07ap-after-download.png
+python3 scripts/find_and_tap.py "إلغاء التنزيل" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c19) squads: create, open, members, invite code (row 264) ==="
 SQ="Shalla-$RANDOM"
@@ -617,8 +620,10 @@ adb exec-out screencap -p > shots/07at-squads.png
 adb logcat -d | grep -a "WanasSquad" | tail -5 > shots/squads-log.txt || true
 cat shots/squads-log.txt
 python3 scripts/find_and_tap.py "أنشئ شلّة" && sleep 2 && echo "SQUAD_FORM_OPENED"
-python3 scripts/find_and_tap.py "اسم الشلّة" && sleep 1 && adb shell input text "$SQ" && sleep 1
-adb shell input keyevent 111; sleep 1
+python3 scripts/find_and_tap.py "اسم الشلّة" && sleep 2 && adb shell input text "$SQ" && sleep 2
+adb shell input keyevent 111; sleep 2
+adb shell uiautomator dump /sdcard/sqname.xml >/dev/null 2>&1; adb shell cat /sdcard/sqname.xml > shots/squad-name.xml
+grep -q "$SQ" shots/squad-name.xml && echo "SQUAD_NAME_TYPED" || echo "SQUAD_NAME_MISSING"
 adb exec-out screencap -p > shots/07au-squad-form.png
 python3 scripts/find_and_tap.py "اعمل الشلّة" && sleep 8 && echo "SQUAD_CREATE_TAPPED"
 adb logcat -d | grep -a "WanasSquad" | tail -8 > shots/squads-create-log.txt || true
@@ -641,9 +646,11 @@ python3 scripts/find_and_tap.py "رجوع من الشلّة" >/dev/null 2>&1; sl
 python3 scripts/find_and_tap_deep.py "الصفحات" 6 && sleep 4 && echo "PAGES_OPENED"
 adb exec-out screencap -p > shots/07ay-pages.png
 python3 scripts/find_and_tap.py "اعمل صفحة" && sleep 2 && echo "PAGE_FORM_OPENED"
-python3 scripts/find_and_tap.py "اسم الصفحة" && sleep 1 && adb shell input text "$PG" && sleep 1
-python3 scripts/find_and_tap.py "هاندل الصفحة" && sleep 1 && adb shell input text "$HND" && sleep 1
-adb shell input keyevent 111; sleep 1
+python3 scripts/find_and_tap.py "اسم الصفحة" && sleep 2 && adb shell input text "$PG" && sleep 2
+python3 scripts/find_and_tap.py "هاندل الصفحة" && sleep 2 && adb shell input text "$HND" && sleep 2
+adb shell input keyevent 111; sleep 2
+adb shell uiautomator dump /sdcard/pgname.xml >/dev/null 2>&1; adb shell cat /sdcard/pgname.xml > shots/page-name.xml
+grep -q "$HND" shots/page-name.xml && echo "PAGE_NAME_TYPED" || echo "PAGE_NAME_MISSING"
 adb exec-out screencap -p > shots/07az-page-form.png
 python3 scripts/find_and_tap.py "أنشئ الصفحة" && sleep 8 && echo "PAGE_CREATE_TAPPED"
 adb logcat -d | grep -a "WanasPage" | tail -8 > shots/pages-log.txt || true
@@ -655,6 +662,48 @@ cat shots/pages-detail-log.txt
 grep -q "detail id=" shots/pages-detail-log.txt && echo "PAGE_DETAIL_OK" || echo "PAGE_DETAIL_FAILED"
 adb exec-out screencap -p > shots/07ba-page-detail.png
 python3 scripts/find_and_tap.py "رجوع من تفاصيل الصفحة" >/dev/null 2>&1; sleep 2
+
+echo "=== 4c21) adhkar: index, chapter, counter (row 270) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
+python3 scripts/find_and_tap_deep.py "الأذكار والرقية" 6 && sleep 4 && echo "ADHKAR_OPENED"
+adb logcat -d | grep -a "WanasAdhkar" | tail -3 > shots/adhkar-log.txt || true
+cat shots/adhkar-log.txt
+grep -q "chapters=" shots/adhkar-log.txt && echo "ADHKAR_LOADED" || echo "ADHKAR_LOAD_FAILED"
+adb exec-out screencap -p > shots/07bb-adhkar.png
+python3 scripts/find_and_tap_deep.py "باب " 3 && sleep 3 && echo "ADHKAR_CHAPTER_OPENED"
+adb exec-out screencap -p > shots/07bc-adhkar-chapter.png
+python3 scripts/find_and_tap.py "ذكر 1" && sleep 1
+python3 scripts/find_and_tap.py "ذكر 1" && sleep 1
+adb logcat -d | grep -a "count chapter" | tail -2 > shots/adhkar-count.txt || true
+cat shots/adhkar-count.txt
+grep -q "value=" shots/adhkar-count.txt && echo "ADHKAR_COUNT_OK" || echo "ADHKAR_COUNT_FAILED"
+adb exec-out screencap -p > shots/07bd-adhkar-count.png
+python3 scripts/find_and_tap.py "رجوع من الباب" >/dev/null 2>&1; sleep 2
+
+echo "=== 4c22) hadith + tasbih (rows 271, 273) ==="
+python3 scripts/find_and_tap.py "رجوع من الأذكار" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap_deep.py "الحديث الشريف" 6 && sleep 4 && echo "HADITH_OPENED"
+adb logcat -d | grep -a "WanasHadith" | tail -3 > shots/hadith-log.txt || true
+cat shots/hadith-log.txt
+grep -q "books=" shots/hadith-log.txt && echo "HADITH_LOADED" || echo "HADITH_LOAD_FAILED"
+adb exec-out screencap -p > shots/07be-hadith.png
+python3 scripts/find_and_tap_deep.py "باب حديث " 3 && sleep 3 && echo "HADITH_BOOK_OPENED"
+adb exec-out screencap -p > shots/07bf-hadith-book.png
+python3 scripts/find_and_tap.py "رجوع من باب الحديث" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap.py "رجوع من الحديث" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap_deep.py "السبحة" 6 && sleep 3 && echo "TASBIH_OPENED"
+python3 scripts/find_and_tap.py "عدّ" && sleep 1
+python3 scripts/find_and_tap.py "عدّ" && sleep 1
+python3 scripts/find_and_tap.py "هدف 33" && sleep 1
+adb logcat -d | grep -a "WanasTasbih" | tail -3 > shots/tasbih-log.txt || true
+cat shots/tasbih-log.txt
+grep -q "tap count=" shots/tasbih-log.txt && echo "TASBIH_COUNT_OK" || echo "TASBIH_COUNT_FAILED"
+adb exec-out screencap -p > shots/07bg-tasbih.png
+python3 scripts/find_and_tap.py "تصفير السبحة" && sleep 1 && echo "TASBIH_RESET"
 
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
