@@ -96,12 +96,14 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var loadingProfile by remember { mutableStateOf(true) }
     var showNotifs by remember { mutableStateOf(false) }
     var unread by remember { mutableIntStateOf(0) }
+    var unreadChats by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
         profile = withContext(Dispatchers.IO) { client.profile() }
         loadingProfile = false
         unread = withContext(Dispatchers.IO) { client.unreadNotifications() }
-        android.util.Log.i("WanasNotifs", "unread=$unread")
+        unreadChats = withContext(Dispatchers.IO) { client.conversations().sumOf { it.unread } }
+        android.util.Log.i("WanasNotifs", "unread=$unread unreadChats=$unreadChats")
     }
 
     Column(
@@ -131,7 +133,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
                 PlaceholderTab(TABS[selected].label)
             }
         }
-        WanasBottomBar(selected = selected, onSelect = { selected = it })
+        WanasBottomBar(selected = selected, onSelect = { selected = it }, badges = mapOf(3 to unreadChats))
     }
 }
 
@@ -439,7 +441,7 @@ private fun PlaceholderTab(title: String) {
 }
 
 @Composable
-private fun WanasBottomBar(selected: Int, onSelect: (Int) -> Unit) {
+private fun WanasBottomBar(selected: Int, onSelect: (Int) -> Unit, badges: Map<Int, Int> = emptyMap()) {
     val c = LocalWanasColors.current
     Column(modifier = Modifier.fillMaxWidth().background(c.background)) {
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.border))
@@ -456,6 +458,7 @@ private fun WanasBottomBar(selected: Int, onSelect: (Int) -> Unit) {
                     item = item,
                     selected = selected == index,
                     modifier = Modifier.weight(1f),
+                    badge = badges[index] ?: 0,
                     onClick = { onSelect(index) },
                 )
             }
@@ -464,7 +467,7 @@ private fun WanasBottomBar(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun BottomTab(item: TabItem, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun BottomTab(item: TabItem, selected: Boolean, modifier: Modifier, badge: Int = 0, onClick: () -> Unit) {
     val c = LocalWanasColors.current
     Box(
         modifier = modifier
@@ -479,12 +482,31 @@ private fun BottomTab(item: TabItem, selected: Boolean, modifier: Modifier, onCl
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Icon(
-                imageVector = if (selected) item.activeIcon else item.icon,
-                contentDescription = item.label,
-                tint = if (selected) c.gold else c.muted,
-                modifier = Modifier.size(26.dp),
-            )
+            Box {
+                Icon(
+                    imageVector = if (selected) item.activeIcon else item.icon,
+                    contentDescription = item.label,
+                    tint = if (selected) c.gold else c.muted,
+                    modifier = Modifier.size(26.dp),
+                )
+                if (badge > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(15.dp)
+                            .clip(CircleShape)
+                            .background(c.red),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            if (badge > 9) "9+" else badge.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.text,
+                            fontSize = 8.sp,
+                        )
+                    }
+                }
+            }
             Text(
                 text = item.label,
                 color = if (selected) c.goldText else c.muted,
