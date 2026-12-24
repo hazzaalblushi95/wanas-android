@@ -353,6 +353,17 @@ cat shots/notifs-log.txt
 python3 scripts/find_and_tap.py "رجوع" >/dev/null 2>&1 || adb shell input keyevent 111
 sleep 2
 
+echo "=== 4c14) assistant: ask one question and get a reply ==="
+python3 scripts/find_and_tap.py "الرئيسية" >/dev/null 2>&1; sleep 3
+python3 scripts/find_and_tap.py "مساعد ونس" && sleep 4 && echo "ASSISTANT_OPENED"
+python3 scripts/find_and_tap.py "سؤال للمساعد" && adb shell input text "hello%sassistant"
+adb shell input keyevent 111; sleep 1
+python3 scripts/find_and_tap.py "ابعت للمساعد" && sleep 12 && echo "ASSISTANT_SENT"
+adb exec-out screencap -p > shots/07ab-assistant.png
+adb shell uiautomator dump /sdcard/ai.xml >/dev/null 2>&1; adb shell cat /sdcard/ai.xml > shots/assistant-check.xml
+grep -a "WanasAi" shots/logcat.txt 2>/dev/null | tail -2
+python3 scripts/find_and_tap.py "رجوع من المساعد" >/dev/null 2>&1; sleep 2
+
 echo "=== 4d1) who can message me: set to friends, then back to everyone ==="
 python3 scripts/find_and_tap.py "الملف الشخصي" >/dev/null 2>&1; sleep 3
 python3 scripts/find_and_tap.py "مين يقدر يبعتلك الأصدقاء بس" && sleep 3 && echo "WHO_FRIENDS_TAPPED"

@@ -96,6 +96,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var profile by remember { mutableStateOf<Profile?>(null) }
     var loadingProfile by remember { mutableStateOf(true) }
     var showNotifs by remember { mutableStateOf(false) }
+    var showAssistant by remember { mutableStateOf(false) }
     var unread by remember { mutableIntStateOf(0) }
     var unreadChats by remember { mutableIntStateOf(0) }
 
@@ -127,9 +128,13 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         // قاعدة موحّدة: «هتونسنا النهارده؟» بتاعة الرئيسية بس. كل تبويب ليه هيدر بتاعه.
-        if (selected == 0) WanasHeader(unread = unread, onBell = { showNotifs = true })
+        if (selected == 0) WanasHeader(unread = unread, onBell = { showNotifs = true }, onAssistant = { showAssistant = true })
         if (showNotifs) {
             NotificationsScreen(client = client, onBack = { showNotifs = false })
+            return@Column
+        }
+        if (showAssistant) {
+            AssistantScreen(client = client, onBack = { showAssistant = false })
             return@Column
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -171,7 +176,7 @@ fun TabHeader(title: String, actions: @Composable androidx.compose.foundation.la
 }
 
 @Composable
-private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}) {
+private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}, onAssistant: () -> Unit = {}) {
     val c = LocalWanasColors.current
     Row(
         modifier = Modifier
@@ -188,7 +193,7 @@ private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}) {
         Spacer(Modifier.width(8.dp))
         Text("هتونسنا النهارده؟", style = MaterialTheme.typography.labelLarge, color = c.muted)
         Spacer(Modifier.weight(1f))
-        HeaderIcon(Icons.Outlined.LocalActivity)
+        HeaderIcon(Icons.Outlined.LocalActivity, onClick = onAssistant, label = "مساعد ونس")
         Box {
             HeaderIcon(Icons.Outlined.NotificationsNone, onClick = onBell, label = "الإشعارات")
             if (unread > 0) {

@@ -922,6 +922,38 @@ class SupabaseClient(context: Context) {
         return sendMessage(recipientId, body, null, m.mediaType, m.mediaUrl)
     }
 
+    /** مساعد ونس: نفس دالة السيرفر اللي التطبيق الحالي بيستخدمها (ai-chat). */
+    fun aiChat(messages: List<Pair<String, String>>): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("aiChat", "no session token"); return null }
+        return try {
+            val arr = JSONArray()
+            messages.forEach { (role, content) ->
+                arr.put(JSONObject().put("role", role).put("content", content))
+            }
+            val payload = JSONObject().put("messages", arr).put("mode", "chat").toString()
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/functions/v1/ai-chat")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toRequestBody(JSON))
+                .build()
+            http.newCall(request).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                if (!r.isSuccessful) {
+                    netLog("aiChat", "http ${r.code} ${body.take(200)}")
+                    return null
+                }
+                val reply = JSONObject(body).optString("reply").trim()
+                android.util.Log.i("WanasAi", "reply=${reply.take(80)} len=${reply.length}")
+                reply.ifEmpty { null }
+            }
+        } catch (e: Exception) {
+            netLog("aiChat", "threw ${e.message}")
+            null
+        }
+    }
+
     /**
      * تفريغ رسالة صوتية: نفس دالة السيرفر اللي التطبيق الحالي بيستخدمها (ai-stt2، وبعدها transcribe).
      * التفريغ بأمر المستخدم بس — مفيش تفريغ تلقائي.

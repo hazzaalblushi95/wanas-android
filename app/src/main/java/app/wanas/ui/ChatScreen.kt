@@ -233,7 +233,7 @@ fun ChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(theme.bg)
-                .padding(24.dp)
+                .padding(horizontal = 28.dp, vertical = 0.dp)
                 .semantics { contentDescription = "محادثة مقفولة" },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -241,11 +241,19 @@ fun ChatScreen(
             Text("\uD83D\uDD12", fontSize = 34.sp)
             Spacer(Modifier.height(10.dp))
             Text("المحادثة مقفولة", style = MaterialTheme.typography.titleMedium, color = theme.text)
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "اكتب رمز PIN اللي عملته للتطبيق",
+                style = MaterialTheme.typography.bodySmall,
+                color = theme.muted,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = value,
                 onValueChange = { v -> value = v.filter { it.isDigit() }.take(8); err = null },
                 singleLine = true,
+                placeholder = { Text("الرمز", style = MaterialTheme.typography.bodySmall, color = theme.muted) },
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "رمز فتح المحادثة" },
