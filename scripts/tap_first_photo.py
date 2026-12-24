@@ -21,6 +21,7 @@ def screen():
     return nums[0], nums[1]
 
 
+needle = sys.argv[1] if len(sys.argv) > 1 else None
 SW, SH = screen()
 for attempt in range(3):
     xml = dump()
@@ -44,6 +45,11 @@ for attempt in range(3):
             continue
         cells.append((y1, x1, x2, y2, node.get("class") or "", node.get("content-desc") or node.get("resource-id") or ""))
     if cells:
+        # لو في اسم مطلوب، ندوّر عليه الأول (منتقي الصور بيرتّب الأحدث الأول)
+        if needle:
+            named = [c for c in cells if needle in c[5]]
+            if named:
+                cells = named
         cells.sort()
         y1, x1, x2, y2, cls, desc = cells[0]
         cx, cy = (x1 + x2) // 2, (y1 + y2) // 2

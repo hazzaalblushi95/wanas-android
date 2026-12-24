@@ -100,7 +100,10 @@ object Cutout {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         bmp.setPixels(out, 0, w, 0, 0, w, h)
         val ratio = removed.toFloat() / (w * h)
-        android.util.Log.i("WanasCutout", "removed=${"%.2f".format(ratio)} size=${w}x$h palette=${pal.size}")
+        android.util.Log.i(
+            "WanasCutout",
+            "removed=" + String.format(java.util.Locale.US, "%.2f", ratio) + " size=${w}x$h palette=${pal.size}",
+        )
         return bmp to ratio
     }
 }

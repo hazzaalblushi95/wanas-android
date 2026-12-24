@@ -1,6 +1,7 @@
 package app.wanas.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,16 +59,6 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
-                    PinSettingsCard(pin = app.wanas.data.PinStore(context.applicationContext))
-                }
-            }
-            item {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
-                    MessageSettingsCard(client)
-                }
-            }
-            item {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
                         "\u2702  تفريغ صورة (إزالة الخلفية)",
                         style = MaterialTheme.typography.bodyMedium,
@@ -79,6 +70,16 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                             .padding(14.dp)
                             .semantics { contentDescription = "تفريغ صورة" },
                     )
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    PinSettingsCard(pin = app.wanas.data.PinStore(context.applicationContext))
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    MessageSettingsCard(client)
                 }
             }
             item {
