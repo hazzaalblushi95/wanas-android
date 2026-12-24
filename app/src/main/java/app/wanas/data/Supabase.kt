@@ -228,8 +228,9 @@ class SupabaseClient(context: Context) {
                         body = o.optString("body"),
                         mine = o.optString("sender_id") == uid,
                         createdAt = o.optString("created_at"),
-                        delivered = o.optString("delivered_at").isNotEmpty(),
-                        read = o.optString("read_at").isNotEmpty(),
+                        // optString بترجع "null" نص لو القيمة null في JSON — لازم نستبعدها
+                        delivered = o.optString("delivered_at").let { it.isNotEmpty() && it != "null" },
+                        read = o.optString("read_at").let { it.isNotEmpty() && it != "null" },
                         replyTo = o.optString("reply_to").let { if (it.isEmpty() || it == "null") null else it },
                         mediaType = o.optString("media_type").let { if (it.isEmpty() || it == "null") null else it },
                         mediaUrl = o.optString("media_url").let { if (it.isEmpty() || it == "null") null else it },
