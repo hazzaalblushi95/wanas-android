@@ -25,6 +25,16 @@ data class Reactor(
     val avatarUrl: String?,
 )
 
+data class Conversation(
+    val peerId: String,
+    val name: String,
+    val username: String?,
+    val lastBody: String,
+    val lastAt: String,
+    val unread: Int,
+    val mine: Boolean,
+)
+
 data class Profile(
     val id: String,
     val displayName: String?,
@@ -133,6 +143,93 @@ class SupabaseClient(context: Context) {
             ids.mapNotNull { byId[it] }
         }
         return ordered.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
+    }
+
+    /** الونسة: آخر رسالة لكل محادثة + عدد غير المقروء — من direct_messages. */
+    fun conversations(): List<Conversation> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val rows = mutableListOf<JSONObject>()
+        try {
+            val request = Request.Builder()
+                .url(
+                    "${WanasConfig.SUPABASE_URL}/rest/v1/direct_messages" +
+                        "?select=sender_id,recipient_id,body,media_type,created_at,read_at" +
+                        "&or=(sender_id.eq.$uid,recipient_id.eq.$uid)&order=created_at.desc&limit=500",
+                )
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .get()
+                .build()
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) return emptyList()
+                val array = JSONArray(body)
+                for (i in 0 until array.length()) array.optJSONObject(i)?.let { rows.add(it) }
+            }
+        } catch (e: Exception) {
+            return emptyList()
+        }
+        val latest = LinkedHashMap<String, JSONObject>()
+        val unread = mutableMapOf<String, Int>()
+        rows.forEach { m ->
+            val sender = m.optString("sender_id")
+            val recipient = m.optString("recipient_id")
+            val peer = if (sender == uid) recipient else sender
+            if (!latest.containsKey(peer)) latest[peer] = m
+            if (recipient == uid && m.optString("read_at").isEmpty()) {
+                unread[peer] = (unread[peer] ?: 0) + 1
+            }
+        }
+        if (latest.isEmpty()) return emptyList()
+        val people = mutableMapOf<String, Pair<String, String?>>()
+        try {
+            val ids = latest.keys.joinToString(",")
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/profiles?select=id,display_name,username&id=in.($ids)")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .get()
+                .build()
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (response.isSuccessful) {
+                    val array = JSONArray(body)
+                    for (i in 0 until array.length()) {
+                        val o = array.optJSONObject(i) ?: continue
+                        val username = o.optString("username").ifEmpty { null }
+                        people[o.optString("id")] = Pair(
+                            o.optString("display_name").ifEmpty { username.orEmpty() },
+                            username,
+                        )
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // الاسم مش شرط لعرض المحادثة
+        }
+        return latest.map { (peer, m) ->
+            val person = people[peer]
+            val type = m.optString("media_type")
+            val text = m.optString("body").ifEmpty {
+                when (type) {
+                    "image" -> "صورة"
+                    "video" -> "فيديو"
+                    "audio" -> "رسالة صوتية"
+                    "" -> ""
+                    else -> "مرفق"
+                }
+            }
+            Conversation(
+                peerId = peer,
+                name = person?.first?.ifEmpty { null } ?: "مستخدم",
+                username = person?.second,
+                lastBody = text,
+                lastAt = m.optString("created_at"),
+                unread = unread[peer] ?: 0,
+                mine = m.optString("sender_id") == uid,
+            )
+        }
     }
 
     /** تبويب الفيديو: منشورات media_type = video، الأحدث الأول. */

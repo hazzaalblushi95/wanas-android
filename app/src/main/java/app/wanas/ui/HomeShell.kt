@@ -113,6 +113,8 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
                 HomeTab(client = client, profile = profile, loading = loadingProfile)
             } else if (selected == 1) {
                 VideoTab(client = client)
+            } else if (selected == 3) {
+                ChatsTab(client = client)
             } else {
                 PlaceholderTab(TABS[selected].label)
             }

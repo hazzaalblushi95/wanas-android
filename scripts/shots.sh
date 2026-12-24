@@ -128,6 +128,18 @@ adb shell uiautomator dump /sdcard/vt.xml >/dev/null 2>&1; adb shell cat /sdcard
 python3 scripts/find_and_tap.py "تفاعل الفيديو" && sleep 4 && adb exec-out screencap -p > shots/06b-video-tab-reacted.png && echo "VIDEO_TAB_REACTED"
 python3 scripts/find_and_tap.py "الرئيسية" && sleep 3
 
+echo "=== 4c) chats tab ==="
+SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
+SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
+for i in 1 2 3; do
+  adb shell input tap $(( SW * 3 / 10 )) $(( SH - 150 ))
+  sleep 5
+  adb shell uiautomator dump /sdcard/ct.xml >/dev/null 2>&1; adb shell cat /sdcard/ct.xml > shots/chats-tab-check.xml
+  if grep -q "قائمة المحادثات" shots/chats-tab-check.xml; then echo "CHATS_TAB_OPEN"; break; fi
+  echo "CHATS_TAB_RETRY_$i"
+done
+adb exec-out screencap -p > shots/07-chats-tab.png
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

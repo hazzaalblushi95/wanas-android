@@ -108,14 +108,15 @@ fun VideoTab(client: SupabaseClient) {
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .fillMaxWidth()
-                            .height(3.dp)
-                            .background(Color.White.copy(alpha = 0.25f))
+                            .padding(bottom = 6.dp)
+                            .height(5.dp)
+                            .background(Color.White.copy(alpha = 0.22f))
                             .semantics { contentDescription = "شريط تقدم الفيديو" },
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(progress.coerceIn(0f, 1f))
-                                .height(3.dp)
+                                .height(5.dp)
                                 .background(c.gold),
                         )
                     }
