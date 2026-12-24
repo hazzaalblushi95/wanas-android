@@ -230,6 +230,7 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
@@ -307,20 +308,22 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
                 )
             }
         }
-        // زر النشر — فوق التاب بار على جنب
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 18.dp, bottom = 18.dp)
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(c.gold)
-                .clickable { composerOpen = true }
-                .semantics { contentDescription = "اكتب بوست" },
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("+", style = MaterialTheme.typography.headlineSmall, color = c.background)
-        }
+    }
+
+    // زر النشر — فوق التاب بار على جنب
+    Box(
+        modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .padding(end = 18.dp, bottom = 18.dp)
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(c.gold)
+            .clickable { composerOpen = true }
+            .semantics { contentDescription = "اكتب بوست" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("+", style = MaterialTheme.typography.headlineSmall, color = c.background)
+    }
     }
 
     if (composerOpen) {
