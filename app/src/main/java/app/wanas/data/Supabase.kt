@@ -125,7 +125,9 @@ class SupabaseClient(context: Context) {
 
     /** الملف الشخصي من جدول profiles — قراءة حقيقية. */
     fun profile(): Profile? {
+        if (!prefs.contains(KEY_TOKEN)) netLog("profile", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        if (!prefs.contains(KEY_USER)) netLog("profile", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return null
         val url = "${WanasConfig.SUPABASE_URL}/rest/v1/profiles" +
             "?select=id,display_name,username,avatar_url&id=eq.$uid&limit=1"
@@ -162,6 +164,7 @@ class SupabaseClient(context: Context) {
 
     /** الموجز: ترتيب السيرفر (rank_posts) ولو رجع فاضي نرجع لآخر المنشورات. */
     fun feed(limit: Int = 30): List<FeedPost> {
+        if (!prefs.contains(KEY_TOKEN)) netLog("feed", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
         val ids = rankedIds(token, limit)
         val posts = if (ids.isNotEmpty()) postsByIds(token, ids) else recentPosts(token, limit)
@@ -190,9 +193,11 @@ class SupabaseClient(context: Context) {
 
     /** نشر بوست نصي — كتابة حقيقية في posts. */
     fun createPost(body: String, sharedPostId: String? = null): Boolean {
+        if (!prefs.contains(KEY_TOKEN)) netLog("createPost", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        if (!prefs.contains(KEY_USER)) netLog("createPost", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return false
-        if (body.isBlank() && sharedPostId == null) return false
+        if (body.isBlank() && sharedPostId == null) { netLog("createPost", "rejected locally: body.isBlank() && sharedPostId == null"); return false }
         return try {
             val payload = JSONObject()
                 .put("author_id", uid)
@@ -216,7 +221,9 @@ class SupabaseClient(context: Context) {
 
     /** رسائل محادثة واحدة مع شخص واحد — من direct_messages. */
     fun thread(peerId: String, limit: Int = 200): List<ChatMessage> {
+        if (!prefs.contains(KEY_TOKEN)) netLog("thread", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        if (!prefs.contains(KEY_USER)) netLog("thread", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
         return try {
             val request = Request.Builder()
@@ -259,7 +266,9 @@ class SupabaseClient(context: Context) {
 
     /** تعليم رسايل الطرف التاني إنها اتقرأت — كتابة read_at. */
     fun markThreadRead(peerId: String): Boolean {
+        if (!prefs.contains(KEY_TOKEN)) netLog("markThreadRead", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        if (!prefs.contains(KEY_USER)) netLog("markThreadRead", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return false
         return try {
             val payload = JSONObject().put("read_at", java.time.Instant.now().toString()).toString()
@@ -286,10 +295,12 @@ class SupabaseClient(context: Context) {
         mediaType: String? = null,
         mediaUrl: String? = null,
     ): Boolean {
+        if (!prefs.contains(KEY_TOKEN)) netLog("sendMessage", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        if (!prefs.contains(KEY_USER)) netLog("sendMessage", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return false
         // رسالة ميديا بتيجي من غير نص — كانت بترجع false هنا وتسكت، فالصورة ماكانتش بتتبعت خالص
-        if (text.isBlank() && mediaUrl.isNullOrBlank()) return false
+        if (text.isBlank() && mediaUrl.isNullOrBlank()) { netLog("sendMessage", "rejected locally: text.isBlank() && mediaUrl.isNullOrBlank()"); return false }
         val body = text.ifBlank { if (mediaType == "image") "صورة" else "مرفق" }
         return try {
             val payload = JSONObject()
@@ -322,6 +333,7 @@ class SupabaseClient(context: Context) {
 
     /** المجالس: الغرف الحقيقية من majlis_rooms + عدد الأعضاء من majlis_members. */
     fun rooms(limit: Int = 30): List<MajlisRoom> {
+        if (!prefs.contains(KEY_TOKEN)) netLog("rooms", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
         val rooms = mutableListOf<JSONObject>()
         try {
@@ -413,7 +425,9 @@ class SupabaseClient(context: Context) {
 
     /** منشورات صاحب الحساب — للملف الشخصي. */
     fun myPosts(limit: Int = 30): List<FeedPost> {
+        if (!prefs.contains(KEY_TOKEN)) netLog("myPosts", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        if (!prefs.contains(KEY_USER)) netLog("myPosts", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
         val posts = queryPosts(
             token,
@@ -426,7 +440,9 @@ class SupabaseClient(context: Context) {
 
     /** الونسة: آخر رسالة لكل محادثة + عدد غير المقروء — من direct_messages. */
     fun conversations(): List<Conversation> {
+        if (!prefs.contains(KEY_TOKEN)) netLog("conversations", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        if (!prefs.contains(KEY_USER)) netLog("conversations", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
         val rows = mutableListOf<JSONObject>()
         try {
@@ -514,6 +530,7 @@ class SupabaseClient(context: Context) {
 
     /** تبويب الفيديو: منشورات media_type = video، الأحدث الأول. */
     fun videos(limit: Int = 30): List<FeedPost> {
+        if (!prefs.contains(KEY_TOKEN)) netLog("videos", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
         val posts = queryPosts(
             token,
@@ -624,7 +641,9 @@ class SupabaseClient(context: Context) {
      * بيرجع المرجع اللي بيتخزن في media_url: "dm-media/<path>".
      */
     fun uploadDmMedia(bytes: ByteArray, ext: String, mime: String): String? {
+        if (!prefs.contains(KEY_TOKEN)) netLog("uploadDmMedia", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        if (!prefs.contains(KEY_USER)) netLog("uploadDmMedia", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return null
         if (bytes.isEmpty()) return null
         val path = "$uid/dm-" + System.currentTimeMillis() + "." + ext
@@ -655,6 +674,7 @@ class SupabaseClient(context: Context) {
      * وأي بكت تاني بيمشي على media-sign زي باقي التطبيق.
      */
     fun signedMedia(paths: List<String>): Map<String, String> {
+        if (!prefs.contains(KEY_TOKEN)) netLog("signedMedia", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyMap()
         val dm = paths.filter { it.startsWith("dm-media/") }
         val rest = paths.filter { !it.startsWith("dm-media/") }
@@ -729,6 +749,7 @@ class SupabaseClient(context: Context) {
 
     /** تفاعلات البوستات — القراءة من post_reactions نفسها (نفس المصدر اللي بنكتب فيه). */
     fun reactions(postIds: List<String>): List<ReactionRow> {
+        if (!prefs.contains(KEY_TOKEN)) netLog("reactions", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
         if (postIds.isEmpty()) return emptyList()
         val ids = postIds.joinToString(",")
@@ -763,6 +784,7 @@ class SupabaseClient(context: Context) {
     fun reactors(postIds: List<String>): List<Reactor> {
         val rows = reactions(postIds)
         if (rows.isEmpty()) return emptyList()
+        if (!prefs.contains(KEY_TOKEN)) netLog("reactors", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
         val ids = rows.map { it.userId }.distinct().joinToString(",")
         val people = mutableMapOf<String, Triple<String, String, String?>>()
@@ -806,7 +828,9 @@ class SupabaseClient(context: Context) {
 
     /** تفاعل: upsert على (post_id,user_id) — أو حذف لو نفس التفاعل. */
     fun setReaction(postId: String, reaction: String?, previous: String?): Boolean {
+        if (!prefs.contains(KEY_TOKEN)) netLog("setReaction", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        if (!prefs.contains(KEY_USER)) netLog("setReaction", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return false
         return try {
             val request = if (reaction == null) {
