@@ -135,6 +135,18 @@ class SupabaseClient(context: Context) {
         return ordered.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
     }
 
+    /** تبويب الفيديو: منشورات media_type = video، الأحدث الأول. */
+    fun videos(limit: Int = 30): List<FeedPost> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        val posts = queryPosts(
+            token,
+            "select=$FEED_SELECT&media_type=eq.video&deleted_at=is.null&archived_at=is.null&order=created_at.desc&limit=$limit",
+        )
+        if (posts.isEmpty()) return emptyList()
+        val signed = signMedia(token, posts.mapNotNull { it.mediaPath })
+        return posts.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
+    }
+
     private fun rankedIds(token: String, limit: Int): List<String> {
         return try {
             val payload = JSONObject()

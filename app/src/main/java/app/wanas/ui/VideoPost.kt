@@ -46,7 +46,7 @@ import androidx.media3.ui.PlayerView
  * البلاير بيتعمل وقت ما البطاقة تترسم وبيتحرر أول ما تخرج من الشاشة.
  */
 @Composable
-fun VideoPost(url: String?, modifier: Modifier = Modifier) {
+fun VideoPost(url: String?, modifier: Modifier = Modifier, fillScreen: Boolean = false) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
     var isPlaying by remember(url) { mutableStateOf(false) }
@@ -55,7 +55,7 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
     // المقاس من الفيديو نفسه — مش 16:9 ثابت. الافتراضي 16:9 لحد ما الميتاداتا توصل.
     var ratio by remember(url) { mutableStateOf(16f / 9f) }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val maxHeight = screenHeight * 0.65f
+    val maxHeight = if (fillScreen) screenHeight else screenHeight * 0.65f
 
     if (url == null) {
         VideoPlaceholder("بنجهّز الفيديو…", modifier)
@@ -110,7 +110,7 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier) {
     // aspectRatio لوحده بيتخطى السقف لأنه بيحسب الطول من العرض بعد القيود.
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val frameWidth = maxWidth
-        val natural = if (ratio > 0f) frameWidth / ratio else frameWidth * 9f / 16f
+        val natural = if (fillScreen) maxHeight else if (ratio > 0f) frameWidth / ratio else frameWidth * 9f / 16f
         val capped = natural > maxHeight
         val frameHeight = if (capped) maxHeight else natural
         // لما الطول يتحدد بالسقف، العرض بيتحسب من الطول — وإلا الفيديو الرأسي بيتحط في إطار أعرض منه ويطلع شرايط سودا
