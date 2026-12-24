@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""اختبار علامات التسليم/القراءة بحسابين حقيقيين.
+
+الأوضاع:
+  seed     — الحساب التاني يظبط اسمه ويبعت رسالة للحساب الأول (عشان المحادثة تظهر في قائمته)
+  deliver  — الحساب التاني يعلّم آخر رسالة من الحساب الأول "اتسلمت"
+  read     — الحساب التاني يعلّمها "اتقرأت"
+كل حاجة على حسابَي الاختبار بس.
+"""
+import json, os, sys, time, urllib.request, urllib.error
+
+BASE = "https://jsahypfghttityckdkpu.supabase.co"
+ANON = os.environ.get("SUPABASE_ANON") or open("app/src/main/java/app/wanas/data/Supabase.kt", encoding="utf8").read().split('SUPABASE_ANON = "')[1].split('"')[0]
+E1 = os.environ.get("QA_EMAIL", "")
+P1 = os.environ.get("QA_PASSWORD", "")
+E2 = os.environ.get("QA2_EMAIL", "")
+P2 = os.environ.get("QA2_PASSWORD", "")
+NAME2 = "ونس تجريبي ٢"
+MODE = sys.argv[1] if len(sys.argv) > 1 else "seed"
+
+
+def call(path, data=None, headers=None, method=None, timeout=60):
+    hdrs = {"apikey": ANON, "Content-Type": "application/json"}
+    hdrs.update(headers or {})
+    body = json.dumps(data).encode() if data is not None else None
+    req = urllib.request.Request(BASE + path, data=body, headers=hdrs, method=method or ("POST" if body else "GET"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            text = r.read().decode("utf8", "ignore")
+            return r.status, (json.loads(text) if text.strip().startswith(("{", "[")) else text)
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf8", "ignore")
+
+
+def login(email, password):
+    s, d = call("/auth/v1/token?grant_type=password", {"email": email, "password": password})
+    if s != 200:
+        print("LOGIN_FAILED", email, s, str(d)[:160])
+        sys.exit(1)
+    return d["access_token"], d["user"]["id"]
+
+
+if not all([E1, P1, E2, P2]):
+    print("SKIP: محتاج QA_EMAIL/QA_PASSWORD/QA2_EMAIL/QA2_PASSWORD")
+    sys.exit(0)
+
+t1, uid1 = login(E1, P1)
+t2, uid2 = login(E2, P2)
+print("QA1", uid1)
+print("QA2_LOGIN_OK", uid2)
+a2 = {"Authorization": "Bearer " + t2}
+
+if MODE == "seed":
+    s, d = call(f"/rest/v1/profiles?id=eq.{uid2}", {"display_name": NAME2}, headers={**a2, "Prefer": "return=minimal"}, method="PATCH")
+    print("PROFILE_NAME", s)
+    s, d = call("/rest/v1/direct_messages", {"sender_id": uid2, "recipient_id": uid1, "body": "أهلًا من الحساب التاني"}, headers={**a2, "Prefer": "return=minimal"})
+    print("SEED_DM", s)
+    if s not in (200, 201):
+        sys.exit(1)
+    print("QA2_SEEDED")
+    sys.exit(0)
+
+# آخر رسالة من الحساب الأول للحساب التاني
+s, rows = call(
+    f"/rest/v1/direct_messages?select=id,delivered_at,read_at&sender_id=eq.{uid1}&recipient_id=eq.{uid2}&order=created_at.desc&limit=1",
+    headers=a2,
+)
+if s != 200 or not isinstance(rows, list) or not rows:
+    print("NO_MESSAGE", s, str(rows)[:160])
+    sys.exit(1)
+mid = rows[0]["id"]
+now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+field = "delivered_at" if MODE == "deliver" else "read_at"
+s, d = call(f"/rest/v1/direct_messages?id=eq.{mid}", {field: now}, headers={**a2, "Prefer": "return=minimal"}, method="PATCH")
+print(f"{MODE.upper()}_PATCH", s, "message", mid)
+if s not in (200, 204):
+    print(str(d)[:160])
+    sys.exit(1)
+print(f"QA2_{MODE.upper()}_DONE")
