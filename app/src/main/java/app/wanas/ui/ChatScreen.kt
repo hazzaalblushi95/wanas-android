@@ -300,6 +300,18 @@ fun ChatScreen(
         }
     }
 
+    // تحديث هادي كل ٥ ثواني: علامات التسليم/القراءة بتتغيّر من الطرف التاني
+    LaunchedEffect(peerId) {
+        while (true) {
+            kotlinx.coroutines.delay(5000)
+            val fresh = withContext(Dispatchers.IO) { client.thread(peerId) }
+            val current = messages
+            val changed = current == null || fresh.size != current.size ||
+                fresh.zip(current).any { (a, b) -> a.delivered != b.delivered || a.read != b.read || a.body != b.body }
+            if (changed) messages = fresh
+        }
+    }
+
     // المحادثة بتفتح على آخر رسالة، وأي رسالة جديدة بتنزّل ليها
     LaunchedEffect(messages?.size) {
         val n = messages?.size ?: 0
