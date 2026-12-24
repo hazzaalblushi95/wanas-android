@@ -217,12 +217,16 @@ adb push app/src/main/res/drawable-nodpi/wanas_icon.png /sdcard/Pictures/qa-phot
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/qa-photo.png >/dev/null 2>&1
 adb shell cmd media scan /sdcard/Pictures/qa-photo.png >/dev/null 2>&1
 sleep 2
-python3 scripts/find_and_tap.py "إرفاق صورة" && sleep 5 && adb exec-out screencap -p > shots/07k-picker-open.png && echo "PICKER_OPENED"
-adb shell input tap $(( SW * 16 / 100 )) $(( SH * 66 / 100 ))
-sleep 8
+python3 scripts/dm_last.py > shots/pick-before.txt || true
+cat shots/pick-before.txt
+python3 scripts/find_and_tap.py "إرفاق صورة" && sleep 6 && adb exec-out screencap -p > shots/07k-picker-open.png && echo "PICKER_OPENED"
+adb shell uiautomator dump /sdcard/pick0.xml >/dev/null 2>&1; adb shell cat /sdcard/pick0.xml > shots/picker-tree.xml
+python3 scripts/tap_first_photo.py || echo "PICK_TAP_FAILED"
+sleep 10
 adb exec-out screencap -p > shots/07l-picked.png
-adb shell uiautomator dump /sdcard/pick.xml >/dev/null 2>&1; adb shell cat /sdcard/pick.xml > shots/picker-after-check.xml
-if grep -q "No photos or videos" shots/picker-after-check.xml; then echo "PICKER_EMPTY"; else echo "PICKER_HAS_PHOTOS"; fi
+python3 scripts/dm_last.py > shots/pick-after.txt || true
+cat shots/pick-after.txt
+if ! diff -q shots/pick-before.txt shots/pick-after.txt >/dev/null 2>&1; then echo "PICK_UPLOADED"; else echo "PICK_NO_NEW_ROW"; fi
 
 echo "=== 4d) profile tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
