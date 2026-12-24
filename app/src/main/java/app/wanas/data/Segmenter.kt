@@ -13,7 +13,9 @@ import java.nio.ByteOrder
  */
 object Segmenter {
 
-    private const val MODEL = "selfie_segmenter.tflite"
+    // النسخة الصغيرة (selfie_segmenter) فيها op مخصص (Convolution2DTransposeBias) مش موجود في TFLite العادي،
+    // فبنستخدم نسخة الـmulticlass: نفس الرخصة، ops قياسية، وبتفصل الشعر والجسم أدق.
+    private const val MODEL = "selfie_multiclass_256x256.tflite"
 
     @Volatile private var interp: Interpreter? = null
     @Volatile private var broken = false
