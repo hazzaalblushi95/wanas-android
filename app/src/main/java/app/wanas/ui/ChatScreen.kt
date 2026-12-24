@@ -60,6 +60,7 @@ import app.wanas.data.ChatMessage
 import app.wanas.data.Conversation
 import app.wanas.data.RealtimeWatcher
 import app.wanas.data.SupabaseClient
+import app.wanas.data.TypingSignal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -134,6 +135,8 @@ fun ChatScreen(
     var actionsFor by remember { mutableStateOf<ChatMessage?>(null) }
     var forwardFor by remember { mutableStateOf<ChatMessage?>(null) }
     var starred by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var peerTyping by remember { mutableStateOf(false) }
+    var lastTypingAt by remember { mutableStateOf(0L) }
     var searchOpen by remember { mutableStateOf(false) }
     var searchQ by remember { mutableStateOf("") }
 
@@ -190,6 +193,24 @@ fun ChatScreen(
         }
     }
 
+    // إشارة «بيكتب…» على نفس قناة التطبيق الحالي (typing-to-<id>)
+    val typingSignal = remember(peerId) {
+        TypingSignal(
+            baseUrl = app.wanas.data.WanasConfig.SUPABASE_URL,
+            anonKey = app.wanas.data.WanasConfig.SUPABASE_ANON,
+            accessToken = client.accessToken,
+        )
+    }
+    DisposableEffect(peerId) {
+        val uid = client.userId
+        if (uid != null) {
+            typingSignal.start(uid) { from, typing ->
+                if (from == peerId) peerTyping = typing
+            }
+        }
+        onDispose { typingSignal.close() }
+    }
+
     LaunchedEffect(peerId) {
         reload()
         starred = withContext(Dispatchers.IO) { client.starredIds() }
@@ -243,6 +264,19 @@ fun ChatScreen(
                 ) {
                     Text("\uD83C\uDFA8", fontSize = 17.sp)
                 }
+            }
+            if (peerTyping) {
+                Text(
+                    "بيكتب…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = theme.accent,
+                    fontSize = 11.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(theme.surface)
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .semantics { contentDescription = "بيكتب" },
+                )
             }
             Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.border))
 
@@ -422,7 +456,14 @@ fun ChatScreen(
                 Spacer(Modifier.width(6.dp))
                 OutlinedTextField(
                     value = draft,
-                    onValueChange = { draft = it },
+                    onValueChange = { v ->
+                        draft = v
+                        val now = System.currentTimeMillis()
+                        if (v.isNotBlank() && now - lastTypingAt > 2500) {
+                            lastTypingAt = now
+                            typingSignal.send(peerId, true)
+                        }
+                    },
                     placeholder = { Text("اكتب رسالة…", style = MaterialTheme.typography.bodySmall, color = theme.muted) },
                     singleLine = true,
                     shape = RoundedCornerShape(theme.radius.dp),
@@ -458,6 +499,7 @@ fun ChatScreen(
                             draft = ""
                             replyTo = null
                             sending = true
+                            typingSignal.send(peerId, false)
                             scope.launch {
                                 withContext(Dispatchers.IO) { client.sendMessage(peerId, text, replyId) }
                                 sending = false
