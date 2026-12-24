@@ -100,6 +100,7 @@ object Segmenter {
 
             android.util.Log.i("WanasSegment", "mask ok size=${src.width}x${src.height} model=${ow}x$oh ch=$oc")
             blur3(out, src.width, src.height)
+            out
         } catch (t: Throwable) {
             android.util.Log.w("WanasSegment", "inference failed: ${t.javaClass.simpleName}: ${t.message}")
             null
