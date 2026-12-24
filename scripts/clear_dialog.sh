@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# بيقفل أي دايلوج ANR من النظام (زي "Pixel Launcher isn't responding") قبل ما نلمس التطبيق.
-python3 scripts/find_and_tap.py "Wait" 1 >/dev/null 2>&1 && sleep 1
-python3 scripts/find_and_tap.py "انتظار" 1 >/dev/null 2>&1 && sleep 1
-adb shell input keyevent 4 >/dev/null 2>&1 || true
-sleep 1
+# بيقفل دايلوج ANR من النظام (زي "Pixel Launcher isn't responding") لو ظاهر.
+# ممنوع نبعت BACK: على شاشة الدخول BACK بيقفل التطبيق نفسه.
+for label in "Wait" "انتظار"; do
+  python3 scripts/find_and_tap.py "$label" 1 >/dev/null 2>&1 && sleep 1
+done
+exit 0
