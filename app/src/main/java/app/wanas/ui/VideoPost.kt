@@ -58,7 +58,6 @@ fun VideoPost(
     val context = LocalContext.current
     var isPlaying by remember(url) { mutableStateOf(false) }
     var ready by remember(url) { mutableStateOf(false) }
-    var stateName by remember(url) { mutableStateOf("IDLE") }
     // المقاس من الفيديو نفسه — مش 16:9 ثابت. الافتراضي 16:9 لحد ما الميتاداتا توصل.
     var ratio by remember(url) { mutableStateOf(16f / 9f) }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
@@ -98,18 +97,8 @@ fun VideoPost(
 
             override fun onPlaybackStateChanged(state: Int) {
                 ready = state == Player.STATE_READY
-                stateName = when (state) {
-                    Player.STATE_IDLE -> "IDLE"
-                    Player.STATE_BUFFERING -> "BUFFERING"
-                    Player.STATE_READY -> "READY"
-                    Player.STATE_ENDED -> "ENDED"
-                    else -> "?"
-                }
             }
 
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                stateName = "ERROR:" + error.errorCodeName
-            }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.height > 0 && videoSize.width > 0) {
@@ -175,17 +164,6 @@ fun VideoPost(
                 }
             }
         }
-        if (app.wanas.BuildConfig.DEBUG && !fillScreen) Text(
-            text = stateName + (if (isPlaying) " · بيتشغل" else " · واقف"),
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White,
-            fontSize = 9.sp,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .background(Color.Black.copy(alpha = 0.6f))
-                .padding(horizontal = 4.dp, vertical = 2.dp)
-                .semantics { contentDescription = "حالة الفيديو" },
-        )
         if (!ready) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                 Text(
