@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,7 +47,12 @@ import androidx.media3.ui.PlayerView
  * البلاير بيتعمل وقت ما البطاقة تترسم وبيتحرر أول ما تخرج من الشاشة.
  */
 @Composable
-fun VideoPost(url: String?, modifier: Modifier = Modifier, fillScreen: Boolean = false) {
+fun VideoPost(
+    url: String?,
+    modifier: Modifier = Modifier,
+    fillScreen: Boolean = false,
+    autoPlay: Boolean = false,
+) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
     var isPlaying by remember(url) { mutableStateOf(false) }
@@ -66,9 +72,13 @@ fun VideoPost(url: String?, modifier: Modifier = Modifier, fillScreen: Boolean =
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(url))
             prepare()
-            playWhenReady = false
+            playWhenReady = autoPlay
             repeatMode = Player.REPEAT_MODE_OFF
         }
+    }
+
+    LaunchedEffect(autoPlay) {
+        if (autoPlay) player.play() else player.pause()
     }
 
     DisposableEffect(url) {

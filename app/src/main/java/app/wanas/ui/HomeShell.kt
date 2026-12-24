@@ -106,7 +106,8 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             .background(c.background)
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
-        WanasHeader()
+        // تبويب الفيديو مالي الشاشة زي التطبيق الحالي — من غير هيدر الرئيسية
+        if (selected != 1) WanasHeader()
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (selected == 0) {
                 HomeTab(client = client, profile = profile, loading = loadingProfile)

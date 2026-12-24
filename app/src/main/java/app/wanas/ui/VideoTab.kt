@@ -95,7 +95,12 @@ fun VideoTab(client: SupabaseClient) {
             ) { page ->
                 val post = list[page]
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
-                    VideoPost(url = post.mediaUrl, modifier = Modifier.fillMaxSize(), fillScreen = true)
+                    VideoPost(
+                        url = post.mediaUrl,
+                        modifier = Modifier.fillMaxSize(),
+                        fillScreen = true,
+                        autoPlay = pager.currentPage == page,
+                    )
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
