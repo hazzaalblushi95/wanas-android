@@ -324,6 +324,24 @@ for i in 1 2 3; do
 done
 adb exec-out screencap -p > shots/08-profile-tab.png
 
+echo "=== 4c12) scheduled message: queue for a minute, wait, confirm it sent ==="
+python3 scripts/dm_last.py > shots/sched-before.txt || true
+cat shots/sched-before.txt
+python3 scripts/find_and_tap.py "خانة الرسالة" && adb shell input text "scheduled%sfrom%sCI"
+adb shell input keyevent 4; sleep 1
+python3 scripts/find_and_tap.py "جدولة الرسالة" && sleep 2 && echo "SCHEDULE_SHEET_OPENED"
+adb exec-out screencap -p > shots/07y-schedule.png
+python3 scripts/find_and_tap.py "بعد دقيقة" && sleep 3 && echo "SCHEDULED_FOR_MINUTE"
+adb logcat -d | grep -a "WanasScheduled" | tail -4 > shots/sched-log.txt || true
+cat shots/sched-log.txt
+sleep 75
+python3 scripts/dm_last.py > shots/sched-after.txt || true
+cat shots/sched-after.txt
+adb logcat -d | grep -a "WanasScheduled" | tail -6 > shots/sched-log2.txt || true
+cat shots/sched-log2.txt
+grep -q "ok=true" shots/sched-log2.txt && echo "SCHEDULED_SENT" || echo "SCHEDULED_NOT_SENT"
+adb exec-out screencap -p > shots/07z-scheduled-sent.png
+
 echo "=== 4d1) who can message me: set to friends, then back to everyone ==="
 python3 scripts/find_and_tap.py "الملف الشخصي" >/dev/null 2>&1; sleep 3
 python3 scripts/find_and_tap.py "مين يقدر يبعتلك الأصدقاء بس" && sleep 3 && echo "WHO_FRIENDS_TAPPED"
