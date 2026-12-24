@@ -15,10 +15,12 @@ data class FeedPost(
     val likes: Int,
     val comments: Int,
     val createdAt: String?,
+    val sharedPostId: String? = null,
+    val shared: FeedPost? = null,
 )
 
 internal const val FEED_SELECT =
-    "id,author_id,body,media_type,media_url,created_at,likes_count,comments_count," +
+    "id,author_id,body,media_type,media_url,created_at,likes_count,comments_count,shared_post_id," +
         "profiles!posts_author_id_fkey(username,display_name,is_verified)"
 
 internal fun parsePost(o: JSONObject): FeedPost {
@@ -41,5 +43,6 @@ internal fun parsePost(o: JSONObject): FeedPost {
         likes = o.optInt("likes_count"),
         comments = o.optInt("comments_count"),
         createdAt = o.optString("created_at").ifEmpty { null },
+        sharedPostId = o.optString("shared_post_id").let { if (it.isEmpty() || it == "null") null else it },
     )
 }

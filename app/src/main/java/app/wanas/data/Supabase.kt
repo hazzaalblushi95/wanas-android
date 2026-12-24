@@ -165,7 +165,16 @@ class SupabaseClient(context: Context) {
             val byId = posts.associateBy { it.id }
             ids.mapNotNull { byId[it] }
         }
-        return ordered.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
+        val withMedia = ordered.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
+        // المشاركة: بنجيب البوست الأصلي اللي متضمّن جوه البوست الجديد
+        val sharedIds = withMedia.mapNotNull { it.sharedPostId }.distinct()
+        if (sharedIds.isEmpty()) return withMedia
+        val originals = postsByIds(token, sharedIds).associateBy { it.id }
+        val origSigned = signMedia(token, originals.values.mapNotNull { it.mediaPath })
+        return withMedia.map { p ->
+            val o = p.sharedPostId?.let { originals[it] }
+            p.copy(shared = o?.copy(mediaUrl = o.mediaPath?.let { origSigned[it] }))
+        }
     }
 
     /** نشر بوست نصي — كتابة حقيقية في posts. */
@@ -488,7 +497,34 @@ class SupabaseClient(context: Context) {
         return posts.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
     }
 
+    /** rank_posts_v2 — نفس فلترة rank_posts لكن الترتيب: متابعتك وانت الأول، وبعدها العام. */
+    private fun rankedIdsV2(token: String, limit: Int): List<String> {
+        return try {
+            val payload = JSONObject().put("p_limit", limit).put("p_offset", 0).toString()
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/rpc/rank_posts_v2")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .post(payload.toRequestBody(JSON))
+                .build()
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return emptyList()
+                val body = response.body?.string().orEmpty()
+                val array = JSONArray(body)
+                (0 until array.length()).mapNotNull { i ->
+                    array.optJSONObject(i)?.optString("post_id")?.ifEmpty { null }
+                }
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
     private fun rankedIds(token: String, limit: Int): List<String> {
+        // النسخة الجديدة: متابعتك الأول وبعدها العام. لو مش موجودة على السيرفر نرجع للقديمة.
+        val v2 = rankedIdsV2(token, limit)
+        if (v2.isNotEmpty()) return v2
         return try {
             val payload = JSONObject()
                 .put("p_surface", "feed")
