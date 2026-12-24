@@ -1,7 +1,9 @@
 package app.wanas.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,11 +42,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** الونسة — قائمة المحادثات الحقيقية من direct_messages. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ChatsTab(client: SupabaseClient) {
     val c = LocalWanasColors.current
     var chats by remember { mutableStateOf<List<Conversation>?>(null) }
     var openPeer by remember { mutableStateOf<Conversation?>(null) }
+    var lockTarget by remember { mutableStateOf<Conversation?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lockStore = remember { app.wanas.data.ChatLockStore(context.applicationContext) }
 
     LaunchedEffect(Unit) {
         chats = withContext(Dispatchers.IO) { client.conversations() }
@@ -66,12 +72,53 @@ fun ChatsTab(client: SupabaseClient) {
             Spacer(Modifier.width(12.dp))
             Text("جديد", style = MaterialTheme.typography.bodySmall, color = c.goldText)
         }
-        ChatsBody(chats, onOpen = { openPeer = it })
+        ChatsBody(chats, onOpen = { openPeer = it }, onLongPress = { lockTarget = it })
+    }
+
+    // ضغطة طويلة على محادثة: قفلها برمز PIN أو فك القفل
+    val target = lockTarget
+    if (target != null) {
+        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { lockTarget = null }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(
+                    target.name.ifBlank { target.peerId },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = c.text,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                val locked = lockStore.isLocked(target.peerId)
+                Text(
+                    if (locked) "\uD83D\uDD13  فك قفل المحادثة" else "\uD83D\uDD12  قفل المحادثة برمز PIN",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.text,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            if (!locked && !app.wanas.data.PinStore(context.applicationContext).hasPin()) {
+                                android.util.Log.e("WanasChatLock", "no app PIN set; cannot lock chat")
+                            } else {
+                                lockStore.setLocked(target.peerId, !locked)
+                            }
+                            lockTarget = null
+                        }
+                        .padding(vertical = 14.dp)
+                        .semantics { contentDescription = if (locked) "فك قفل المحادثة" else "قفل المحادثة" },
+                )
+                if (!locked && !app.wanas.data.PinStore(context.applicationContext).hasPin()) {
+                    Text(
+                        "اعمل رمز PIN للتطبيق الأول من الملف الشخصي عشان تقدر تقفل المحادثة.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                        modifier = Modifier.padding(bottom = 10.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun ChatsBody(chats: List<Conversation>?, onOpen: (Conversation) -> Unit) {
+private fun ChatsBody(chats: List<Conversation>?, onOpen: (Conversation) -> Unit, onLongPress: (Conversation) -> Unit = {}) {
     val c = LocalWanasColors.current
     val list = chats
     when {
@@ -91,19 +138,20 @@ private fun ChatsBody(chats: List<Conversation>?, onOpen: (Conversation) -> Unit
                 .fillMaxSize()
                 .semantics { contentDescription = "قائمة المحادثات" },
         ) {
-            items(list, key = { it.peerId }) { chat -> ChatRow(chat, onOpen) }
+            items(list, key = { it.peerId }) { chat -> ChatRow(chat, onOpen, onLongPress) }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ChatRow(chat: Conversation, onOpen: (Conversation) -> Unit) {
+private fun ChatRow(chat: Conversation, onOpen: (Conversation) -> Unit, onLongPress: (Conversation) -> Unit = {}) {
     val c = LocalWanasColors.current
     val initial = chat.name.trim().firstOrNull()?.toString() ?: "و"
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onOpen(chat) }
+            .combinedClickable(onClick = { onOpen(chat) }, onLongClick = { onLongPress(chat) })
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

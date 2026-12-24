@@ -219,6 +219,63 @@ fun ChatScreen(
         reload()
     }
 
+    // محادثة مقفولة: بنطلب رمز PIN قبل ما نعرض أي رسالة، ومرة واحدة في الجلسة
+    val lockStore = remember { app.wanas.data.ChatLockStore(context.applicationContext) }
+    var unlockedNow by remember(peerId) { mutableStateOf(lockStore.hasAccess(peerId)) }
+    if (lockStore.isLocked(peerId) && !unlockedNow) {
+        val pin = remember { app.wanas.data.PinStore(context.applicationContext) }
+        var value by remember { mutableStateOf("") }
+        var err by remember { mutableStateOf<String?>(null) }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(theme.background)
+                .padding(24.dp)
+                .semantics { contentDescription = "محادثة مقفولة" },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text("\uD83D\uDD12", fontSize = 34.sp)
+            Spacer(Modifier.height(10.dp))
+            Text("المحادثة مقفولة", style = MaterialTheme.typography.titleMedium, color = theme.text)
+            Spacer(Modifier.height(14.dp))
+            OutlinedTextField(
+                value = value,
+                onValueChange = { v -> value = v.filter { it.isDigit() }.take(8); err = null },
+                singleLine = true,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "رمز فتح المحادثة" },
+            )
+            if (err != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(err!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "فتح المحادثة",
+                style = MaterialTheme.typography.titleSmall,
+                color = theme.accentText,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(theme.accent, RoundedCornerShape(999.dp))
+                    .clickable {
+                        if (pin.verify(value)) {
+                            lockStore.grantAccess(peerId)
+                            unlockedNow = true
+                        } else {
+                            err = "الرمز غلط"
+                            value = ""
+                        }
+                    }
+                    .padding(vertical = 12.dp)
+                    .semantics { contentDescription = "فتح المحادثة" },
+            )
+        }
+        return
+    }
+
     // البحث بيشتغل على الرسايل المحمّلة في المحادثة (زي التطبيق الحالي)
     val shown = messages?.let { all ->
         if (searchOpen && searchQ.isNotBlank()) all.filter { it.body.contains(searchQ.trim(), ignoreCase = true) } else all

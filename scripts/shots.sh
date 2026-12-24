@@ -347,6 +347,25 @@ python3 scripts/find_and_tap.py "فتح القفل" && sleep 6 && echo "PIN_UNLO
 adb shell uiautomator dump /sdcard/home2.xml >/dev/null 2>&1; adb shell cat /sdcard/home2.xml > shots/pin-home.xml
 adb exec-out screencap -p > shots/08d-pin-unlocked.png
 if grep -q "الرئيسية" shots/pin-home.xml; then echo "PIN_UNLOCKED_HOME"; else echo "PIN_UNLOCK_FAILED"; fi
+echo "=== 4c11) chat lock: lock a conversation with the PIN, reopen it, unlock ==="
+python3 scripts/find_and_tap.py "الونسة" >/dev/null 2>&1; sleep 4
+python3 scripts/find_and_tap.py "ونس تجريبي" --long && sleep 3 && echo "CHAT_LONG_PRESSED"
+python3 scripts/find_and_tap.py "قفل المحادثة" && sleep 3 && echo "CHAT_LOCK_TAPPED"
+adb exec-out screencap -p > shots/07w-chat-lock-menu.png
+python3 scripts/find_and_tap.py "ونس تجريبي" >/dev/null 2>&1; sleep 4
+adb shell uiautomator dump /sdcard/cl.xml >/dev/null 2>&1; adb shell cat /sdcard/cl.xml > shots/chat-locked-check.xml
+adb exec-out screencap -p > shots/07x-chat-locked.png
+if grep -q "المحادثة مقفولة" shots/chat-locked-check.xml; then echo "CHAT_LOCK_GATE_VISIBLE"; else echo "CHAT_LOCK_GATE_MISSING"; fi
+python3 scripts/find_and_tap.py "رمز فتح المحادثة" && adb shell input text "1234"
+adb shell input keyevent 4; sleep 1
+python3 scripts/find_and_tap.py "فتح المحادثة" && sleep 4 && echo "CHAT_UNLOCK_TAPPED"
+adb shell uiautomator dump /sdcard/cl2.xml >/dev/null 2>&1; adb shell cat /sdcard/cl2.xml > shots/chat-unlocked-check.xml
+if grep -q "اكتب رسالة" shots/chat-unlocked-check.xml; then echo "CHAT_UNLOCKED"; else echo "CHAT_UNLOCK_FAILED"; fi
+adb logcat -d | grep -a "WanasChatLock" | tail -6 > shots/chat-lock-log.txt || true
+cat shots/chat-lock-log.txt
+python3 scripts/find_and_tap.py "رجوع" >/dev/null 2>&1 || adb shell input keyevent 4
+sleep 2
+
 # نشيل القفل بعد الاختبار عشان الخطوات اللي بعده متتقفلش
 python3 scripts/find_and_tap.py "الملف الشخصي" >/dev/null 2>&1; sleep 3
 python3 scripts/find_and_tap.py "قفل التطبيق" >/dev/null 2>&1; sleep 2
