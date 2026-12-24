@@ -278,12 +278,14 @@ class SupabaseClient(context: Context) {
     ): Boolean {
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
         val uid = prefs.getString(KEY_USER, null) ?: return false
-        if (text.isBlank()) return false
+        // رسالة ميديا بتيجي من غير نص — كانت بترجع false هنا وتسكت، فالصورة ماكانتش بتتبعت خالص
+        if (text.isBlank() && mediaUrl.isNullOrBlank()) return false
+        val body = text.ifBlank { if (mediaType == "image") "صورة" else "مرفق" }
         return try {
             val payload = JSONObject()
                 .put("sender_id", uid)
                 .put("recipient_id", peerId)
-                .put("body", text)
+                .put("body", body)
                 .apply { if (replyTo != null) put("reply_to", replyTo) }
                 .apply { if (mediaType != null) put("media_type", mediaType) }
                 .apply { if (mediaUrl != null) put("media_url", mediaUrl) }
@@ -296,8 +298,14 @@ class SupabaseClient(context: Context) {
                 .addHeader("Prefer", "return=minimal")
                 .post(payload.toRequestBody(JSON))
                 .build()
-            http.newCall(request).execute().use { it.isSuccessful }
+            http.newCall(request).execute().use { r ->
+                if (!r.isSuccessful) {
+                    android.util.Log.e("WanasPick", "insert failed ${r.code} ${r.body?.string()?.take(200)}")
+                }
+                r.isSuccessful
+            }
         } catch (e: Exception) {
+            android.util.Log.e("WanasPick", "insert threw ${e.message}")
             false
         }
     }

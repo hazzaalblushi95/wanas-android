@@ -116,10 +116,11 @@ fun ChatScreen(
                 val ref = withContext(Dispatchers.IO) { client.uploadDmMedia(bytes, ext, mime) }
                 android.util.Log.i("WanasPick", "uploaded ref=$ref")
                 if (ref != null) {
-                    withContext(Dispatchers.IO) {
+                    val ok = withContext(Dispatchers.IO) {
                         client.sendMessage(peerId, "", replyTo?.id, "image", ref)
                     }
-                    replyTo = null
+                    android.util.Log.i("WanasPick", "insert ok=$ok")
+                    if (ok) replyTo = null
                 }
             }
             sending = false
