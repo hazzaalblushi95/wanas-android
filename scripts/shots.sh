@@ -190,15 +190,12 @@ adb exec-out screencap -p > shots/07l-picked.png
 adb shell uiautomator dump /sdcard/pick.xml >/dev/null 2>&1; adb shell cat /sdcard/pick.xml > shots/picker-after-check.xml
 if grep -q "No photos or videos" shots/picker-after-check.xml; then echo "PICKER_EMPTY"; else echo "PICKER_HAS_PHOTOS"; fi
 
-echo "=== 4d) two accounts: delivered / read ticks ==="
-adb shell input keyevent 4
-sleep 3
-python3 scripts/find_and_tap.py "ونس تجريبي ٢" && sleep 6 && adb exec-out screencap -p > shots/07m-2acc-open.png && echo "QA2_CHAT_OPEN"
+echo "=== 4d) two accounts: delivered / read ticks (نفس المحادثة مفتوحة) ==="
 python3 scripts/find_and_tap.py "خانة الرسالة" && adb shell input text "two%saccounts%stest" && sleep 1
 adb shell input keyevent 111
-python3 scripts/find_and_tap.py "إرسال" && sleep 6 && adb exec-out screencap -p > shots/07n-2acc-sent.png && echo "QA2_MSG_SENT"
-python3 scripts/qa2_pair.py deliver && sleep 8 && adb exec-out screencap -p > shots/07o-2acc-delivered.png && echo "QA2_DELIVERED_SHOT"
-python3 scripts/qa2_pair.py read && sleep 8 && adb exec-out screencap -p > shots/07p-2acc-read.png && echo "QA2_READ_SHOT"
+python3 scripts/find_and_tap.py "إرسال" && sleep 7 && adb exec-out screencap -p > shots/07m-2acc-sent.png && echo "QA2_MSG_SENT"
+python3 scripts/qa2_pair.py deliver && sleep 9 && adb exec-out screencap -p > shots/07n-2acc-delivered.png && echo "QA2_DELIVERED_SHOT"
+python3 scripts/qa2_pair.py read && sleep 9 && adb exec-out screencap -p > shots/07o-2acc-read.png && echo "QA2_READ_SHOT"
 
 echo "=== 4d) profile tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
