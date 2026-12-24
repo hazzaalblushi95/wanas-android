@@ -269,6 +269,8 @@ adb shell input text "skeleton" && sleep 3
 adb exec-out screencap -p > shots/07s-search.png
 adb shell uiautomator dump /sdcard/se.xml >/dev/null 2>&1; adb shell cat /sdcard/se.xml > shots/search-check.xml
 grep -q "reply test from CI" shots/search-check.xml && echo "SEARCH_NOT_FILTERING" || echo "SEARCH_FILTERED"
+python3 scripts/find_and_tap.py "اقفل البحث" >/dev/null 2>&1 || adb shell input keyevent 4
+sleep 2
 adb logcat -d | grep -a "WanasChatActions" | tail -6 > shots/chat-actions-log.txt || true
 cat shots/chat-actions-log.txt
 

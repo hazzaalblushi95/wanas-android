@@ -20,6 +20,9 @@ for attempt in range(tries):
             nums = list(map(int, re.findall(r"\d+", node.get("bounds") or "")))
             if len(nums) < 4:
                 continue
+            # عقدة من غير مساحة (0,0)-(0,0) مش بتتضغط فعلًا — الضغطة بتروح للركن
+            if nums[2] <= nums[0] or nums[3] <= nums[1]:
+                continue
             cx, cy = (nums[0] + nums[2]) // 2, (nums[1] + nums[3]) // 2
             if long_press:
                 subprocess.run(["adb", "shell", "input", "swipe", str(cx), str(cy), str(cx), str(cy), "900"])
