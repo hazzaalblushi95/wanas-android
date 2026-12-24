@@ -677,6 +677,27 @@ grep -q "value=" shots/adhkar-count.txt && echo "ADHKAR_COUNT_OK" || echo "ADHKA
 adb exec-out screencap -p > shots/07bd-adhkar-count.png
 python3 scripts/find_and_tap.py "رجوع من الباب" >/dev/null 2>&1; sleep 2
 
+echo "=== 4c22) hadith + tasbih (rows 271, 273) ==="
+python3 scripts/find_and_tap.py "رجوع من الأذكار" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap_deep.py "الحديث الشريف" 6 && sleep 4 && echo "HADITH_OPENED"
+adb logcat -d | grep -a "WanasHadith" | tail -3 > shots/hadith-log.txt || true
+cat shots/hadith-log.txt
+grep -q "books=" shots/hadith-log.txt && echo "HADITH_LOADED" || echo "HADITH_LOAD_FAILED"
+adb exec-out screencap -p > shots/07be-hadith.png
+python3 scripts/find_and_tap_deep.py "باب حديث " 3 && sleep 3 && echo "HADITH_BOOK_OPENED"
+adb exec-out screencap -p > shots/07bf-hadith-book.png
+python3 scripts/find_and_tap.py "رجوع من باب الحديث" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap.py "رجوع من الحديث" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap_deep.py "السبحة" 6 && sleep 3 && echo "TASBIH_OPENED"
+python3 scripts/find_and_tap.py "عدّ" && sleep 1
+python3 scripts/find_and_tap.py "عدّ" && sleep 1
+python3 scripts/find_and_tap.py "هدف 33" && sleep 1
+adb logcat -d | grep -a "WanasTasbih" | tail -3 > shots/tasbih-log.txt || true
+cat shots/tasbih-log.txt
+grep -q "tap count=" shots/tasbih-log.txt && echo "TASBIH_COUNT_OK" || echo "TASBIH_COUNT_FAILED"
+adb exec-out screencap -p > shots/07bg-tasbih.png
+python3 scripts/find_and_tap.py "تصفير السبحة" && sleep 1 && echo "TASBIH_RESET"
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6
