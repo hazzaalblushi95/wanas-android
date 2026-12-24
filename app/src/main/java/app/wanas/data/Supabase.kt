@@ -138,6 +138,15 @@ data class StarredMessage(
 
 data class ProfileVisitor(val name: String, val at: String)
 
+data class Capsule(
+    val id: String,
+    val title: String,
+    val body: String,
+    val openAt: String,
+    val openedAt: String,
+    val audience: String,
+)
+
 data class MemoryItem(val id: String, val body: String, val yearsAgo: Int, val date: String)
 
 class SupabaseClient(context: Context) {
@@ -1861,5 +1870,66 @@ class SupabaseClient(context: Context) {
         }
         android.util.Log.i("WanasMemories", "count=" + out.size)
         return out
+    }
+    // ===== كبسولة الزمن =====
+
+    fun capsules(): List<Capsule> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val raw = authedGet(
+            "/rest/v1/memory_capsules?select=id,title,body,open_at,opened_at,audience" +
+                "&owner_id=eq.$uid&order=open_at.asc&limit=60"
+        ) ?: return emptyList()
+        val out = ArrayList<Capsule>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += Capsule(
+                    id = o.optString("id"),
+                    title = o.optString("title"),
+                    body = o.optString("body").let { if (it == "null") "" else it },
+                    openAt = o.optString("open_at"),
+                    openedAt = o.optString("opened_at").let { if (it == "null") "" else it },
+                    audience = o.optString("audience").let { if (it == "null") "me" else it },
+                )
+            }
+        } catch (e: Exception) {
+            netLog("capsules", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasCapsules", "count=" + out.size)
+        return out
+    }
+
+    /** إنشاء كبسولة تفتح بعد عدد شهور. بيرجع null لو نجح، أو رسالة الخطأ. */
+    fun createCapsule(title: String, body: String, months: Int): String? {
+        val uid = prefs.getString(KEY_USER, null) ?: return "مفيش جلسة"
+        if (title.isBlank()) return "اكتب عنوان للكبسولة"
+        val openAt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }.format(java.util.Calendar.getInstance().apply { add(java.util.Calendar.MONTH, months) }.time)
+        val payload = JSONObject()
+            .put("owner_id", uid)
+            .put("title", title.trim())
+            .put("body", body.trim().ifBlank { null })
+            .put("media_type", "none")
+            .put("audience", "me")
+            .put("open_at", openAt)
+            .toString()
+        val res = authedSend("POST", "/rest/v1/memory_capsules", payload, prefer = "return=representation")
+        android.util.Log.i("WanasCapsules", "create http=${res.first} open_at=$openAt ${res.second.take(120)}")
+        if (res.first !in 200..299) return "مقدرتش أحفظ: HTTP ${res.first}"
+        return null
+    }
+
+    /** فتح الكبسولة لما ميعادها يجي — عن طريق دالة السيرفر open_capsule. */
+    fun openCapsule(id: String): String? {
+        val res = authedSend("POST", "/rest/v1/rpc/open_capsule", JSONObject().put("p_id", id).toString())
+        android.util.Log.i("WanasCapsules", "open http=${res.first} ${res.second.take(140)}")
+        if (res.first in 200..299) return null
+        return try {
+            JSONObject(res.second).optString("message").ifBlank { "HTTP ${res.first}" }
+        } catch (e: Exception) {
+            "HTTP ${res.first}"
+        }
     }
 }

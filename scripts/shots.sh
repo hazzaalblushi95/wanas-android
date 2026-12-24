@@ -789,6 +789,28 @@ grep -q "WanasQuranDuas: count=" shots/duas-log.txt && echo "DUAS_OK" || echo "D
 adb exec-out screencap -p > shots/07bp-quran-duas.png
 python3 scripts/find_and_tap.py "رجوع من الأدعية" >/dev/null 2>&1; sleep 2
 
+echo "=== 4c27) time capsule (row 265) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+python3 scripts/find_and_tap_deep.py "كبسولة الزمن" 12 && sleep 4 && echo "CAPSULE_OPENED"
+adb logcat -d | grep -a "WanasCapsules" | tail -3 > shots/capsule-log.txt || true
+cat shots/capsule-log.txt
+adb exec-out screencap -p > shots/07bq-capsule.png
+python3 scripts/find_and_tap.py "عنوان الكبسولة" >/dev/null 2>&1; sleep 1
+adb shell input text "QA%sCapsule" 2>/dev/null || true
+adb shell input keyevent 111 2>/dev/null || true
+sleep 1
+python3 scripts/find_and_tap.py "اقفل الكبسولة" && sleep 5
+adb logcat -d | grep -a "WanasCapsules: create" | tail -2 > shots/capsule-create.txt || true
+cat shots/capsule-create.txt
+grep -q "create http=201" shots/capsule-create.txt && echo "CAPSULE_CREATED" || echo "CAPSULE_CREATE_FAILED"
+adb logcat -d | grep -a "WanasCapsules: count=" | tail -1
+adb exec-out screencap -p > shots/07br-capsule-created.png
+python3 scripts/find_and_tap.py "رجوع من الكبسولة" >/dev/null 2>&1; sleep 2
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6
