@@ -166,7 +166,7 @@ fun VideoPost(
                 }
             }
         }
-        if (app.wanas.BuildConfig.DEBUG) Text(
+        if (app.wanas.BuildConfig.DEBUG && !fillScreen) Text(
             text = stateName + (if (isPlaying) " · بيتشغل" else " · واقف"),
             style = MaterialTheme.typography.bodySmall,
             color = Color.White,
