@@ -256,7 +256,7 @@ grep -q "player started" shots/voice-log.txt && echo "VOICE_PLAYER_STARTED" || e
 grep -q "transcript=" shots/voice-log.txt && echo "VOICE_TRANSCRIPT_RETURNED" || echo "VOICE_TRANSCRIPT_NONE"
 
 echo "=== 4c9) long-press actions: pin a message, then search in the chat ==="
-python3 scripts/find_and_tap.py "skeleton test" --long >/dev/null 2>&1 || python3 scripts/find_and_tap.py "reply test from CI" --long
+python3 scripts/find_and_tap.py "فقاعة رسالة" --long
 sleep 2
 adb shell uiautomator dump /sdcard/act.xml >/dev/null 2>&1; adb shell cat /sdcard/act.xml > shots/chat-actions.xml
 adb exec-out screencap -p > shots/07q-chat-actions.png

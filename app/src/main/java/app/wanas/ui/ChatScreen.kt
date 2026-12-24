@@ -630,6 +630,7 @@ private fun Bubble(
                 .clip(shape)
                 .then(bgModifier)
                 .combinedClickable(onClick = {}, onLongClick = onLongPress)
+                .semantics { contentDescription = "فقاعة رسالة" }
                 .then(
                     if (theme.outline > 0f && !mine)
                         Modifier.border(theme.outline.dp, theme.border, shape)
