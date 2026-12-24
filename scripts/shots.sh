@@ -149,6 +149,15 @@ adb shell input keyevent 111
 python3 scripts/find_and_tap.py "إرسال" && sleep 6 && adb exec-out screencap -p > shots/07c-chat-sent.png && echo "MESSAGE_SENT"
 adb shell uiautomator dump /sdcard/cs2.xml >/dev/null 2>&1; adb shell cat /sdcard/cs2.xml > shots/chat-sent-check.xml
 
+echo "=== 4c3) chat themes: open picker, switch to paper, switch to emerald ==="
+python3 scripts/find_and_tap.py "ثيم المحادثة" && sleep 3 && adb exec-out screencap -p > shots/07d-theme-picker.png && echo "THEME_PICKER_OPEN"
+adb shell uiautomator dump /sdcard/tp.xml >/dev/null 2>&1; adb shell cat /sdcard/tp.xml > shots/theme-picker-check.xml
+python3 scripts/find_and_tap.py "ثيم ورقي فاتح" && sleep 4 && adb exec-out screencap -p > shots/07e-theme-paper.png && echo "THEME_PAPER_APPLIED"
+python3 scripts/find_and_tap.py "ثيم المحادثة" && sleep 3
+python3 scripts/find_and_tap.py "ثيم زخرفة زمردية" && sleep 4 && adb exec-out screencap -p > shots/07f-theme-emerald.png && echo "THEME_EMERALD_APPLIED"
+python3 scripts/find_and_tap.py "ثيم المحادثة" && sleep 3
+python3 scripts/find_and_tap.py "ثيم ونس الذهبي" && sleep 4 && adb exec-out screencap -p > shots/07g-theme-gold-back.png && echo "THEME_GOLD_RESTORED"
+
 echo "=== 4d) profile tab ==="
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
 SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
