@@ -9,6 +9,7 @@ echo "=== 1) login screen (dark) ==="
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 14
+bash scripts/clear_dialog.sh
 adb exec-out screencap -p > shots/01-login-dark.png
 adb shell uiautomator dump /sdcard/ui1.xml >/dev/null 2>&1; adb shell cat /sdcard/ui1.xml > shots/ui-login.xml
 
@@ -25,6 +26,7 @@ echo "=== 3) real login with test account ==="
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
+bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "البريد الإلكتروني" && adb shell input text "$QA_EMAIL"
 python3 scripts/find_and_tap.py "كلمة المرور" && adb shell input text "${QA_PASSWORD//!/\\!}"
 adb shell input keyevent 4
@@ -108,6 +110,7 @@ python3 scripts/find_and_tap.py "الونسة" && sleep 5 && adb exec-out screen
 python3 scripts/find_and_tap.py "الرئيسية" && sleep 3
 
 echo "=== 4b) video tab ==="
+bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الفيديو" && sleep 7 && adb exec-out screencap -p > shots/06-video-tab.png && echo "VIDEO_TAB_OPEN"
 adb shell uiautomator dump /sdcard/vt.xml >/dev/null 2>&1; adb shell cat /sdcard/vt.xml > shots/ui-video-tab.xml
 python3 scripts/find_and_tap.py "تفاعل الفيديو" && sleep 4 && adb exec-out screencap -p > shots/06b-video-tab-reacted.png && echo "VIDEO_TAB_REACTED"
