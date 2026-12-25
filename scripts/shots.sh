@@ -874,6 +874,28 @@ python3 scripts/find_and_tap.py "تبويب منشورات" >/dev/null 2>&1; sle
 adb exec-out screencap -p > shots/07bv-search-posts.png
 python3 scripts/find_and_tap.py "رجوع من البحث" >/dev/null 2>&1; sleep 2
 
+echo "=== 4c31) settings: privacy switches saved to profiles (row 278) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+python3 scripts/find_and_tap_deep.py "الإعدادات" 18 && sleep 4 && echo "SETTINGS_OPENED"
+adb logcat -d | grep -a "WanasSettings: loaded" | tail -1 > shots/settings-log.txt || true
+cat shots/settings-log.txt
+grep -q "WanasSettings: loaded" shots/settings-log.txt && echo "SETTINGS_LOADED" || echo "SETTINGS_LOAD_FAILED"
+adb exec-out screencap -p > shots/07bw-settings.png
+python3 scripts/find_and_tap.py "سويتش اخفاء المتابعين" >/dev/null 2>&1; sleep 3
+python3 scripts/find_and_tap.py "منشن الأصدقاء" >/dev/null 2>&1; sleep 3
+adb logcat -d | grep -a "WanasPrivacy: save" | tail -2 > shots/settings-save.txt || true
+cat shots/settings-save.txt
+grep -q "WanasPrivacy: save http=204" shots/settings-save.txt && echo "SETTINGS_SAVED" || echo "SETTINGS_SAVE_FAILED"
+grep -q "tags=friends" shots/settings-save.txt && echo "SETTINGS_TAG_POLICY" || echo "SETTINGS_TAG_FAILED"
+adb exec-out screencap -p > shots/07bx-settings-saved.png
+python3 scripts/find_and_tap.py "سويتش اخفاء المتابعين" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap.py "منشن الكل" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap.py "رجوع من الإعدادات" >/dev/null 2>&1; sleep 2
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

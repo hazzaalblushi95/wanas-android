@@ -138,6 +138,14 @@ data class StarredMessage(
 
 data class ProfileVisitor(val name: String, val at: String)
 
+data class PrivacySettings(
+    val hideFollowers: Boolean = false,
+    val hideFollowing: Boolean = false,
+    val hideFriends: Boolean = false,
+    val locked: Boolean = false,
+    val tagPolicy: String = "everyone",
+)
+
 data class SearchHit(val id: String, val title: String, val kind: String)
 
 data class ThankCard(val id: String, val message: String, val at: String)
@@ -2153,5 +2161,44 @@ class SupabaseClient(context: Context) {
         val payload = JSONObject().put("user_id", uid).put("term", term.trim()).put("tab", tab).toString()
         val res = authedSend("POST", "/rest/v1/search_history", payload)
         android.util.Log.i("WanasSearch", "history http=${res.first} term=$term tab=$tab")
+    }
+    // ===== إعدادات الخصوصية =====
+
+    fun privacy(): PrivacySettings {
+        val uid = prefs.getString(KEY_USER, null) ?: return PrivacySettings()
+        val raw = authedGet(
+            "/rest/v1/profiles?select=hide_followers,hide_following,hide_friends,account_locked,tag_policy&id=eq.$uid"
+        ) ?: return PrivacySettings()
+        return try {
+            val o = JSONArray(raw).optJSONObject(0) ?: return PrivacySettings()
+            PrivacySettings(
+                hideFollowers = o.optBoolean("hide_followers", false),
+                hideFollowing = o.optBoolean("hide_following", false),
+                hideFriends = o.optBoolean("hide_friends", false),
+                locked = o.optBoolean("account_locked", false),
+                tagPolicy = o.optString("tag_policy").let { if (it == "null" || it.isEmpty()) "everyone" else it },
+            )
+        } catch (e: Exception) {
+            netLog("privacy", "parse ${e.message}")
+            PrivacySettings()
+        }
+    }
+
+    fun savePrivacy(s: PrivacySettings): String? {
+        val uid = prefs.getString(KEY_USER, null) ?: return "مفيش جلسة"
+        val payload = JSONObject()
+            .put("hide_followers", s.hideFollowers)
+            .put("hide_following", s.hideFollowing)
+            .put("hide_friends", s.hideFriends)
+            .put("account_locked", s.locked)
+            .put("tag_policy", s.tagPolicy)
+            .toString()
+        val res = authedSend("PATCH", "/rest/v1/profiles?id=eq.$uid", payload)
+        android.util.Log.i(
+            "WanasPrivacy",
+            "save http=${res.first} followers=${s.hideFollowers} following=${s.hideFollowing} " +
+                "friends=${s.hideFriends} locked=${s.locked} tags=${s.tagPolicy}",
+        )
+        return if (res.first in 200..299) null else "الحفظ فشل: HTTP ${res.first}"
     }
 }
