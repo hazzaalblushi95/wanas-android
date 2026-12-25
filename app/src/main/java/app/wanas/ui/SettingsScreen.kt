@@ -73,7 +73,9 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
         s = next
         scope.launch {
             val err = withContext(Dispatchers.IO) { client.savePrivacy(next) }
-            note = err ?: Lang.t("settings.saved")
+            // بنخزّن علامة بدل النص المترجم: النص بيتحسب وقت الرسم، فلو المستخدم
+            // غيّر اللغة بعد الحفظ السطر مايفضلش بلغة قديمة.
+            note = err ?: "__saved__"
         }
     }
 
@@ -211,7 +213,11 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
         }
         if (note.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Text(note, style = MaterialTheme.typography.bodySmall, color = c.goldText)
+            Text(
+                if (note == "__saved__") Lang.t("settings.saved") else note,
+                style = MaterialTheme.typography.bodySmall,
+                color = c.goldText,
+            )
         }
         Spacer(Modifier.height(20.dp))
     }
