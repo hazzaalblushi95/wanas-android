@@ -1,4 +1,4 @@
-"""يكتب نص جوّه خانة بالـcontent-desc ويتأكد إن النص دخل فعلًا (مع إعادة محاولة).
+"""يكتب نص جوّه خانة بالـcontent-desc — بيفضّي الخانة الأول وبيتأكد إن النص دخل فعلًا.
 
 الاستخدام: python3 scripts/type_into.py "اسم الشلّة" "Shalla-12345"
 """
@@ -32,6 +32,19 @@ def find(desc: str):
     return None
 
 
+def clear_field() -> None:
+    """بيمسح اللي في الخانة: يروح لآخر النص ويدوس backspace مرات كفاية.
+
+    من غير ده الكتابة بتتجمّع فوق القديم والاسم بيطلع ملزوق في بعضه.
+    """
+    subprocess.run(["adb", "shell", "input", "keyevent", "KEYCODE_MOVE_END"],
+                   capture_output=True)
+    subprocess.run(["adb", "shell",
+                    "for i in $(seq 1 80); do input keyevent 67; done"],
+                   capture_output=True)
+    time.sleep(0.6)
+
+
 def main() -> int:
     desc, text = sys.argv[1], sys.argv[2]
     for attempt in range(1, 5):
@@ -40,9 +53,14 @@ def main() -> int:
             print(f"not found: {desc} (attempt {attempt})")
             time.sleep(1.5)
             continue
-        x, y, _ = hit
+        x, y, current = hit
         subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], capture_output=True)
         time.sleep(1.2)
+        clear_field()
+        cleaned = find(desc)
+        if cleaned and (cleaned[2] or "").strip():
+            print(f"retry: {desc} (attempt {attempt}) field not empty: {cleaned[2]!r}")
+            continue
         subprocess.run(["adb", "shell", "input", "text", text.replace(" ", "%s")],
                        capture_output=True)
         time.sleep(1.5)

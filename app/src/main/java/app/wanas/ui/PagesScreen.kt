@@ -234,7 +234,7 @@ fun PagesScreen(client: SupabaseClient, onBack: () -> Unit) {
                         .background(c.surface, RoundedCornerShape(16.dp))
                         .clickable { openPage = pg.id }
                         .padding(14.dp)
-                        .semantics { contentDescription = "صفحة ${pg.name}" },
+                        .semantics { contentDescription = "صف الصفحة ${pg.name}" },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {

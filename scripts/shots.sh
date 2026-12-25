@@ -650,7 +650,7 @@ adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.categor
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
 python3 scripts/find_and_tap_deep.py "الشّلة" 8 && sleep 4
-python3 scripts/find_and_tap_deep.py "شلّة $SQ" 8 || python3 scripts/find_and_tap_deep.py "شلّة " 6
+python3 scripts/find_and_tap_deep.py "صف الشلّة $SQ" 8 || python3 scripts/find_and_tap_deep.py "صف الشلّة" 6
 sleep 5 && echo "SQUAD_ROW_OPENED"
 adb logcat -d | grep -a "WanasSquad" | tail -8 > shots/squads-detail-log.txt || true
 cat shots/squads-detail-log.txt
@@ -682,7 +682,7 @@ adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.categor
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
 python3 scripts/find_and_tap_deep.py "الصفحات" 8 && sleep 4
-python3 scripts/find_and_tap_deep.py "صفحة $PG" 8 || python3 scripts/find_and_tap_deep.py "صفحة " 6
+python3 scripts/find_and_tap_deep.py "صف الصفحة $PG" 8 || python3 scripts/find_and_tap_deep.py "صف الصفحة" 6
 sleep 5 && echo "PAGE_ROW_OPENED"
 adb logcat -d | grep -a "WanasPage" | tail -6 > shots/pages-detail-log.txt || true
 cat shots/pages-detail-log.txt

@@ -368,7 +368,7 @@ fun SquadsScreen(client: SupabaseClient, onBack: () -> Unit) {
                         .background(c.surface, RoundedCornerShape(16.dp))
                         .clickable { openSquad = sq.id }
                         .padding(14.dp)
-                        .semantics { contentDescription = "شلّة ${sq.name}" },
+                        .semantics { contentDescription = "صف الشلّة ${sq.name}" },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(sq.emoji, style = MaterialTheme.typography.titleMedium)

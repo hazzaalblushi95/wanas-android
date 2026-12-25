@@ -33,6 +33,7 @@ for attempt in range(tries):
     except Exception:
         time.sleep(2)
         continue
+    candidates = []
     for node in root.iter("node"):
         label = (node.get("text") or "") + " " + (node.get("content-desc") or "")
         if needle in label:
@@ -42,13 +43,17 @@ for attempt in range(tries):
             # عقدة من غير مساحة (0,0)-(0,0) مش بتتضغط فعلًا — الضغطة بتروح للركن
             if nums[2] <= nums[0] or nums[3] <= nums[1]:
                 continue
-            cx, cy = (nums[0] + nums[2]) // 2, (nums[1] + nums[3]) // 2
-            if long_press:
-                subprocess.run(["adb", "shell", "input", "swipe", str(cx), str(cy), str(cx), str(cy), "900"])
-            else:
-                subprocess.run(["adb", "shell", "input", "tap", str(cx), str(cy)])
-            print(("long-pressed: " if long_press else "tapped: "), needle, cx, cy)
-            sys.exit(0)
+            candidates.append(nums)
+    # الأفضل اللي ظاهر بالكامل على الشاشة — العقدة اللي برّه الشاشة الضغطة عليها بتروح غلط
+    onscreen = [n for n in candidates if n[0] >= 0 and n[1] >= 0 and n[2] <= 1080 and n[3] <= 2400]
+    for nums in (onscreen or candidates):
+        cx, cy = (nums[0] + nums[2]) // 2, (nums[1] + nums[3]) // 2
+        if long_press:
+            subprocess.run(["adb", "shell", "input", "swipe", str(cx), str(cy), str(cx), str(cy), "900"])
+        else:
+            subprocess.run(["adb", "shell", "input", "tap", str(cx), str(cy)])
+        print(("long-pressed: " if long_press else "tapped: "), needle, cx, cy)
+        sys.exit(0)
     time.sleep(2)
 print("not found:", needle)
 sys.exit(1)
