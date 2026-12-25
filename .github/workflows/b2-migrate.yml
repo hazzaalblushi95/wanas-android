@@ -1,6 +1,8 @@
 name: B2 media migration
 
 on:
+  push:
+    branches: [b2-migrate]
   workflow_dispatch:
     inputs:
       buckets:
