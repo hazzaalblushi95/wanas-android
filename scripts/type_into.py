@@ -56,11 +56,10 @@ def main() -> int:
         x, y, current = hit
         subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], capture_output=True)
         time.sleep(1.2)
+        # بنفضّي الخانة الأول (الكتابة بتتجمّع فوق القديم لو ما فضّيناهاش)،
+        # وبنحكم على النجاح من ظهور النص نفسه — مش من فراغ الخانة،
+        # لأن الـplaceholder بيظهر في شجرة الـUI وكأنه نص.
         clear_field()
-        cleaned = find(desc)
-        if cleaned and (cleaned[2] or "").strip():
-            print(f"retry: {desc} (attempt {attempt}) field not empty: {cleaned[2]!r}")
-            continue
         subprocess.run(["adb", "shell", "input", "text", text.replace(" ", "%s")],
                        capture_output=True)
         time.sleep(1.5)

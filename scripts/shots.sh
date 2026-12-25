@@ -868,7 +868,13 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
-python3 scripts/find_and_tap_deep.py "بطاقات شكر" 14 && sleep 4 && echo "THANKS_OPENED"
+for attempt in 1 2 3; do
+  python3 scripts/find_and_tap_deep.py "بطاقات شكر" 14 >/dev/null 2>&1; sleep 4
+  adb shell uiautomator dump /sdcard/thcheck.xml >/dev/null 2>&1
+  adb shell cat /sdcard/thcheck.xml > shots/thanks-check.xml 2>/dev/null || true
+  if grep -q "شاشة بطاقات الشكر" shots/thanks-check.xml; then echo "THANKS_OPENED"; break; fi
+  adb shell input swipe 540 1900 540 1300 300; sleep 2
+done
 adb logcat -d | grep -a "WanasThanks: count=" | tail -1 > shots/thanks-log.txt || true
 cat shots/thanks-log.txt
 grep -q "WanasThanks: count=" shots/thanks-log.txt && echo "THANKS_OK" || echo "THANKS_FAILED"
@@ -958,8 +964,14 @@ grep -q "dir=ltr" shots/lang-log.txt && echo "LANG_DIR_LTR" || echo "LANG_DIR_LT
 adb exec-out screencap -p > shots/07bz-lang-english.png
 python3 scripts/find_and_tap.py "رجوع من الإعدادات" >/dev/null 2>&1; sleep 3
 adb exec-out screencap -p > shots/07bz2-tabs-english.png
-python3 scripts/find_and_tap.py "الإعدادات" >/dev/null 2>&1; sleep 3
-python3 scripts/find_and_tap_deep.py "لغة العربية" 8 && sleep 3 && echo "LANG_TAPPED_AR"
+for attempt in 1 2 3; do
+  python3 scripts/find_and_tap_deep.py "الإعدادات" 16 >/dev/null 2>&1; sleep 4
+  adb shell uiautomator dump /sdcard/lgcheck.xml >/dev/null 2>&1
+  adb shell cat /sdcard/lgcheck.xml > shots/lang-check.xml 2>/dev/null || true
+  if grep -q "شاشة الإعدادات" shots/lang-check.xml; then echo "LANG_SETTINGS_REOPENED"; break; fi
+  adb shell input swipe 540 1900 540 1300 300; sleep 2
+done
+python3 scripts/find_and_tap_deep.py "لغة العربية" 10 && sleep 3 && echo "LANG_TAPPED_AR"
 adb logcat -d | grep -a "WanasLang" | tail -5 > shots/lang-log2.txt || true
 cat shots/lang-log2.txt
 grep -q "LANG_SET code=ar rtl=true" shots/lang-log2.txt && echo "LANG_AR_OK" || echo "LANG_AR_FAILED"

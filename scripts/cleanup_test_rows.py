@@ -105,4 +105,21 @@ if status == 200 and isinstance(pages, list):
 else:
     print("PAGES_READ_FAILED", status, str(pages)[:200])
 
+# ===== رابط البروفايل الملزوق =====
+s, rows = call(f"/rest/v1/profiles?select=id,username,link_url&id=eq.{uid}", headers=auth)
+if s == 200 and isinstance(rows, list) and rows:
+    prof = rows[0]
+    link = prof.get("link_url") or ""
+    if link.count("wanas.ap") >= 2:
+        fixed = "https://wanas.app/@" + (prof.get("username") or "")
+        c, b = call(
+            f"/rest/v1/profiles?id=eq.{uid}",
+            {"link_url": fixed},
+            headers={**auth, "Prefer": "return=minimal"},
+            method="PATCH",
+        )
+        print("FIXED_PROFILE_LINK", c, fixed, "was_len=" + str(len(link)))
+    else:
+        print("PROFILE_LINK_OK len=" + str(len(link)))
+
 print("CLEANUP_DONE")

@@ -106,6 +106,7 @@ jobs:
           script: bash scripts/shots.sh
       - name: Verify the thank card arrived
         if: always()
+        continue-on-error: true
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}

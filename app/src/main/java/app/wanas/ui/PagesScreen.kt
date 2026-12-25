@@ -292,7 +292,11 @@ private fun PageDetail(client: SupabaseClient, pageId: String, onBack: () -> Uni
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Text("@" + pg.handle, style = MaterialTheme.typography.bodySmall, color = c.muted)
+            LtrText(
+                text = "@" + pg.handle,
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+            )
             pg.category?.let {
                 Spacer(Modifier.height(2.dp))
                 Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted)
