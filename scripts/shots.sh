@@ -654,7 +654,7 @@ python3 scripts/find_and_tap_deep.py "شلّة $SQ" 8 || python3 scripts/find_an
 sleep 5 && echo "SQUAD_ROW_OPENED"
 adb logcat -d | grep -a "WanasSquad" | tail -8 > shots/squads-detail-log.txt || true
 cat shots/squads-detail-log.txt
-grep -q "members squad=" shots/squads-detail-log.txt && echo "SQUAD_MEMBERS_OK" || echo "SQUAD_MEMBERS_FAILED"
+grep -q "WanasSquad: detail id=" shots/squads-detail-log.txt && echo "SQUAD_MEMBERS_OK" || echo "SQUAD_MEMBERS_FAILED"
 adb exec-out screencap -p > shots/07av-squad-detail.png
 python3 scripts/find_and_tap.py "انسخ كود الشلّة" && sleep 2 && echo "SQUAD_CODE_COPIED"
 adb exec-out screencap -p > shots/07aw-squad-code.png
@@ -686,7 +686,7 @@ python3 scripts/find_and_tap_deep.py "صفحة $PG" 8 || python3 scripts/find_an
 sleep 5 && echo "PAGE_ROW_OPENED"
 adb logcat -d | grep -a "WanasPage" | tail -6 > shots/pages-detail-log.txt || true
 cat shots/pages-detail-log.txt
-grep -q "detail id=" shots/pages-detail-log.txt && echo "PAGE_DETAIL_OK" || echo "PAGE_DETAIL_FAILED"
+grep -q "WanasPage: detail id=" shots/pages-detail-log.txt && echo "PAGE_DETAIL_OK" || echo "PAGE_DETAIL_FAILED"
 adb exec-out screencap -p > shots/07ba-page-detail.png
 python3 scripts/find_and_tap.py "رجوع من تفاصيل الصفحة" >/dev/null 2>&1; sleep 2
 
