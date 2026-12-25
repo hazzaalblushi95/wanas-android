@@ -1,0 +1,245 @@
+#!/usr/bin/env bash
+# سويت مركزة: الشاشات اللي محتاجة دليل بس — أسرع بكتير من السويت الكاملة وبتبلّغ صح.
+PKG=app.wanas
+mkdir -p shots
+adb install -r apk/app-debug.apk
+adb shell settings put global window_animation_scale 0 || true
+adb shell cmd uimode night yes || true
+
+bash scripts/ensure_app.sh
+echo "=== 0) cold start + logcat (ليه التطبيق مش بيطلع في المقدمة) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 25
+adb shell dumpsys activity activities | grep -E "ResumedActivity" > shots/start-activity.txt 2>/dev/null || true
+cat shots/start-activity.txt
+adb logcat -d > shots/logcat-start.txt 2>/dev/null || true
+adb exec-out screencap -p > shots/00-cold-start.png
+grep -aE "FATAL EXCEPTION|AndroidRuntime|app.wanas" shots/logcat-start.txt | head -60 || true
+echo "##### login"
+echo "=== 3) real login with test account ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "البريد الإلكتروني" && adb shell input text "$QA_EMAIL"
+python3 scripts/find_and_tap.py "كلمة المرور" && adb shell input text "${QA_PASSWORD//!/\\!}"
+adb shell input keyevent 4
+sleep 2
+adb shell uiautomator dump /sdcard/em.xml >/dev/null 2>&1; adb shell cat /sdcard/em.xml > shots/ui-email-typed.xml
+if grep -q "$QA_EMAIL" shots/ui-email-typed.xml; then echo "EMAIL_CHECK_OK"; else echo "EMAIL_CHECK_BAD"; fi
+python3 scripts/find_and_tap.py "دخول"
+sleep 16
+adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1; if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then echo "LOGIN_OK"; else echo "LOGIN_FAILED"; fi
+adb exec-out screencap -p > shots/03-home-dark.png
+SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
+SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
+bash scripts/ensure_app.sh
+echo "##### squads"
+echo "=== 4c19) squads: create, open, members, invite code (row 264) ==="
+bash scripts/ensure_app.sh
+SQ="Shalla-$RANDOM"
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
+python3 scripts/find_and_tap_deep.py "الشّلة" 6 && sleep 4 && echo "SQUADS_OPENED"
+adb exec-out screencap -p > shots/07at-squads.png
+adb logcat -d | grep -a "WanasSquad" | tail -5 > shots/squads-log.txt || true
+cat shots/squads-log.txt
+python3 scripts/find_and_tap.py "أنشئ شلّة" && sleep 2 && echo "SQUAD_FORM_OPENED"
+python3 scripts/type_into.py "اسم الشلّة" "$SQ" || echo "SQUAD_TYPE_FAILED"
+adb shell input keyevent 111; sleep 2
+adb shell uiautomator dump /sdcard/sqname.xml >/dev/null 2>&1; adb shell cat /sdcard/sqname.xml > shots/squad-name.xml
+grep -q "$SQ" shots/squad-name.xml && echo "SQUAD_NAME_TYPED" || echo "SQUAD_NAME_MISSING"
+adb exec-out screencap -p > shots/07au-squad-form.png
+python3 scripts/find_and_tap.py "اعمل الشلّة" && sleep 8 && echo "SQUAD_CREATE_TAPPED"
+adb logcat -d | grep -a "WanasSquad" | tail -8 > shots/squads-create-log.txt || true
+cat shots/squads-create-log.txt
+grep -q "create ok=true" shots/squads-create-log.txt && echo "SQUAD_CREATED" || echo "SQUAD_CREATE_FAILED"
+adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 10
+bash scripts/wait_home.sh
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
+python3 scripts/find_and_tap_deep.py "الشّلة" 8 && sleep 4
+python3 scripts/find_and_tap_deep.py "صف الشلّة $SQ" 8 || python3 scripts/find_and_tap_deep.py "صف الشلّة" 6
+sleep 5 && echo "SQUAD_ROW_OPENED"
+adb logcat -d | grep -a "WanasSquad" | tail -8 > shots/squads-detail-log.txt || true
+cat shots/squads-detail-log.txt
+grep -q "WanasSquad: detail id=" shots/squads-detail-log.txt && echo "SQUAD_MEMBERS_OK" || echo "SQUAD_MEMBERS_FAILED"
+adb exec-out screencap -p > shots/07av-squad-detail.png
+python3 scripts/find_and_tap.py "انسخ كود الشلّة" && sleep 2 && echo "SQUAD_CODE_COPIED"
+adb exec-out screencap -p > shots/07aw-squad-code.png
+python3 scripts/find_and_tap.py "رجوع من تفاصيل الشلّة" >/dev/null 2>&1; sleep 2
+adb exec-out screencap -p > shots/07ax-squads-list.png
+
+bash scripts/ensure_app.sh
+echo "##### pages"
+echo "=== 4c20) pages: create + open (row 264) ==="
+bash scripts/ensure_app.sh
+PG="Wanas-Page-$RANDOM"
+HND="wanaspage$RANDOM"
+python3 scripts/find_and_tap.py "رجوع من الشلّة" >/dev/null 2>&1; sleep 3
+python3 scripts/find_and_tap_deep.py "الصفحات" 6 && sleep 4
+# لو الضغطة وقعت على شريط التنقّل، بنسحب ونعيد مرة كمان قبل ما نحكم بالفشل
+for attempt in 1 2 3; do
+  adb shell uiautomator dump /sdcard/pgcheck.xml >/dev/null 2>&1
+  adb shell cat /sdcard/pgcheck.xml > shots/pages-check.xml 2>/dev/null || true
+  if grep -q "شاشة الصفحات" shots/pages-check.xml; then echo "PAGES_OPENED"; break; fi
+  adb shell input swipe 540 1900 540 1200 300; sleep 2
+  python3 scripts/find_and_tap_deep.py "الصفحات" 4 >/dev/null 2>&1; sleep 3
+done
+adb exec-out screencap -p > shots/07ay-pages.png
+python3 scripts/find_and_tap.py "اعمل صفحة" && sleep 2 && echo "PAGE_FORM_OPENED"
+python3 scripts/type_into.py "اسم الصفحة" "$PG" || echo "PAGE_TYPE_FAILED"
+python3 scripts/type_into.py "هاندل الصفحة" "$HND" || echo "PAGE_HANDLE_TYPE_FAILED"
+adb shell input keyevent 111; sleep 2
+adb shell uiautomator dump /sdcard/pgname.xml >/dev/null 2>&1; adb shell cat /sdcard/pgname.xml > shots/page-name.xml
+grep -q "$HND" shots/page-name.xml && echo "PAGE_NAME_TYPED" || echo "PAGE_NAME_MISSING"
+adb exec-out screencap -p > shots/07az-page-form.png
+python3 scripts/find_and_tap.py "أنشئ الصفحة" && sleep 8 && echo "PAGE_CREATE_TAPPED"
+adb logcat -d | grep -a "WanasPage" | tail -8 > shots/pages-log.txt || true
+cat shots/pages-log.txt
+grep -q "create ok=true" shots/pages-log.txt && echo "PAGE_CREATED" || echo "PAGE_CREATE_FAILED"
+adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 10
+bash scripts/wait_home.sh
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
+python3 scripts/find_and_tap_deep.py "الصفحات" 8 && sleep 4
+for attempt in 1 2 3; do
+  adb shell uiautomator dump /sdcard/pgcheck.xml >/dev/null 2>&1
+  adb shell cat /sdcard/pgcheck.xml > shots/pages-check.xml 2>/dev/null || true
+  if grep -q "شاشة الصفحات" shots/pages-check.xml; then echo "PAGES_REOPENED"; break; fi
+  adb shell input swipe 540 1900 540 1200 300; sleep 2
+  python3 scripts/find_and_tap_deep.py "الصفحات" 4 >/dev/null 2>&1; sleep 3
+done
+python3 scripts/find_and_tap_deep.py "صف الصفحة $PG" 8 || python3 scripts/find_and_tap_deep.py "صف الصفحة" 6
+sleep 5 && echo "PAGE_ROW_OPENED"
+adb logcat -d | grep -a "WanasPage" | tail -6 > shots/pages-detail-log.txt || true
+cat shots/pages-detail-log.txt
+grep -q "WanasPage: detail id=" shots/pages-detail-log.txt && echo "PAGE_DETAIL_OK" || echo "PAGE_DETAIL_FAILED"
+adb exec-out screencap -p > shots/07ba-page-detail.png
+python3 scripts/find_and_tap.py "رجوع من تفاصيل الصفحة" >/dev/null 2>&1; sleep 2
+
+bash scripts/ensure_app.sh
+echo "##### thanks"
+echo "=== 4c28) thank cards (row 269) ==="
+bash scripts/ensure_app.sh
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+for attempt in 1 2 3; do
+  python3 scripts/find_and_tap_deep.py "بطاقات شكر" 14 >/dev/null 2>&1; sleep 4
+  adb shell uiautomator dump /sdcard/thcheck.xml >/dev/null 2>&1
+  adb shell cat /sdcard/thcheck.xml > shots/thanks-check.xml 2>/dev/null || true
+  if grep -q "شاشة بطاقات الشكر" shots/thanks-check.xml; then echo "THANKS_OPENED"; break; fi
+  adb shell input swipe 540 1900 540 1300 300; sleep 2
+done
+adb logcat -d | grep -a "WanasThanks: count=" | tail -1 > shots/thanks-log.txt || true
+cat shots/thanks-log.txt
+grep -q "WanasThanks: count=" shots/thanks-log.txt && echo "THANKS_OK" || echo "THANKS_FAILED"
+python3 scripts/find_and_tap.py "بحث عن شخص" >/dev/null 2>&1; sleep 1
+adb shell input text "a" 2>/dev/null || true
+sleep 4
+adb exec-out screencap -p > shots/07bs-thanks.png
+
+# إرسال فعلي للحساب التاني — البحث بيوزر لاتيني، والبطاقة بتتحقق بعد الران
+python3 scripts/type_into.py "بحث عن شخص" "wanasqa2" || echo "THANKS_SEARCH_TYPE_FAILED"
+sleep 4
+adb exec-out screencap -p > shots/07bs2-thanks-search.png
+python3 scripts/find_and_tap_deep.py "شخص " 4 && sleep 2 && echo "THANKS_PICKED"
+python3 scripts/type_into.py "نص الشكر" "thanks qa2" || echo "THANKS_MSG_TYPE_FAILED"
+adb shell input keyevent 111; sleep 1
+adb exec-out screencap -p > shots/07bs3-thanks-filled.png
+python3 scripts/find_and_tap.py "ابعت البطاقة" && sleep 6 && echo "THANKS_SEND_TAPPED"
+adb logcat -d | grep -a "WanasThanks: send" | tail -3 > shots/thanks-send-log.txt || true
+cat shots/thanks-send-log.txt
+grep -q "WanasThanks: send http=201" shots/thanks-send-log.txt && echo "THANKS_SENT" || echo "THANKS_SEND_FAILED"
+adb exec-out screencap -p > shots/07bs4-thanks-sent.png
+python3 scripts/find_and_tap.py "رجوع من الشكر" >/dev/null 2>&1; sleep 2
+
+bash scripts/ensure_app.sh
+echo "##### language"
+echo "=== 4c31b) language: English (LTR) then back to Arabic (row 279) ==="
+bash scripts/ensure_app.sh
+python3 scripts/find_and_tap_deep.py "لغة English" 6 && sleep 3 && echo "LANG_TAPPED_EN"
+adb logcat -d | grep -a "WanasLang" | tail -5 > shots/lang-log.txt || true
+cat shots/lang-log.txt
+grep -q "LANG_SET code=en rtl=false" shots/lang-log.txt && echo "LANG_EN_OK" || echo "LANG_EN_FAILED"
+grep -q "dir=ltr" shots/lang-log.txt && echo "LANG_DIR_LTR" || echo "LANG_DIR_LTR_FAILED"
+adb exec-out screencap -p > shots/07bz-lang-english.png
+python3 scripts/find_and_tap.py "رجوع من الإعدادات" >/dev/null 2>&1; sleep 3
+adb exec-out screencap -p > shots/07bz2-tabs-english.png
+for attempt in 1 2 3; do
+  python3 scripts/find_and_tap_deep.py "الإعدادات" 16 >/dev/null 2>&1; sleep 4
+  adb shell uiautomator dump /sdcard/lgcheck.xml >/dev/null 2>&1
+  adb shell cat /sdcard/lgcheck.xml > shots/lang-check.xml 2>/dev/null || true
+  if grep -q "شاشة الإعدادات" shots/lang-check.xml; then echo "LANG_SETTINGS_REOPENED"; break; fi
+  adb shell input swipe 540 1900 540 1300 300; sleep 2
+done
+python3 scripts/find_and_tap_deep.py "لغة العربية" 10 && sleep 3 && echo "LANG_TAPPED_AR"
+adb logcat -d | grep -a "WanasLang" | tail -5 > shots/lang-log2.txt || true
+cat shots/lang-log2.txt
+grep -q "LANG_SET code=ar rtl=true" shots/lang-log2.txt && echo "LANG_AR_OK" || echo "LANG_AR_FAILED"
+adb exec-out screencap -p > shots/07bz3-lang-arabic.png
+python3 scripts/find_and_tap.py "رجوع من الإعدادات" >/dev/null 2>&1; sleep 2
+
+bash scripts/ensure_app.sh
+echo "##### upload queue"
+echo "=== 4c32) offline upload queue (row 282) ==="
+bash scripts/ensure_app.sh
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
+sleep 12
+bash scripts/clear_dialog.sh
+adb shell cmd connectivity airplane-mode enable || true
+sleep 6
+adb shell settings get global airplane_mode_on
+python3 scripts/find_and_tap.py "اكتب بوست" && sleep 3 && echo "UPLOAD_COMPOSER_OPENED"
+python3 scripts/type_into.py "نص البوست" "بوست من غير نت $RANDOM" || echo "UPLOAD_TYPE_FAILED"
+adb shell input keyevent 111; sleep 1
+python3 scripts/find_and_tap.py "نشر البوست" && sleep 5 && echo "UPLOAD_PUBLISH_TAPPED"
+adb logcat -d | grep -a "WanasUpload" | tail -6 > shots/upload-queue-log.txt || true
+cat shots/upload-queue-log.txt
+grep -q "WanasUpload: queued" shots/upload-queue-log.txt && echo "UPLOAD_QUEUED" || echo "UPLOAD_QUEUE_FAILED"
+adb exec-out screencap -p > shots/07ca-upload-queued.png
+python3 scripts/find_and_tap.py "إغلاق شيت الكتابة" >/dev/null 2>&1 || adb shell input keyevent 4
+sleep 4
+adb exec-out screencap -p > shots/07ca2-upload-queue-chip.png
+adb shell cmd connectivity airplane-mode disable || true
+sleep 30
+adb logcat -d | grep -a "WanasUpload" | tail -10 > shots/upload-drain-log.txt || true
+cat shots/upload-drain-log.txt
+grep -q "drained id=.* ok=true" shots/upload-drain-log.txt && echo "UPLOAD_DRAINED" || echo "UPLOAD_DRAIN_FAILED"
+adb exec-out screencap -p > shots/07cb-upload-drained.png
+
+bash scripts/ensure_app.sh
+echo "##### deep link"
+echo "=== 4c33) deep link: open a post from a link (row 288) ==="
+bash scripts/ensure_app.sh
+PID=$(python3 scripts/last_post_id.py 2>/dev/null | tr -d '\r')
+echo "DEEPLINK_TARGET $PID"
+if [ -n "$PID" ]; then
+  adb shell am force-stop $PKG
+  sleep 2
+  adb shell am start -a android.intent.action.VIEW -d "wanas://post/$PID" $PKG >/dev/null 2>&1 && echo "DEEPLINK_LAUNCHED"
+  sleep 14
+  adb logcat -d | grep -a "WanasDeepLink" | tail -8 > shots/deeplink-log.txt || true
+  cat shots/deeplink-log.txt
+  grep -q "DEEPLINK_POST id=$PID shown=true" shots/deeplink-log.txt && echo "DEEPLINK_POST_OK" || echo "DEEPLINK_POST_FAILED"
+  adb exec-out screencap -p > shots/07cc-deeplink-post.png
+  python3 scripts/find_and_tap.py "رجوع من رابط المنشور" >/dev/null 2>&1; sleep 2
+else
+  echo "DEEPLINK_NO_POST_ID"
+fi
+
+bash scripts/ensure_app.sh
+adb logcat -d > shots/logcat-end.txt 2>/dev/null || true
+echo "FOCUS_DONE"
