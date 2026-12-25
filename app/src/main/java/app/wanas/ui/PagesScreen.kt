@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
+import app.wanas.data.PagePost
 import app.wanas.data.PageRow
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
@@ -264,6 +265,12 @@ private fun PageDetail(client: SupabaseClient, pageId: String, onBack: () -> Uni
     var coverUrl by remember { mutableStateOf<String?>(null) }
     var avatarUrl by remember { mutableStateOf<String?>(null) }
     var confirming by remember { mutableStateOf(false) }
+    var followers by remember { mutableStateOf<Int?>(null) }
+    var following by remember { mutableStateOf(false) }
+    var posts by remember { mutableStateOf<List<PagePost>?>(null) }
+    var draft by remember { mutableStateOf("") }
+    var posting by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
 
     suspend fun sign(path: String?): String? {
         if (path.isNullOrBlank()) return null
@@ -277,10 +284,17 @@ private fun PageDetail(client: SupabaseClient, pageId: String, onBack: () -> Uni
         coverUrl = sign(pg?.coverUrl)
         avatarUrl = sign(pg?.avatarUrl)
         loaded = true
+        val fc = withContext(Dispatchers.IO) { client.pageFollowersCount(pageId) }
+        val fol = withContext(Dispatchers.IO) { client.isFollowingPage(pageId) }
+        val ps = withContext(Dispatchers.IO) { client.pagePosts(pageId) }
+        followers = fc
+        following = fol
+        posts = ps
         android.util.Log.i(
             "WanasPage",
             "detail id=$pageId name=${pg?.name} handle=${pg?.handle} mine=${pg?.mine} " +
-                "cover=${pg?.coverUrl != null} avatar=${pg?.avatarUrl != null}",
+                "cover=${pg?.coverUrl != null} avatar=${pg?.avatarUrl != null} " +
+                "followers=$fc following=$fol posts=${ps.size}",
         )
     }
 
@@ -375,6 +389,56 @@ private fun PageDetail(client: SupabaseClient, pageId: String, onBack: () -> Uni
                     style = MaterialTheme.typography.bodySmall,
                     color = c.goldText,
                 )
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${followers ?: 0} ${Lang.t("pages.followers")}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.text,
+                        modifier = Modifier.semantics { contentDescription = "عدد متابعين الصفحة" },
+                    )
+                    if (!pg.mine) {
+                        Spacer(Modifier.padding(horizontal = 6.dp))
+                        Text(
+                            if (following) Lang.t("pages.following") else Lang.t("pages.follow"),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (following) c.muted else c.background,
+                            modifier = Modifier
+                                .background(
+                                    if (following) c.surface2 else c.gold,
+                                    RoundedCornerShape(999.dp),
+                                )
+                                .clickable {
+                                    scope.launch {
+                                        val ok = withContext(Dispatchers.IO) {
+                                            if (following) client.unfollowPage(pg.id) else client.followPage(pg.id)
+                                        }
+                                        if (ok) {
+                                            val now = withContext(Dispatchers.IO) { client.pageFollowersCount(pg.id) }
+                                            followers = now
+                                            following = !following
+                                            note = null
+                                            android.util.Log.i(
+                                                "WanasPage",
+                                                "follow ok=true page=${pg.id} following=$following count=$now",
+                                            )
+                                        } else {
+                                            note = Lang.t("pages.followFailed")
+                                            android.util.Log.i("WanasPage", "follow ok=false page=${pg.id}")
+                                        }
+                                    }
+                                }
+                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                .semantics {
+                                    contentDescription = if (following) "إلغاء متابعة الصفحة" else "متابعة الصفحة"
+                                },
+                        )
+                    }
+                }
+                note?.let { msg ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(msg, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                }
                 Spacer(Modifier.height(10.dp))
                 Text(
                     pg.about?.takeIf { it.isNotBlank() } ?: Lang.t("pages.noAbout"),
@@ -393,18 +457,120 @@ private fun PageDetail(client: SupabaseClient, pageId: String, onBack: () -> Uni
                 Spacer(Modifier.height(16.dp))
                 Text(Lang.t("pages.postsTitle"), style = MaterialTheme.typography.titleSmall, color = c.text)
                 Spacer(Modifier.height(6.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(c.surface, RoundedCornerShape(16.dp))
-                        .padding(14.dp)
-                        .semantics { contentDescription = "منشورات الصفحة فاضية" },
-                ) {
+                val list = posts
+                if (list == null) {
                     Text(
-                        Lang.t("pages.postsEmpty"),
+                        Lang.t("pages.loadingPosts"),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                     )
+                } else if (list.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface, RoundedCornerShape(16.dp))
+                            .padding(14.dp)
+                            .semantics { contentDescription = "منشورات الصفحة فاضية" },
+                    ) {
+                        Text(
+                            if (pg.mine) Lang.t("pages.postsEmptyMine") else Lang.t("pages.postsEmptyOther"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.muted,
+                        )
+                    }
+                } else {
+                    list.forEach { post ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp)
+                                .background(c.surface, RoundedCornerShape(16.dp))
+                                .padding(14.dp)
+                                .semantics { contentDescription = "منشور صفحة" },
+                        ) {
+                            Text(post.body, style = MaterialTheme.typography.bodyMedium, color = c.text)
+                            post.mediaType?.let { kind ->
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    if (kind.startsWith("video")) Lang.t("pages.postVideo") else Lang.t("pages.postImage"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = c.goldText,
+                                )
+                            }
+                            post.createdAt?.let { iso ->
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    iso.take(10),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = c.muted,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (pg.mine) {
+                    Spacer(Modifier.height(8.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface2, RoundedCornerShape(16.dp))
+                            .padding(12.dp)
+                            .semantics { contentDescription = "محرر منشور الصفحة" },
+                    ) {
+                        BasicTextField(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.text),
+                            cursorBrush = SolidColor(c.gold),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { contentDescription = "نص منشور الصفحة" },
+                            decorationBox = { inner ->
+                                if (draft.isEmpty()) {
+                                    Text(
+                                        Lang.t("pages.postPlaceholder"),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = c.muted,
+                                    )
+                                }
+                                inner()
+                            },
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            if (posting) Lang.t("common.loading") else Lang.t("pages.publish"),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = c.background,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(c.gold, RoundedCornerShape(999.dp))
+                                .clickable(enabled = !posting && draft.isNotBlank()) {
+                                    scope.launch {
+                                        posting = true
+                                        val ok = withContext(Dispatchers.IO) {
+                                            client.createPagePost(pg.id, draft)
+                                        }
+                                        if (ok) {
+                                            draft = ""
+                                            posts = withContext(Dispatchers.IO) { client.pagePosts(pg.id) }
+                                            note = Lang.t("pages.published")
+                                            android.util.Log.i(
+                                                "WanasPage",
+                                                "post created ok=true page=${pg.id} count=${posts?.size}",
+                                            )
+                                        } else {
+                                            note = Lang.t("pages.publishFailed")
+                                            android.util.Log.i("WanasPage", "post created ok=false page=${pg.id}")
+                                        }
+                                        posting = false
+                                    }
+                                }
+                                .padding(vertical = 12.dp)
+                                .semantics { contentDescription = "نشر منشور الصفحة" },
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(16.dp))
