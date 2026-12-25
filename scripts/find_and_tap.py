@@ -46,7 +46,9 @@ for attempt in range(tries):
             candidates.append(nums)
     # الأفضل اللي ظاهر بالكامل على الشاشة — العقدة اللي برّه الشاشة الضغطة عليها بتروح غلط
     onscreen = [n for n in candidates if n[0] >= 0 and n[1] >= 0 and n[2] <= 1080 and n[3] <= 2400]
-    for nums in (onscreen or candidates):
+    # وعقدة نصها جوّه شريط التنقّل السفلي مش بتتضغط — الضغطة بتروح للتبويب
+    safe = [n for n in onscreen if 120 <= (n[1] + n[3]) // 2 <= 2100]
+    for nums in (safe or onscreen or candidates):
         cx, cy = (nums[0] + nums[2]) // 2, (nums[1] + nums[3]) // 2
         if long_press:
             subprocess.run(["adb", "shell", "input", "swipe", str(cx), str(cy), str(cx), str(cy), "900"])

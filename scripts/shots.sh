@@ -671,7 +671,15 @@ echo "=== 4c20) pages: create + open (row 264) ==="
 PG="Wanas-Page-$RANDOM"
 HND="wanaspage$RANDOM"
 python3 scripts/find_and_tap.py "رجوع من الشلّة" >/dev/null 2>&1; sleep 3
-python3 scripts/find_and_tap_deep.py "الصفحات" 6 && sleep 4 && echo "PAGES_OPENED"
+python3 scripts/find_and_tap_deep.py "الصفحات" 6 && sleep 4
+# لو الضغطة وقعت على شريط التنقّل، بنسحب ونعيد مرة كمان قبل ما نحكم بالفشل
+for attempt in 1 2 3; do
+  adb shell uiautomator dump /sdcard/pgcheck.xml >/dev/null 2>&1
+  adb shell cat /sdcard/pgcheck.xml > shots/pages-check.xml 2>/dev/null || true
+  if grep -q "شاشة الصفحات" shots/pages-check.xml; then echo "PAGES_OPENED"; break; fi
+  adb shell input swipe 540 1900 540 1200 300; sleep 2
+  python3 scripts/find_and_tap_deep.py "الصفحات" 4 >/dev/null 2>&1; sleep 3
+done
 adb exec-out screencap -p > shots/07ay-pages.png
 python3 scripts/find_and_tap.py "اعمل صفحة" && sleep 2 && echo "PAGE_FORM_OPENED"
 python3 scripts/type_into.py "اسم الصفحة" "$PG" || echo "PAGE_TYPE_FAILED"
@@ -688,6 +696,13 @@ adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.categor
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
 python3 scripts/find_and_tap_deep.py "الصفحات" 8 && sleep 4
+for attempt in 1 2 3; do
+  adb shell uiautomator dump /sdcard/pgcheck.xml >/dev/null 2>&1
+  adb shell cat /sdcard/pgcheck.xml > shots/pages-check.xml 2>/dev/null || true
+  if grep -q "شاشة الصفحات" shots/pages-check.xml; then echo "PAGES_REOPENED"; break; fi
+  adb shell input swipe 540 1900 540 1200 300; sleep 2
+  python3 scripts/find_and_tap_deep.py "الصفحات" 4 >/dev/null 2>&1; sleep 3
+done
 python3 scripts/find_and_tap_deep.py "صف الصفحة $PG" 8 || python3 scripts/find_and_tap_deep.py "صف الصفحة" 6
 sleep 5 && echo "PAGE_ROW_OPENED"
 adb logcat -d | grep -a "WanasPage" | tail -6 > shots/pages-detail-log.txt || true
