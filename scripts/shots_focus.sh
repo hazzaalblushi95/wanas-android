@@ -243,6 +243,15 @@ for attempt in 1 2 3; do
 done
 python3 scripts/find_and_tap_deep.py "صفحة تانية Wanas QA2 Page" 8 && echo "OTHER_PAGE_ROW_OPENED"
 sleep 4
+# الخطوة بتتكرر على نفس البيانات، فلو إحنا متابعين من ران قديم بنلغي المتابعة الأول
+# عشان الاختبار يبدأ من حالة معروفة (مش متابع) — وإلا الضغطة بتبقى إلغاء متابعة.
+adb shell uiautomator dump /sdcard/pg0.xml >/dev/null 2>&1
+adb shell cat /sdcard/pg0.xml > shots/follow-state-initial.xml 2>/dev/null || true
+if grep -q "بتتابع" shots/follow-state-initial.xml; then
+  python3 scripts/find_and_tap.py "إلغاء متابعة الصفحة" >/dev/null 2>&1
+  sleep 5
+  echo "FOLLOW_RESET_TO_UNFOLLOWED"
+fi
 adb shell uiautomator dump /sdcard/pg1.xml >/dev/null 2>&1
 adb shell cat /sdcard/pg1.xml > shots/follow-before.xml 2>/dev/null || true
 if grep -q "متابعة" shots/follow-before.xml; then echo "FOLLOW_BUTTON_VISIBLE"; else echo "FOLLOW_BUTTON_MISSING"; fi
