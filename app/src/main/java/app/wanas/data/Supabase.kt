@@ -1317,7 +1317,13 @@ class SupabaseClient(context: Context) {
         val rest = paths.filter { !it.startsWith("dm-media/") }
         val out = LinkedHashMap<String, String>()
         if (rest.isNotEmpty()) out.putAll(signMedia(token, rest))
-        dm.forEach { ref ->
+        // اللي اتنقل لـB2 بيرجع تحويل من نفس الدالة بدل توقيع Supabase
+        val moved = b2Refs(dm)
+        moved.forEach { (path, ref) ->
+            out[path] = "${WanasConfig.SUPABASE_URL}/functions/v1/media-sign?r=" +
+                java.net.URLEncoder.encode(ref, "UTF-8").replace("%2F", "/")
+        }
+        dm.filter { !moved.containsKey(it) }.forEach { ref ->
             val path = ref.removePrefix("dm-media/")
             try {
                 val request = Request.Builder()
@@ -1352,10 +1358,20 @@ class SupabaseClient(context: Context) {
     fun signMedia(token: String, paths: List<String>): Map<String, String> {
         val want = paths.filter { it.isNotBlank() && !it.startsWith("http") }.distinct().take(60)
         if (want.isEmpty()) return paths.filter { it.startsWith("http") }.associateWith { it }
+        // المسارات اللي اتنقلت لـB2 بترجع من media_map كتحويل من نفس الدالة — الباقي بيتوقّع من Supabase.
+        val onB2 = b2Refs(want)
+        val rest = want.filter { !onB2.containsKey(it) }
+        val out = LinkedHashMap<String, String>()
+        onB2.forEach { (path, ref) ->
+            out[path] = "${WanasConfig.SUPABASE_URL}/functions/v1/media-sign?r=" +
+                java.net.URLEncoder.encode(ref, "UTF-8").replace("%2F", "/")
+        }
+        if (out.isNotEmpty()) android.util.Log.i("WanasMedia", "sign b2=${onB2.size} supabase=${rest.size}")
+        if (rest.isEmpty()) return out
         return try {
             val payload = JSONObject()
                 .put("action", "sign")
-                .put("paths", JSONArray(want))
+                .put("paths", JSONArray(rest))
                 .put("ttl", 21600)
                 .toString()
             val request = Request.Builder()
@@ -1368,12 +1384,37 @@ class SupabaseClient(context: Context) {
             http.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 netLog("signMedia", "http ${response.code}")
-                if (!response.isSuccessful) return emptyMap()
-                val urls = JSONObject(body).optJSONObject("urls") ?: return emptyMap()
-                urls.keys().asSequence().associateWith { urls.optString(it) }
+                if (!response.isSuccessful) return out
+                val urls = JSONObject(body).optJSONObject("urls") ?: return out
+                urls.keys().asSequence().forEach { k -> out[k] = urls.optString(k) }
+                out
             }
         } catch (e: Exception) {
             netLog("signMedia", "threw ${e.message}")
+            out
+        }
+    }
+
+    /** المسارات اللي اتنقلت لـB2 — من جدول media_map. أي فشل بيرجّع خريطة فاضية والتوقيع بيكمل من Supabase. */
+    private fun b2Refs(paths: List<String>): Map<String, String> {
+        if (paths.isEmpty()) return emptyMap()
+        val list = paths.joinToString(",") {
+            java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20")
+        }
+        val body = authedGet("/rest/v1/media_map?select=old_path,b2_ref&old_path=in.($list)") ?: return emptyMap()
+        return try {
+            val arr = JSONArray(body)
+            val out = LinkedHashMap<String, String>()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val p = o.optString("old_path")
+                val r = o.optString("b2_ref")
+                if (p.isNotEmpty() && r.startsWith("b2/")) out[p] = r
+            }
+            android.util.Log.i("WanasMedia", "b2Refs want=${paths.size} found=${out.size}")
+            out
+        } catch (e: Exception) {
+            netLog("b2Refs", "parse ${e.message}")
             emptyMap()
         }
     }
