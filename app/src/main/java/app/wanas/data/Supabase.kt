@@ -712,7 +712,7 @@ class SupabaseClient(context: Context) {
     }
 
     /** منشورات صاحب الحساب — للملف الشخصي. */
-    fun myPosts(limit: Int = 30): List<FeedPost> {
+    fun myPosts(limit: Int = 50): List<FeedPost> {
         if (!prefs.contains(KEY_TOKEN)) netLog("myPosts", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
         if (!prefs.contains(KEY_USER)) netLog("myPosts", "no uid in session")
