@@ -93,7 +93,12 @@ val Amiri = FontFamily(
 
 /** وضع الثيم المشترك: بيتغيّر من الإعدادات وبيأثر على الشل كله فورًا. */
 object ThemeMode {
-    var value by androidx.compose.runtime.mutableStateOf("system")
+    private val state = androidx.compose.runtime.mutableStateOf("system")
+    var value: String
+        get() = state.value
+        set(v) {
+            state.value = v
+        }
 }
 
 val WanasTypography = Typography(
