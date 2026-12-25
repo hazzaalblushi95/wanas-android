@@ -251,6 +251,19 @@ grep -q "drained id=.* ok=true" shots/upload-drain-log.txt && echo "UPLOAD_DRAIN
 adb exec-out screencap -p > shots/07cb-upload-drained.png
 
 bash scripts/ensure_app.sh
+echo "##### arabic typing probe"
+echo "=== 4c34) does Arabic actually go into the field? ==="
+bash scripts/ensure_app.sh
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+bash scripts/wait_home.sh
+sleep 10
+python3 scripts/find_and_tap.py "اكتب بوست" >/dev/null 2>&1 || true
+sleep 3
+python3 scripts/type_into.py "نص البوست" "بسم الله" || echo "AR_TYPE_FAILED"
+adb shell uiautomator dump /sdcard/ar.xml >/dev/null 2>&1
+adb shell cat /sdcard/ar.xml > shots/arabic-field.xml 2>/dev/null || true
+if grep -q "بسم الله" shots/arabic-field.xml; then echo "AR_TYPED_OK"; else echo "AR_TYPED_MISSING"; fi
 echo "##### deep link"
 echo "=== 4c33) deep link: open a post from a link (row 288) ==="
 bash scripts/ensure_app.sh
