@@ -7,6 +7,15 @@ adb shell settings put global window_animation_scale 0 || true
 adb shell cmd uimode night yes || true
 
 bash scripts/ensure_app.sh
+echo "=== 0) cold start + logcat (ليه التطبيق مش بيطلع في المقدمة) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 25
+adb shell dumpsys activity activities | grep -E "ResumedActivity" > shots/start-activity.txt 2>/dev/null || true
+cat shots/start-activity.txt
+adb logcat -d > shots/logcat-start.txt 2>/dev/null || true
+adb exec-out screencap -p > shots/00-cold-start.png
+grep -aE "FATAL EXCEPTION|AndroidRuntime|app.wanas" shots/logcat-start.txt | head -60 || true
 echo "##### login"
 echo "=== 3) real login with test account ==="
 adb shell am force-stop $PKG
@@ -232,3 +241,5 @@ else
 fi
 
 bash scripts/ensure_app.sh
+adb logcat -d > shots/logcat-end.txt 2>/dev/null || true
+echo "FOCUS_DONE"
