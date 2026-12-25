@@ -583,34 +583,40 @@ python3 scripts/find_and_tap.py "نشر البوست" && sleep 8 && adb exec-out
 adb shell uiautomator dump /sdcard/cp.xml >/dev/null 2>&1; adb shell cat /sdcard/cp.xml > shots/after-post-check.xml
 
 echo "=== 4c17) watermark download: image + video (row 300) ==="
-adb shell am force-stop $PKG
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
-sleep 12
-bash scripts/clear_dialog.sh
-python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 5
-python3 scripts/find_and_tap_deep.py "فلتر منشوراتي صور" 12 && sleep 3 && echo "WM_IMAGES_FILTER"
-adb logcat -d | grep -a "WanasPosts: mine" | tail -1 > shots/posts-mine.txt || true
-cat shots/posts-mine.txt
-python3 scripts/find_and_tap_deep.py "تنزيل صورة" 8 && sleep 3 && echo "WM_SHEET_OPENED"
-if ! python3 scripts/find_and_tap.py "نص الختم" 1 >/dev/null 2>&1; then
-  echo "WM_PROFILE_PATH_EMPTY -> trying the home feed"
-  python3 scripts/find_and_tap.py "الرئيسية" >/dev/null 2>&1; sleep 3
-  python3 scripts/find_and_tap_deep.py "تنزيل صورة" 10 && sleep 3 && echo "WM_SHEET_OPENED_HOME"
-fi
-adb exec-out screencap -p > shots/07al-watermark-sheet.png
-python3 scripts/type_into.py "نص الختم" "WANAS-QA" || echo "WM_TYPE_FAILED"
-adb shell input keyevent 111; sleep 1
-adb exec-out screencap -p > shots/07am-watermark-sheet-filled.png
-python3 scripts/find_and_tap.py "تنزيل بختم" && sleep 30 && echo "WM_IMG_TAPPED"
-adb logcat -d | grep -a "WanasWatermark" | tail -12 > shots/watermark-img-log.txt || true
-cat shots/watermark-img-log.txt
-grep -q "img ok=true" shots/watermark-img-log.txt && echo "WM_IMG_OK" || echo "WM_IMG_FAILED"
-grep -q "img save ok=true" shots/watermark-img-log.txt && echo "WM_IMG_SAVED" || echo "WM_IMG_SAVE_FAILED"
+
+# باس واحد للختم على صورة: يزرع بوست بالمقاس المطلوب (بيبقى الأحدث)، ينزّل بختم، ويسحب الصورة
+wm_image_pass() {
+  LABEL="$1"; FIX="$2"; OUT="$3"; MARK="$4"
+  echo "--- watermark image pass: $LABEL"
+  FIXTURE="$FIX" BODY="بوست اختبار — ختم $LABEL" SUFFIX="wm-$LABEL" \
+    python3 scripts/seed_image_post.py || echo "WM_SEED_FAILED_$LABEL"
+  adb shell am force-stop $PKG
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+  sleep 12
+  bash scripts/clear_dialog.sh
+  python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 5
+  python3 scripts/find_and_tap_deep.py "فلتر منشوراتي صور" 12 && sleep 3 && echo "WM_IMAGES_FILTER_$LABEL"
+  adb logcat -d | grep -a "WanasPosts: mine" | tail -1 > shots/posts-mine-$LABEL.txt || true
+  cat shots/posts-mine-$LABEL.txt
+  python3 scripts/find_and_tap_deep.py "تنزيل صورة" 8 && sleep 3 && echo "WM_SHEET_OPENED_$LABEL"
+  adb exec-out screencap -p > shots/07al-watermark-sheet.png
+  python3 scripts/type_into.py "نص الختم" "WANAS-QA" || echo "WM_TYPE_FAILED_$LABEL"
+  adb shell input keyevent 111; sleep 1
+  adb exec-out screencap -p > shots/07am-watermark-sheet-filled.png
+  python3 scripts/find_and_tap.py "تنزيل بختم" && sleep 30 && echo "WM_IMG_TAPPED_$LABEL"
+  adb logcat -d | grep -a "WanasWatermark" | tail -12 > shots/watermark-img-log-$LABEL.txt || true
+  cat shots/watermark-img-log-$LABEL.txt
+  grep -q "img ok=true" shots/watermark-img-log-$LABEL.txt && echo "$MARK" || echo "WM_IMG_FAILED_$LABEL"
+  IMG=$(adb shell ls -1t /sdcard/Pictures/WANAS/wanas-post-*.png 2>/dev/null | tr -d '\r' | head -1)
+  if [ -n "$IMG" ]; then adb pull "$IMG" "shots/$OUT" >/dev/null 2>&1 && echo "WM_IMG_PULLED_$LABEL $IMG"; fi
+  python3 scripts/find_and_tap.py "إلغاء التنزيل" >/dev/null 2>&1; sleep 2
+}
+
+# أصغر حالة (٣٠٠×٣٠٠) والحالة العادية (١٠٨٠×١٩٢٠)
+wm_image_pass "300" "scripts/fixtures/sq300.jpg" "07an-watermarked.png" "WM_IMG_OK"
+wm_image_pass "1080" "scripts/fixtures/tall1080.jpg" "07an2-watermarked.png" "WM_IMG2_OK"
 adb shell ls -1 /sdcard/Pictures/WANAS/ > shots/wm-img-files.txt 2>&1 || true
 cat shots/wm-img-files.txt
-IMG=$(adb shell ls -1t /sdcard/Pictures/WANAS/wanas-post-*.png 2>/dev/null | tr -d '\r' | head -1)
-if [ -n "$IMG" ]; then adb pull "$IMG" shots/07an-watermarked.png >/dev/null 2>&1 && echo "WM_IMG_PULLED $IMG"; fi
-python3 scripts/find_and_tap.py "إلغاء التنزيل" >/dev/null 2>&1; sleep 2
 
 python3 scripts/find_and_tap_deep.py "فلتر منشوراتي فيديو" 12 && sleep 3 && echo "WM_VIDEO_FILTER"
 python3 scripts/find_and_tap_deep.py "تنزيل فيديو" 8 && sleep 3 && echo "WM_VID_SHEET_OPENED"
