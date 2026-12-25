@@ -264,6 +264,38 @@ python3 scripts/type_into.py "نص البوست" "بسم الله" || echo "AR_T
 adb shell uiautomator dump /sdcard/ar.xml >/dev/null 2>&1
 adb shell cat /sdcard/ar.xml > shots/arabic-field.xml 2>/dev/null || true
 if grep -q "بسم الله" shots/arabic-field.xml; then echo "AR_TYPED_OK"; else echo "AR_TYPED_MISSING"; fi
+echo "##### follow another user's page"
+echo "=== 4c35) follow someone else's page: button shows, count 1, stays 1 ==="
+bash scripts/ensure_app.sh
+python3 scripts/find_and_tap.py "رجوع من تفاصيل الصفحة" >/dev/null 2>&1 || true
+sleep 2
+for attempt in 1 2 3; do
+  python3 scripts/find_and_tap_deep.py "الصفحات" 6 >/dev/null 2>&1
+  sleep 3
+  adb shell uiautomator dump /sdcard/pgf.xml >/dev/null 2>&1
+  adb shell cat /sdcard/pgf.xml > shots/pages-follow-check.xml 2>/dev/null || true
+  if grep -q "شاشة الصفحات" shots/pages-follow-check.xml; then echo "PAGES_OPENED_FOR_FOLLOW"; break; fi
+  adb shell input swipe 540 1900 540 1200 300; sleep 2
+done
+python3 scripts/find_and_tap_deep.py "صفحة تانية Wanas QA2 Page" 8 && echo "OTHER_PAGE_ROW_OPENED"
+sleep 4
+adb shell uiautomator dump /sdcard/pg1.xml >/dev/null 2>&1
+adb shell cat /sdcard/pg1.xml > shots/follow-before.xml 2>/dev/null || true
+if grep -q "متابعة" shots/follow-before.xml; then echo "FOLLOW_BUTTON_VISIBLE"; else echo "FOLLOW_BUTTON_MISSING"; fi
+python3 scripts/find_and_tap.py "متابعة الصفحة" >/dev/null 2>&1 && echo "FOLLOW_TAPPED"
+sleep 5
+adb shell uiautomator dump /sdcard/pg2.xml >/dev/null 2>&1
+adb shell cat /sdcard/pg2.xml > shots/follow-after.xml 2>/dev/null || true
+adb exec-out screencap -p > shots/07cd-follow-after.png
+if grep -q "1 متابع" shots/follow-after.xml; then echo "FOLLOW_COUNT_ONE"; else echo "FOLLOW_COUNT_WRONG"; fi
+python3 scripts/find_and_tap.py "رجوع من تفاصيل الصفحة" >/dev/null 2>&1 || true
+sleep 3
+python3 scripts/find_and_tap_deep.py "صفحة تانية Wanas QA2 Page" 8 >/dev/null 2>&1 || true
+sleep 4
+adb shell uiautomator dump /sdcard/pg3.xml >/dev/null 2>&1
+adb shell cat /sdcard/pg3.xml > shots/follow-reopen.xml 2>/dev/null || true
+adb exec-out screencap -p > shots/07ce-follow-reopen.png
+if grep -q "1 متابع" shots/follow-reopen.xml; then echo "FOLLOW_PERSISTED"; else echo "FOLLOW_NOT_PERSISTED"; fi
 echo "##### deep link"
 echo "=== 4c33) deep link: open a post from a link (row 288) ==="
 bash scripts/ensure_app.sh
