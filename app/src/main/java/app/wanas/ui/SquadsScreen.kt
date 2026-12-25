@@ -300,7 +300,7 @@ fun SquadsScreen(client: SupabaseClient, onBack: () -> Unit) {
                     .padding(12.dp)
                     .semantics { contentDescription = "استمارة الانضمام" },
             ) {
-                Text("كود الدعوة", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                Text(Lang.t("squads.inviteCode"), style = MaterialTheme.typography.bodySmall, color = c.muted)
                 BasicTextField(
                     value = code,
                     onValueChange = { code = it },
@@ -433,7 +433,7 @@ private fun SquadDetail(client: SupabaseClient, squadId: String, onBack: () -> U
             Spacer(Modifier.height(4.dp))
             Text(
                 (SQUAD_THEMES.firstOrNull { it.first == s.theme }?.second ?: s.theme) +
-                    " · لحد ${s.maxMembers} شخص",
+                    " · " + Lang.t("squads.limitSuffix") + " ${s.maxMembers} " + Lang.t("squads.personSuffix"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
             )
@@ -444,12 +444,12 @@ private fun SquadDetail(client: SupabaseClient, squadId: String, onBack: () -> U
                     .background(c.surface, RoundedCornerShape(16.dp))
                     .padding(12.dp),
             ) {
-                Text("كود الدعوة", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                Text(Lang.t("squads.inviteCode"), style = MaterialTheme.typography.bodySmall, color = c.muted)
                 Spacer(Modifier.height(4.dp))
                 Text(s.inviteCode, style = MaterialTheme.typography.titleMedium, color = c.goldText)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "انسخ الكود",
+                    Lang.t("squads.copyCode"),
                     style = MaterialTheme.typography.labelLarge,
                     color = c.text,
                     modifier = Modifier
@@ -457,7 +457,7 @@ private fun SquadDetail(client: SupabaseClient, squadId: String, onBack: () -> U
                         .clickable {
                             val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                             cm.setPrimaryClip(android.content.ClipData.newPlainText("كود الشلّة", s.inviteCode))
-                            note = "الكود اتنسخ"
+                            note = Lang.t("squads.copied")
                             android.util.Log.i("WanasSquad", "copy code=${s.inviteCode}")
                         }
                         .padding(horizontal = 12.dp, vertical = 7.dp)
@@ -469,7 +469,7 @@ private fun SquadDetail(client: SupabaseClient, squadId: String, onBack: () -> U
             Spacer(Modifier.height(6.dp))
             if (members.isEmpty()) {
                 Text(
-                    "لسه مفيش أعضاء غيرك — ابعت كود الدعوة لحد تثق فيه.",
+                    Lang.t("squads.membersEmpty"),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                 )
@@ -505,9 +505,9 @@ private fun SquadDetail(client: SupabaseClient, squadId: String, onBack: () -> U
                     )
                     Text(
                         when (m.role) {
-                            "owner" -> "المؤسس"
-                            "admin" -> "مشرف"
-                            else -> "عضو"
+                            "owner" -> Lang.t("squads.roleOwner")
+                            "admin" -> Lang.t("squads.roleAdmin")
+                            else -> Lang.t("squads.roleMember")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
@@ -520,7 +520,7 @@ private fun SquadDetail(client: SupabaseClient, squadId: String, onBack: () -> U
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                "اسيب الشلّة",
+                Lang.t("squads.leave"),
                 style = MaterialTheme.typography.titleSmall,
                 color = c.text,
                 textAlign = TextAlign.Center,
@@ -530,7 +530,7 @@ private fun SquadDetail(client: SupabaseClient, squadId: String, onBack: () -> U
                     .clickable {
                         scope.launch {
                             val ok = withContext(Dispatchers.IO) { client.leaveSquad(squadId) }
-                            note = if (ok) "سِبت الشلّة" else "الخروج فشل"
+                            note = if (ok) Lang.t("squads.left") else Lang.t("squads.leaveFailed")
                             if (ok) onBack()
                         }
                     }

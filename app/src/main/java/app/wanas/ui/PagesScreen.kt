@@ -351,7 +351,7 @@ private fun PageDetail(client: SupabaseClient, pageId: String, onBack: () -> Uni
             val pg = page
             if (pg == null) {
                 Text(
-                    if (loaded) "الصفحة مش موجودة" else "…",
+                    if (loaded) Lang.t("pages.missing") else "…",
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                 )
@@ -371,27 +371,27 @@ private fun PageDetail(client: SupabaseClient, pageId: String, onBack: () -> Uni
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    pg.category ?: "صفحة",
+                    pg.category ?: Lang.t("pages.categoryFallback"),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.goldText,
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    pg.about?.takeIf { it.isNotBlank() } ?: "مفيش نبذة للصفحة لسه — صاحبها يقدر يكتبها من التعديل.",
+                    pg.about?.takeIf { it.isNotBlank() } ?: Lang.t("pages.noAbout"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (pg.about.isNullOrBlank()) c.muted else c.text,
                 )
                 pg.createdAt?.let { iso ->
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "اتعملت في " + iso.take(10),
+                        Lang.t("pages.createdAt") + iso.take(10),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                     )
                 }
 
                 Spacer(Modifier.height(16.dp))
-                Text("منشورات الصفحة", style = MaterialTheme.typography.titleSmall, color = c.text)
+                Text(Lang.t("pages.postsTitle"), style = MaterialTheme.typography.titleSmall, color = c.text)
                 Spacer(Modifier.height(6.dp))
                 Box(
                     modifier = Modifier
@@ -401,8 +401,7 @@ private fun PageDetail(client: SupabaseClient, pageId: String, onBack: () -> Uni
                         .semantics { contentDescription = "منشورات الصفحة فاضية" },
                 ) {
                     Text(
-                        "لسه مفيش منشورات على الصفحة. النشر باسم الصفحة جاي في الجولة الجاية — " +
-                            "دلوقتي الصفحة بتعرّف الناس بيك وبشغلك.",
+                        Lang.t("pages.postsEmpty"),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                     )
@@ -413,7 +412,7 @@ private fun PageDetail(client: SupabaseClient, pageId: String, onBack: () -> Uni
                     if (confirming) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                "أكيد تحذف الصفحة؟",
+                                Lang.t("pages.deleteConfirm"),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = c.text,
                                 modifier = Modifier.weight(1f),
@@ -445,7 +444,7 @@ private fun PageDetail(client: SupabaseClient, pageId: String, onBack: () -> Uni
                         }
                     } else {
                         Text(
-                            "حذف الصفحة",
+                            Lang.t("pages.delete"),
                             style = MaterialTheme.typography.labelLarge,
                             color = c.red,
                             modifier = Modifier
@@ -456,7 +455,7 @@ private fun PageDetail(client: SupabaseClient, pageId: String, onBack: () -> Uni
                     }
                 } else {
                     Text(
-                        "الصفحة دي ملك مستخدم ونس تاني.",
+                        Lang.t("pages.notMine"),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                     )
