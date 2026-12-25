@@ -120,6 +120,14 @@ data class SquadInvite(
     val emoji: String,
 )
 
+data class PagePost(
+    val id: String,
+    val body: String,
+    val mediaUrl: String? = null,
+    val mediaType: String? = null,
+    val createdAt: String = "",
+)
+
 data class PageRow(
     val id: String,
     val name: String,
@@ -1798,6 +1806,97 @@ class SupabaseClient(context: Context) {
         }
         android.util.Log.i("WanasPage", "my count=${out.size}")
         return out
+    }
+
+    // ===== متابعين الصفحة ومنشوراتها — جداول page_followers و page_posts =====
+
+    /** عدد متابعين الصفحة من الجدول نفسه. */
+    fun pageFollowersCount(pageId: String): Int {
+        val body = authedGet("/rest/v1/page_followers?select=user_id&page_id=eq.$pageId") ?: return 0
+        return try {
+            JSONArray(body).length()
+        } catch (e: Exception) {
+            netLog("pageFollowersCount", "parse ${e.message}")
+            0
+        }
+    }
+
+    /** هل أنا متابع الصفحة دي؟ */
+    fun isFollowingPage(pageId: String): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val body = authedGet(
+            "/rest/v1/page_followers?select=user_id&page_id=eq.$pageId&user_id=eq.$uid&limit=1"
+        ) ?: return false
+        return try {
+            JSONArray(body).length() > 0
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    fun followPage(pageId: String): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val payload = JSONObject().put("page_id", pageId).put("user_id", uid).toString()
+        val (code, body) = authedSend(
+            "POST",
+            "/rest/v1/page_followers",
+            payload,
+            "resolution=merge-duplicates,return=minimal",
+        )
+        android.util.Log.i("WanasPage", "follow page=$pageId http=$code body=${body.take(100)}")
+        return code in 200..299
+    }
+
+    fun unfollowPage(pageId: String): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val (code, body) = authedSend(
+            "DELETE",
+            "/rest/v1/page_followers?page_id=eq.$pageId&user_id=eq.$uid",
+            null,
+            "return=minimal",
+        )
+        android.util.Log.i("WanasPage", "unfollow page=$pageId http=$code body=${body.take(100)}")
+        return code in 200..299
+    }
+
+    /** منشورات الصفحة — الأحدث الأول. */
+    fun pagePosts(pageId: String): List<PagePost> {
+        val body = authedGet(
+            "/rest/v1/page_posts?select=id,body,media_url,media_type,created_at" +
+                "&page_id=eq.$pageId&deleted_at=is.null&order=created_at.desc&limit=30"
+        ) ?: return emptyList()
+        val out = ArrayList<PagePost>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += PagePost(
+                    id = o.optString("id"),
+                    body = o.optString("body"),
+                    mediaUrl = o.optString("media_url").takeIf { it.isNotEmpty() && it != "null" },
+                    mediaType = o.optString("media_type").takeIf { it.isNotEmpty() && it != "null" },
+                    createdAt = o.optString("created_at"),
+                )
+            }
+        } catch (e: Exception) {
+            netLog("pagePosts", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasPage", "posts page=$pageId count=${out.size}")
+        return out
+    }
+
+    /** نشر باسم الصفحة — لصاحبها بس (الـRLS بتمنع غيره). */
+    fun createPagePost(pageId: String, body: String): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        if (body.isBlank()) return false
+        val payload = JSONObject()
+            .put("page_id", pageId)
+            .put("author_id", uid)
+            .put("body", body.trim())
+            .toString()
+        val (code, resp) = authedSend("POST", "/rest/v1/page_posts", payload, "return=minimal")
+        android.util.Log.i("WanasPage", "post create page=$pageId http=$code body=${resp.take(120)}")
+        return code in 200..299
     }
 
     /** حذف صفحة من صاحبها. */
