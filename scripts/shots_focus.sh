@@ -166,6 +166,36 @@ python3 scripts/find_and_tap.py "رجوع من الشكر" >/dev/null 2>&1; slee
 
 bash scripts/ensure_app.sh
 echo "##### language"
+echo "=== 4c31) settings: privacy switches saved to profiles (row 278) ==="
+bash scripts/ensure_app.sh
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+python3 scripts/find_and_tap_deep.py "الإعدادات" 18 && sleep 4 && echo "SETTINGS_OPENED"
+adb logcat -d | grep -a "WanasSettings: loaded" | tail -1 > shots/settings-log.txt || true
+cat shots/settings-log.txt
+grep -q "WanasSettings: loaded" shots/settings-log.txt && echo "SETTINGS_LOADED" || echo "SETTINGS_LOAD_FAILED"
+adb exec-out screencap -p > shots/07bw-settings.png
+python3 scripts/find_and_tap.py "سويتش اخفاء المتابعين" >/dev/null 2>&1; sleep 3
+python3 scripts/find_and_tap.py "منشن الأصدقاء" >/dev/null 2>&1; sleep 3
+adb logcat -d | grep -a "WanasPrivacy: save" | tail -2 > shots/settings-save.txt || true
+cat shots/settings-save.txt
+grep -q "WanasPrivacy: save http=204" shots/settings-save.txt && echo "SETTINGS_SAVED" || echo "SETTINGS_SAVE_FAILED"
+grep -q "tags=friends" shots/settings-save.txt && echo "SETTINGS_TAG_POLICY" || echo "SETTINGS_TAG_FAILED"
+adb exec-out screencap -p > shots/07bx-settings-saved.png
+python3 scripts/find_and_tap.py "سويتش اخفاء المتابعين" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap.py "منشن الكل" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap.py "ثيم فاتح" >/dev/null 2>&1; sleep 3
+adb logcat -d | grep -a "WanasTheme: chosen=" | tail -1 > shots/theme-choose.txt || true
+cat shots/theme-choose.txt
+grep -q "chosen=light" shots/theme-choose.txt && echo "THEME_CHOSEN" || echo "THEME_CHOOSE_FAILED"
+adb logcat -d | grep -a "WanasTheme: mode=light" | tail -1 && echo "THEME_APPLIED" || echo "THEME_NOT_APPLIED"
+adb exec-out screencap -p > shots/07by-theme-light.png
+python3 scripts/find_and_tap.py "ثيم داكن" >/dev/null 2>&1; sleep 3
+python3 scripts/find_and_tap.py "ثيم حسب النظام" >/dev/null 2>&1; sleep 2
 echo "=== 4c31b) language: English (LTR) then back to Arabic (row 279) ==="
 bash scripts/ensure_app.sh
 python3 scripts/find_and_tap_deep.py "لغة English" 6 && sleep 3 && echo "LANG_TAPPED_EN"
@@ -203,7 +233,7 @@ adb shell cmd connectivity airplane-mode enable || true
 sleep 6
 adb shell settings get global airplane_mode_on
 python3 scripts/find_and_tap.py "اكتب بوست" && sleep 3 && echo "UPLOAD_COMPOSER_OPENED"
-python3 scripts/type_into.py "نص البوست" "بوست من غير نت $RANDOM" || echo "UPLOAD_TYPE_FAILED"
+python3 scripts/type_into.py "نص البوست" "offline post $RANDOM" || echo "UPLOAD_TYPE_FAILED"
 adb shell input keyevent 111; sleep 1
 python3 scripts/find_and_tap.py "نشر البوست" && sleep 5 && echo "UPLOAD_PUBLISH_TAPPED"
 adb logcat -d | grep -a "WanasUpload" | tail -6 > shots/upload-queue-log.txt || true
