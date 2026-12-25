@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import app.wanas.data.Squad
 import app.wanas.data.SquadInvite
 import app.wanas.data.SquadMember
@@ -89,7 +91,7 @@ fun SquadsScreen(client: SupabaseClient, onBack: () -> Unit) {
             .semantics { contentDescription = "شاشة الشلّة" },
     ) {
         Text(
-            "رجوع",
+            Lang.t("common.back"),
             style = MaterialTheme.typography.labelLarge,
             color = c.goldText,
             modifier = Modifier
@@ -414,7 +416,7 @@ private fun SquadDetail(client: SupabaseClient, squadId: String, onBack: () -> U
             .semantics { contentDescription = "تفاصيل الشلّة" },
     ) {
         Text(
-            "رجوع",
+            Lang.t("common.back"),
             style = MaterialTheme.typography.labelLarge,
             color = c.goldText,
             modifier = Modifier
@@ -465,6 +467,13 @@ private fun SquadDetail(client: SupabaseClient, squadId: String, onBack: () -> U
             Spacer(Modifier.height(14.dp))
             Text("الأعضاء (${members.size})", style = MaterialTheme.typography.titleSmall, color = c.text)
             Spacer(Modifier.height(6.dp))
+            if (members.isEmpty()) {
+                Text(
+                    "لسه مفيش أعضاء غيرك — ابعت كود الدعوة لحد تثق فيه.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                )
+            }
             members.forEach { m ->
                 Row(
                     modifier = Modifier
@@ -474,6 +483,20 @@ private fun SquadDetail(client: SupabaseClient, squadId: String, onBack: () -> U
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(c.goldSoft),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            (m.name ?: m.username ?: "ع").trim().take(1),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = c.goldText,
+                        )
+                    }
+                    Spacer(Modifier.padding(horizontal = 5.dp))
                     Text(
                         m.name ?: m.username ?: "عضو",
                         style = MaterialTheme.typography.bodyMedium,

@@ -55,7 +55,7 @@ fun NotificationsScreen(client: SupabaseClient, onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "رجوع",
+                Lang.t("common.back"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.goldText,
                 modifier = Modifier

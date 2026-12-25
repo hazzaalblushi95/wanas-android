@@ -35,7 +35,7 @@ import kotlinx.coroutines.withContext
 private fun ScreenTop(title: String, desc: String, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     Text(
-        "رجوع",
+        Lang.t("common.back"),
         style = MaterialTheme.typography.labelLarge,
         color = c.goldText,
         modifier = Modifier

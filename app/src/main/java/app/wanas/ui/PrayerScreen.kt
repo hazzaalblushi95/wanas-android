@@ -83,7 +83,7 @@ fun PrayerScreen(onBack: () -> Unit) {
             .semantics { contentDescription = "شاشة مواقيت الصلاة" },
     ) {
         Text(
-            "رجوع",
+            Lang.t("common.back"),
             style = MaterialTheme.typography.labelLarge,
             color = c.goldText,
             modifier = Modifier

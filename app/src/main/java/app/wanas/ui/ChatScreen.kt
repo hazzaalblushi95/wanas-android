@@ -305,7 +305,7 @@ fun ChatScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "رجوع",
+                    contentDescription = Lang.t("common.back"),
                     tint = c.goldText,
                     modifier = Modifier.size(26.dp).clickable { onBack() },
                 )

@@ -148,7 +148,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
     Column(modifier = Modifier.fillMaxSize().semantics { contentDescription = "الملف الشخصي" }) {
         TabHeader(Lang.t("tab.profile")) {
             Text(
-                "تعديل",
+                Lang.t("common.edit"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.goldText,
                 modifier = Modifier
@@ -181,7 +181,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                         )
                     }
                     Text(
-                        if (uploading == "cover") "بنرفع الغلاف…" else "غيّر الغلاف",
+                        if (uploading == "cover") Lang.t("profile.uploadingCover") else Lang.t("profile.changeCover"),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.text,
                         modifier = Modifier
@@ -223,7 +223,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                         }
                     }
                     if (uploading == "avatar") {
-                        Text("بنرفع الصورة…", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                        Text(Lang.t("profile.uploadingPhoto"), style = MaterialTheme.typography.bodySmall, color = c.muted)
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -258,13 +258,13 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                             .padding(horizontal = 18.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(22.dp),
                     ) {
-                        StatCell("منشور", stats?.first ?: posts?.size ?: 0, c, Modifier)
-                        StatCell("متابع", stats?.second ?: 0, c, Modifier.clickable { peopleKind = "followers" }.semantics { contentDescription = "افتح المتابعين" })
-                        StatCell("يتابع", stats?.third ?: 0, c, Modifier.clickable { peopleKind = "following" }.semantics { contentDescription = "افتح اللي بتتابعهم" })
+                        StatCell(Lang.t("profile.posts"), stats?.first ?: posts?.size ?: 0, c, Modifier)
+                        StatCell(Lang.t("profile.followers"), stats?.second ?: 0, c, Modifier.clickable { peopleKind = "followers" }.semantics { contentDescription = "افتح المتابعين" })
+                        StatCell(Lang.t("profile.following"), stats?.third ?: 0, c, Modifier.clickable { peopleKind = "following" }.semantics { contentDescription = "افتح اللي بتتابعهم" })
                     }
                     Spacer(Modifier.height(14.dp))
                     Text(
-                        "عدّل ركنك",
+                        Lang.t("profile.editCorner"),
                         style = MaterialTheme.typography.titleSmall,
                         color = c.background,
                         textAlign = TextAlign.Center,
@@ -282,7 +282,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\u2702  تفريغ صورة (إزالة الخلفية)",
+                        "\u2702  " + Lang.t("profile.action.cutout"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -297,7 +297,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\u2B50  رسائل مميزة",
+                        "\u2B50  " + Lang.t("profile.action.starred"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -312,7 +312,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83D\uDC41  زوار ركنك",
+                        "\uD83D\uDC41  " + Lang.t("profile.action.visitors"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -327,7 +327,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83D\uDD70  ذكريات ونس",
+                        "\uD83D\uDD70  " + Lang.t("profile.action.memories"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -342,7 +342,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83D\uDC93  أسماء الله الحسنى",
+                        "\uD83D\uDC93  " + Lang.t("profile.action.asma"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -357,7 +357,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83D\uDCD6  أدعية القرآن",
+                        "\uD83D\uDCD6  " + Lang.t("profile.action.quranDuas"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -372,7 +372,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\u23F3  كبسولة الزمن",
+                        "\u23F3  " + Lang.t("profile.action.capsule"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -387,7 +387,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83D\uDC9B  بطاقات شكر",
+                        "\uD83D\uDC9B  " + Lang.t("profile.action.thanks"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -402,7 +402,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\u267B  الريمكس",
+                        "\u267B  " + Lang.t("profile.action.remix"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -417,7 +417,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83D\uDD0E  البحث",
+                        "\uD83D\uDD0E  " + Lang.t("profile.action.search"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -432,7 +432,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\u2699  الإعدادات",
+                        "\u2699  " + Lang.t("common.settings"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -447,7 +447,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83C\uDF19  رمضان",
+                        "\uD83C\uDF19  " + Lang.t("profile.action.ramadan"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -462,7 +462,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83D\uDD4E  مواقيت الصلاة",
+                        "\uD83D\uDD4E  " + Lang.t("profile.action.prayer"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -477,7 +477,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83D\uDCD6  الحديث الشريف",
+                        "\uD83D\uDCD6  " + Lang.t("profile.action.hadith"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -492,7 +492,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83D\uDCFF  السبحة",
+                        "\uD83D\uDCFF  " + Lang.t("profile.action.tasbih"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -507,7 +507,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83D\uDD4C  الأذكار والرقية",
+                        "\uD83D\uDD4C  " + Lang.t("profile.action.adhkar"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -522,7 +522,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83D\uDCC4  الصفحات",
+                        "\uD83D\uDCC4  " + Lang.t("profile.action.pages"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -537,7 +537,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\uD83E\uDD1D  الشّلة (دايرتك الصغيرة)",
+                        "\uD83E\uDD1D  " + Lang.t("profile.action.squads"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -552,7 +552,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             item {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        "\u2714  شارات التوثيق (١٥ لون)",
+                        "\u2714  " + Lang.t("profile.action.badges"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                         modifier = Modifier
@@ -577,7 +577,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             // منشوراتي
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    Text("منشوراتي", style = MaterialTheme.typography.titleSmall, color = c.text)
+                    Text(Lang.t("profile.myPosts"), style = MaterialTheme.typography.titleSmall, color = c.text)
                     Spacer(Modifier.height(8.dp))
                     BasicTextField(
                         value = query,
@@ -592,7 +592,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                             .semantics { contentDescription = "دوّر في منشوراتك" },
                         decorationBox = { inner ->
                             if (query.isEmpty()) {
-                                Text("دوّر في منشوراتك", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+                                Text(Lang.t("profile.searchPosts"), style = MaterialTheme.typography.bodyMedium, color = c.muted)
                             }
                             inner()
                         },
@@ -600,10 +600,10 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for ((key, label) in listOf(
-                            "all" to "الكل",
-                            "image" to "صور",
-                            "video" to "فيديو",
-                            "text" to "كتابة",
+                            "all" to Lang.t("profile.filter.all"),
+                            "image" to Lang.t("profile.filter.images"),
+                            "video" to Lang.t("profile.filter.video"),
+                            "text" to Lang.t("profile.filter.text"),
                         )) {
                             Text(
                                 label,
@@ -632,13 +632,13 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             when {
                 list == null -> item {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                        Text("بنجيب منشوراتك…", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                        Text(Lang.t("profile.loadingPosts"), style = MaterialTheme.typography.bodySmall, color = c.muted)
                     }
                 }
                 filtered.isNullOrEmpty() -> item {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                         Text(
-                            if (list.isEmpty()) "لسه مفيش منشورات." else "مفيش منشورات بالفلتر ده.",
+                            if (list.isEmpty()) Lang.t("profile.emptyPosts") else Lang.t("profile.emptyFilter"),
                             style = MaterialTheme.typography.bodySmall,
                             color = c.muted,
                         )
@@ -701,24 +701,24 @@ private fun EditProfileDialog(
                 .padding(16.dp)
                 .semantics { contentDescription = "تعديل الركن" },
         ) {
-            Text("عدّل ركنك", style = MaterialTheme.typography.titleMedium, color = c.text)
+            Text(Lang.t("profile.editCorner"), style = MaterialTheme.typography.titleMedium, color = c.text)
             Spacer(Modifier.height(12.dp))
             Column(
                 modifier = Modifier.height(420.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                EditField("الاسم الظاهر", name, { name = it }, c, "حقل الاسم الظاهر")
-                EditField("نبذة مختصرة", bio, { bio = it }, c, "حقل النبذة")
-                EditField("رابط خارجي", link, { link = it }, c, "حقل الرابط الخارجي")
-                EditField("المدينة", city, { city = it }, c, "حقل المدينة")
-                EditField("العمل", work, { work = it }, c, "حقل العمل")
-                EditField("التعليم", education, { education = it }, c, "حقل التعليم")
-                EditField("الحالة الاجتماعية", status, { status = it }, c, "حقل الحالة الاجتماعية")
+                EditField(Lang.t("profile.field.name"), name, { name = it }, c, "حقل الاسم الظاهر")
+                EditField(Lang.t("profile.field.bio"), bio, { bio = it }, c, "حقل النبذة")
+                EditField(Lang.t("profile.field.link"), link, { link = it }, c, "حقل الرابط الخارجي")
+                EditField(Lang.t("profile.field.city"), city, { city = it }, c, "حقل المدينة")
+                EditField(Lang.t("profile.field.work"), work, { work = it }, c, "حقل العمل")
+                EditField(Lang.t("profile.field.education"), education, { education = it }, c, "حقل التعليم")
+                EditField(Lang.t("profile.field.status"), status, { status = it }, c, "حقل الحالة الاجتماعية")
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "حفظ",
+                    Lang.t("common.save"),
                     style = MaterialTheme.typography.titleSmall,
                     color = c.background,
                     textAlign = TextAlign.Center,
@@ -742,7 +742,7 @@ private fun EditProfileDialog(
                         .semantics { contentDescription = "حفظ تعديل الركن" },
                 )
                 Text(
-                    "إلغاء",
+                    Lang.t("common.cancel"),
                     style = MaterialTheme.typography.titleSmall,
                     color = c.text,
                     textAlign = TextAlign.Center,

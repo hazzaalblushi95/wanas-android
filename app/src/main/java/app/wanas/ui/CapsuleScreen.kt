@@ -82,7 +82,7 @@ fun CapsuleScreen(client: SupabaseClient, onBack: () -> Unit) {
             .semantics { contentDescription = "شاشة كبسولة الزمن" },
     ) {
         Text(
-            "رجوع",
+            Lang.t("common.back"),
             style = MaterialTheme.typography.labelLarge,
             color = c.goldText,
             modifier = Modifier

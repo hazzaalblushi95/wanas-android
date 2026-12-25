@@ -74,7 +74,7 @@ fun AsmaScreen(onBack: () -> Unit) {
             .semantics { contentDescription = "شاشة أسماء الله الحسنى" },
     ) {
         Text(
-            "رجوع",
+            Lang.t("common.back"),
             style = MaterialTheme.typography.labelLarge,
             color = c.goldText,
             modifier = Modifier
@@ -162,7 +162,7 @@ fun QuranDuasScreen(onBack: () -> Unit) {
             .semantics { contentDescription = "شاشة أدعية القرآن" },
     ) {
         Text(
-            "رجوع",
+            Lang.t("common.back"),
             style = MaterialTheme.typography.labelLarge,
             color = c.goldText,
             modifier = Modifier

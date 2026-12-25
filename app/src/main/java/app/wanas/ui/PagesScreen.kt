@@ -30,6 +30,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import app.wanas.data.PageRow
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +80,7 @@ fun PagesScreen(client: SupabaseClient, onBack: () -> Unit) {
             .semantics { contentDescription = "شاشة الصفحات" },
     ) {
         Text(
-            "رجوع",
+            Lang.t("common.back"),
             style = MaterialTheme.typography.labelLarge,
             color = c.goldText,
             modifier = Modifier
@@ -255,57 +258,211 @@ fun PagesScreen(client: SupabaseClient, onBack: () -> Unit) {
 @Composable
 private fun PageDetail(client: SupabaseClient, pageId: String, onBack: () -> Unit) {
     val c = LocalWanasColors.current
+    val scope = rememberCoroutineScope()
     var page by remember { mutableStateOf<PageRow?>(null) }
+    var loaded by remember { mutableStateOf(false) }
+    var coverUrl by remember { mutableStateOf<String?>(null) }
+    var avatarUrl by remember { mutableStateOf<String?>(null) }
+    var confirming by remember { mutableStateOf(false) }
+
+    suspend fun sign(path: String?): String? {
+        if (path.isNullOrBlank()) return null
+        if (path.startsWith("http")) return path
+        return withContext(Dispatchers.IO) { client.signedMedia(listOf(path))[path] }
+    }
 
     LaunchedEffect(pageId) {
         val pg = withContext(Dispatchers.IO) { client.page(pageId) }
         page = pg
-        android.util.Log.i("WanasPage", "detail id=$pageId name=${pg?.name} handle=${pg?.handle}")
+        coverUrl = sign(pg?.coverUrl)
+        avatarUrl = sign(pg?.avatarUrl)
+        loaded = true
+        android.util.Log.i(
+            "WanasPage",
+            "detail id=$pageId name=${pg?.name} handle=${pg?.handle} mine=${pg?.mine} " +
+                "cover=${pg?.coverUrl != null} avatar=${pg?.avatarUrl != null}",
+        )
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
             .semantics { contentDescription = "تفاصيل الصفحة" },
     ) {
-        Text(
-            "رجوع",
-            style = MaterialTheme.typography.labelLarge,
-            color = c.goldText,
-            modifier = Modifier
-                .clickable { onBack() }
-                .padding(vertical = 6.dp)
-                .semantics { contentDescription = "رجوع من تفاصيل الصفحة" },
-        )
-        Spacer(Modifier.height(8.dp))
-        val pg = page
-        if (pg == null) {
-            Text("…", style = MaterialTheme.typography.bodySmall, color = c.muted)
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(pg.name, style = MaterialTheme.typography.titleMedium, color = c.text)
-                if (pg.verified) {
-                    Spacer(Modifier.padding(horizontal = 3.dp))
-                    VerifiedBadge(tone = "yellow", size = 15.dp)
+        // الغلاف
+        Box(modifier = Modifier.fillMaxWidth().height(130.dp)) {
+            if (coverUrl != null) {
+                coil.compose.AsyncImage(
+                    model = coverUrl,
+                    contentDescription = "غلاف الصفحة",
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        androidx.compose.ui.graphics.Brush.linearGradient(
+                            listOf(c.goldSoft, c.surface),
+                        ),
+                    ),
+                )
+            }
+            Text(
+                Lang.t("common.back"),
+                style = MaterialTheme.typography.labelLarge,
+                color = c.text,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(10.dp)
+                    .background(c.surface.copy(alpha = 0.85f), RoundedCornerShape(999.dp))
+                    .clickable { onBack() }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .semantics { contentDescription = "رجوع من تفاصيل الصفحة" },
+            )
+        }
+
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            // الصورة والاسم فوق الغلاف شوية
+            Box(
+                modifier = Modifier
+                    .padding(top = 0.dp)
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(c.surface2),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (avatarUrl != null) {
+                    coil.compose.AsyncImage(
+                        model = avatarUrl,
+                        contentDescription = "صورة الصفحة",
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Text(
+                        (page?.name ?: "و").trim().take(1),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = c.goldText,
+                    )
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            LtrText(
-                text = "@" + pg.handle,
-                style = MaterialTheme.typography.bodySmall,
-                color = c.muted,
-            )
-            pg.category?.let {
+            Spacer(Modifier.height(8.dp))
+            val pg = page
+            if (pg == null) {
+                Text(
+                    if (loaded) "الصفحة مش موجودة" else "…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                )
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(pg.name, style = MaterialTheme.typography.titleMedium, color = c.text)
+                    if (pg.verified) {
+                        Spacer(Modifier.padding(horizontal = 3.dp))
+                        VerifiedBadge(tone = "yellow", size = 15.dp)
+                    }
+                }
+                Spacer(Modifier.height(3.dp))
+                LtrText(
+                    text = "@" + pg.handle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                )
                 Spacer(Modifier.height(2.dp))
-                Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted)
-            }
-            pg.about?.let {
+                Text(
+                    pg.category ?: "صفحة",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.goldText,
+                )
                 Spacer(Modifier.height(10.dp))
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = c.text)
+                Text(
+                    pg.about?.takeIf { it.isNotBlank() } ?: "مفيش نبذة للصفحة لسه — صاحبها يقدر يكتبها من التعديل.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (pg.about.isNullOrBlank()) c.muted else c.text,
+                )
+                pg.createdAt?.let { iso ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "اتعملت في " + iso.take(10),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                    )
+                }
+
+                Spacer(Modifier.height(16.dp))
+                Text("منشورات الصفحة", style = MaterialTheme.typography.titleSmall, color = c.text)
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(c.surface, RoundedCornerShape(16.dp))
+                        .padding(14.dp)
+                        .semantics { contentDescription = "منشورات الصفحة فاضية" },
+                ) {
+                    Text(
+                        "لسه مفيش منشورات على الصفحة. النشر باسم الصفحة جاي في الجولة الجاية — " +
+                            "دلوقتي الصفحة بتعرّف الناس بيك وبشغلك.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                    )
+                }
+
+                Spacer(Modifier.height(16.dp))
+                if (pg.mine) {
+                    if (confirming) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                "أكيد تحذف الصفحة؟",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = c.text,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                "احذف",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = c.red,
+                                modifier = Modifier
+                                    .clickable {
+                                        scope.launch {
+                                            val ok = withContext(Dispatchers.IO) { client.deletePage(pg.id) }
+                                            android.util.Log.i("WanasPage", "delete ok=$ok id=${pg.id}")
+                                            if (ok) onBack()
+                                        }
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .semantics { contentDescription = "تأكيد حذف الصفحة" },
+                            )
+                            Text(
+                                Lang.t("common.cancel"),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = c.muted,
+                                modifier = Modifier
+                                    .clickable { confirming = false }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .semantics { contentDescription = "إلغاء حذف الصفحة" },
+                            )
+                        }
+                    } else {
+                        Text(
+                            "حذف الصفحة",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = c.red,
+                            modifier = Modifier
+                                .clickable { confirming = true }
+                                .padding(vertical = 8.dp)
+                                .semantics { contentDescription = "حذف الصفحة" },
+                        )
+                    }
+                } else {
+                    Text(
+                        "الصفحة دي ملك مستخدم ونس تاني.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                    )
+                }
             }
+            Spacer(Modifier.height(28.dp))
         }
-        Spacer(Modifier.height(24.dp))
     }
 }

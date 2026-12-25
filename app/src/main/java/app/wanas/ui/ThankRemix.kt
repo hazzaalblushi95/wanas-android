@@ -60,7 +60,7 @@ fun ThankCardsScreen(client: SupabaseClient, onBack: () -> Unit) {
             .semantics { contentDescription = "شاشة بطاقات الشكر" },
     ) {
         Text(
-            "رجوع",
+            Lang.t("common.back"),
             style = MaterialTheme.typography.labelLarge,
             color = c.goldText,
             modifier = Modifier
@@ -222,7 +222,7 @@ fun RemixScreen(client: SupabaseClient, onBack: () -> Unit) {
             .semantics { contentDescription = "شاشة الريمكس" },
     ) {
         Text(
-            "رجوع",
+            Lang.t("common.back"),
             style = MaterialTheme.typography.labelLarge,
             color = c.goldText,
             modifier = Modifier

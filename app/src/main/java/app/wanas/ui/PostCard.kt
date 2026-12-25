@@ -288,7 +288,7 @@ fun PostCard(
                 Text("\u21AA", fontSize = 14.sp, color = c.muted)
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = "مشاركة",
+                    text = Lang.t("post.share"),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                     fontSize = 11.sp,
@@ -306,7 +306,7 @@ fun PostCard(
                     Text("\u2B07", fontSize = 14.sp, color = c.muted)
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "تنزيل",
+                        text = Lang.t("post.download"),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                         fontSize = 11.sp,

@@ -94,7 +94,7 @@ fun HadithScreen(onBack: () -> Unit) {
                 .semantics { contentDescription = "باب الحديث" },
         ) {
             Text(
-                "رجوع",
+                Lang.t("common.back"),
                 style = MaterialTheme.typography.labelLarge,
                 color = c.goldText,
                 modifier = Modifier
@@ -136,7 +136,7 @@ fun HadithScreen(onBack: () -> Unit) {
             .semantics { contentDescription = "شاشة الحديث" },
     ) {
         Text(
-            "رجوع",
+            Lang.t("common.back"),
             style = MaterialTheme.typography.labelLarge,
             color = c.goldText,
             modifier = Modifier

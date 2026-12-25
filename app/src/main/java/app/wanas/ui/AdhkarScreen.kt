@@ -93,7 +93,7 @@ fun AdhkarScreen(onBack: () -> Unit) {
             .semantics { contentDescription = "شاشة الأذكار" },
     ) {
         Text(
-            "رجوع",
+            Lang.t("common.back"),
             style = MaterialTheme.typography.labelLarge,
             color = c.goldText,
             modifier = Modifier
@@ -178,7 +178,7 @@ private fun ChapterView(chapter: DhikrChapter, onBack: () -> Unit) {
             .semantics { contentDescription = "باب الأذكار" },
     ) {
         Text(
-            "رجوع",
+            Lang.t("common.back"),
             style = MaterialTheme.typography.labelLarge,
             color = c.goldText,
             modifier = Modifier

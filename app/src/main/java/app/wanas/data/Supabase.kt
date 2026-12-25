@@ -127,6 +127,10 @@ data class PageRow(
     val category: String?,
     val about: String?,
     val verified: Boolean,
+    val avatarUrl: String? = null,
+    val coverUrl: String? = null,
+    val createdAt: String? = null,
+    val mine: Boolean = true,
 )
 
 data class StarredMessage(
@@ -1770,7 +1774,7 @@ class SupabaseClient(context: Context) {
     fun myPages(): List<PageRow> {
         val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
         val body = authedGet(
-            "/rest/v1/pages?select=id,name,handle,category,about,is_verified&owner_id=eq.$uid&order=created_at.desc"
+            "/rest/v1/pages?select=id,name,handle,category,about,is_verified,avatar_url,cover_url,created_at&owner_id=eq.$uid&order=created_at.desc"
         ) ?: return emptyList()
         val out = ArrayList<PageRow>()
         try {
@@ -1784,6 +1788,9 @@ class SupabaseClient(context: Context) {
                     category = o.optString("category").takeIf { it.isNotEmpty() && it != "null" },
                     about = o.optString("about").takeIf { it.isNotEmpty() && it != "null" },
                     verified = o.optBoolean("is_verified", false),
+                    avatarUrl = o.optString("avatar_url").takeIf { it.isNotEmpty() && it != "null" },
+                    coverUrl = o.optString("cover_url").takeIf { it.isNotEmpty() && it != "null" },
+                    createdAt = o.optString("created_at").takeIf { it.isNotEmpty() && it != "null" },
                 )
             }
         } catch (e: Exception) {
@@ -1793,8 +1800,18 @@ class SupabaseClient(context: Context) {
         return out
     }
 
+    /** حذف صفحة من صاحبها. */
+    fun deletePage(id: String): Boolean {
+        val (code, body) = authedSend("DELETE", "/rest/v1/pages?id=eq.$id", null, "return=minimal")
+        android.util.Log.i("WanasPage", "delete id=$id http=$code body=${body.take(120)}")
+        return code in 200..299
+    }
+
     fun page(id: String): PageRow? {
-        val body = authedGet("/rest/v1/pages?select=id,name,handle,category,about,is_verified&id=eq.$id&limit=1") ?: return null
+        val uid = prefs.getString(KEY_USER, null)
+        val body = authedGet(
+            "/rest/v1/pages?select=id,name,handle,category,about,is_verified,avatar_url,cover_url,created_at,owner_id&id=eq.$id&limit=1"
+        ) ?: return null
         return try {
             val arr = JSONArray(body)
             if (arr.length() == 0) null else {
@@ -1806,6 +1823,10 @@ class SupabaseClient(context: Context) {
                     category = o.optString("category").takeIf { it.isNotEmpty() && it != "null" },
                     about = o.optString("about").takeIf { it.isNotEmpty() && it != "null" },
                     verified = o.optBoolean("is_verified", false),
+                    avatarUrl = o.optString("avatar_url").takeIf { it.isNotEmpty() && it != "null" },
+                    coverUrl = o.optString("cover_url").takeIf { it.isNotEmpty() && it != "null" },
+                    createdAt = o.optString("created_at").takeIf { it.isNotEmpty() && it != "null" },
+                    mine = o.optString("owner_id") == uid,
                 )
             }
         } catch (e: Exception) {
