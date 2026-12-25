@@ -894,6 +894,14 @@ grep -q "tags=friends" shots/settings-save.txt && echo "SETTINGS_TAG_POLICY" || 
 adb exec-out screencap -p > shots/07bx-settings-saved.png
 python3 scripts/find_and_tap.py "سويتش اخفاء المتابعين" >/dev/null 2>&1; sleep 2
 python3 scripts/find_and_tap.py "منشن الكل" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap.py "ثيم فاتح" >/dev/null 2>&1; sleep 3
+adb logcat -d | grep -a "WanasTheme: chosen=" | tail -1 > shots/theme-choose.txt || true
+cat shots/theme-choose.txt
+grep -q "chosen=light" shots/theme-choose.txt && echo "THEME_CHOSEN" || echo "THEME_CHOOSE_FAILED"
+adb logcat -d | grep -a "WanasTheme: mode=light" | tail -1 && echo "THEME_APPLIED" || echo "THEME_NOT_APPLIED"
+adb exec-out screencap -p > shots/07by-theme-light.png
+python3 scripts/find_and_tap.py "ثيم داكن" >/dev/null 2>&1; sleep 3
+python3 scripts/find_and_tap.py "ثيم حسب النظام" >/dev/null 2>&1; sleep 2
 python3 scripts/find_and_tap.py "رجوع من الإعدادات" >/dev/null 2>&1; sleep 2
 
 echo "=== 5) light mode ==="
