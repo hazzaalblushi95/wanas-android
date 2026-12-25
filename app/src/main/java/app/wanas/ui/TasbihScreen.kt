@@ -92,6 +92,7 @@ fun TasbihScreen(onBack: () -> Unit) {
                 .background(c.surface, CircleShape)
                 .clickable {
                     android.util.Log.i("WanasTasbih", "tap-in count=$count target=$target")
+                    app.wanas.data.Haptics.tap(ctx)
                     count += 1
                     if (count >= target) {
                         count = 0

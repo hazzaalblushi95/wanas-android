@@ -84,6 +84,7 @@ fun PostCard(
     onShowReactors: () -> Unit = {},
     onShare: () -> Unit = {},
 ) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var pickerOpen by remember { mutableStateOf(false) }
     var downloadOpen by remember { mutableStateOf(false) }
     val c = LocalWanasColors.current
@@ -263,6 +264,7 @@ fun PostCard(
                         modifier = Modifier
                             .clip(CircleShape)
                             .clickable {
+                                app.wanas.data.Haptics.select(ctx)
                                 pickerOpen = false
                                 onToggleReaction(if (mine == type) null else type)
                             }
