@@ -53,29 +53,19 @@ object Watermark {
     /** يرسم الختم جوه كانفس بمقاس w×h — نفس الدالة للصورة والفيديو. */
     fun draw(ctx: Context, canvas: Canvas, w: Int, h: Int, handle: String?, custom: String?) {
         if (w <= 0 || h <= 0) return
-        // الصندوق بيتقاس على عرض الصورة نفسها — مفيش حد أدنى ثابت بيكسر الصور الصغيرة
-        val boxW = max(w * WIDTH_RATIO, 60f)
-        val pad = boxW * 0.085f
-        val logoSize = boxW * 0.24f
-        val textRoom = boxW - pad * 2f - logoSize - boxW * 0.06f
-        var nameSize = boxW * 0.17f
-        var subSize = boxW * 0.14f
+        // حجم الخط بيتقاس على عرض الصورة، والصندوق بيكبر على قد النص — مفيش قص ولا تصغير
+        var nameSize = max(w * 0.032f, 11f)
+        var subSize = nameSize * 0.82f
         val name = if (handle.isNullOrBlank()) "ونس" else "@" + handle
         val sub = custom?.trim().orEmpty()
-        // الحجم بيفضل مقروء، والنص بيتقصّر بـ«…» لو مش داخل — بدل ما يتصغّر لدرجة مش تتقرا
-        fun fit(text: String, size: Float, bold: Boolean): String {
-            if (textPaint(size, bold).measureText(text) <= textRoom) return text
-            var cut = text
-            while (cut.length > 1) {
-                cut = cut.dropLast(2)
-                val candidate = cut + "…"
-                if (textPaint(size, bold).measureText(candidate) <= textRoom) return candidate
-            }
-            return "…"
-        }
-        val nameFit = fit(name, nameSize, true)
-        val subFit = if (sub.isEmpty()) "" else fit(sub, subSize, false)
-        val gap = boxW * 0.035f
+        val logoSize = nameSize * 1.7f
+        var pad = nameSize * 0.75f
+        var gap = nameSize * 0.35f
+        val textW = max(
+            textPaint(nameSize, true).measureText(name),
+            if (sub.isEmpty()) 0f else textPaint(subSize, false).measureText(sub),
+        )
+        var boxW = min(w * 0.92f, pad * 2f + logoSize + gap + textW)
         val blockH = nameSize * 1.18f + if (sub.isEmpty()) 0f else gap + subSize * 1.18f
         val contentH = max(logoSize, blockH)
         val boxH = contentH + pad * 1.7f
