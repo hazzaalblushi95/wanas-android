@@ -53,13 +53,22 @@ object Watermark {
     /** يرسم الختم جوه كانفس بمقاس w×h — نفس الدالة للصورة والفيديو. */
     fun draw(ctx: Context, canvas: Canvas, w: Int, h: Int, handle: String?, custom: String?) {
         if (w <= 0 || h <= 0) return
-        val boxW = max(w * WIDTH_RATIO, 180f)
+        // الصندوق بيتقاس على عرض الصورة نفسها — مفيش حد أدنى ثابت بيكسر الصور الصغيرة
+        val boxW = max(w * WIDTH_RATIO, 60f)
         val pad = boxW * 0.085f
         val logoSize = boxW * 0.24f
-        val nameSize = boxW * 0.17f
-        val subSize = boxW * 0.14f
+        val textRoom = boxW - pad * 2f - logoSize - boxW * 0.06f
+        var nameSize = boxW * 0.17f
+        var subSize = boxW * 0.14f
         val name = if (handle.isNullOrBlank()) "ونس" else "@" + handle
         val sub = custom?.trim().orEmpty()
+        // النص بيتصغّر لو مش داخل جوه الصندوق — عشان مايتقصّش على حواف الصورة
+        val nameW = textPaint(nameSize, true).measureText(name)
+        if (nameW > textRoom && nameW > 0f) nameSize *= textRoom / nameW
+        if (sub.isNotEmpty()) {
+            val subW = textPaint(subSize, false).measureText(sub)
+            if (subW > textRoom && subW > 0f) subSize *= textRoom / subW
+        }
         val gap = boxW * 0.035f
         val blockH = nameSize * 1.18f + if (sub.isEmpty()) 0f else gap + subSize * 1.18f
         val contentH = max(logoSize, blockH)
