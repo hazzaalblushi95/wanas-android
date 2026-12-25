@@ -40,6 +40,12 @@ fun WanasApp() {
         booted = true
     }
 
+    val langPrefs = remember { context.getSharedPreferences("wanas_lang", android.content.Context.MODE_PRIVATE) }
+    remember { LangMode.code = langPrefs.getString("code", "ar") ?: "ar"; true }
+    val langCode = LangMode.code
+    val rtl = Lang.isRtl(langCode)
+    android.util.Log.i("WanasLang", "applied code=$langCode dir=${if (rtl) "rtl" else "ltr"}")
+
     val themePrefs = remember { context.getSharedPreferences("wanas_theme", android.content.Context.MODE_PRIVATE) }
     remember { ThemeMode.value = themePrefs.getString("mode", "system") ?: "system"; true }
     val themeMode = ThemeMode.value
@@ -51,7 +57,7 @@ fun WanasApp() {
     }
     android.util.Log.i("WanasTheme", "mode=$themeMode dark=$dark")
     WanasTheme(darkTheme = dark) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
             Surface(modifier = Modifier.fillMaxSize(), color = LocalWanasColors.current.background) {
                 when {
                     !booted -> SplashScreen()

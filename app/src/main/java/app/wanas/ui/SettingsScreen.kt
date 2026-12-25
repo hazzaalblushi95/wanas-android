@@ -64,6 +64,7 @@ private fun SettingsRow(label: String, desc: String, value: Boolean, onChange: (
 fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
+    val ctx2 = androidx.compose.ui.platform.LocalContext.current
     var s by remember { mutableStateOf(PrivacySettings()) }
     var loaded by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
@@ -72,7 +73,7 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
         s = next
         scope.launch {
             val err = withContext(Dispatchers.IO) { client.savePrivacy(next) }
-            note = err ?: "اتحفظ"
+            note = err ?: Lang.t("settings.saved")
         }
     }
 
@@ -104,9 +105,9 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
                 .semantics { contentDescription = "رجوع من الإعدادات" },
         )
         Spacer(Modifier.height(6.dp))
-        Text("الإعدادات", style = MaterialTheme.typography.titleMedium, color = c.text)
+        Text(Lang.t("settings.title"), style = MaterialTheme.typography.titleMedium, color = c.text)
         Text(
-            "الخصوصية والأمان — بيتحفظوا على السيرفر",
+            Lang.t("settings.subtitle"),
             style = MaterialTheme.typography.bodySmall,
             color = c.muted,
         )
@@ -115,19 +116,19 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
             Text("…", style = MaterialTheme.typography.bodySmall, color = c.muted)
             return@Column
         }
-        SettingsRow("اخفي متابعيني", "سويتش اخفاء المتابعين", s.hideFollowers) { save(s.copy(hideFollowers = it)) }
-        SettingsRow("اخفي اللي بتتابعهم", "سويتش اخفاء المتابَعين", s.hideFollowing) { save(s.copy(hideFollowing = it)) }
-        SettingsRow("اخفي أصدقائي", "سويتش اخفاء الأصدقاء", s.hideFriends) { save(s.copy(hideFriends = it)) }
-        SettingsRow("اقفل حسابي", "سويتش قفل الحساب", s.locked) { save(s.copy(locked = it)) }
+        SettingsRow(Lang.t("settings.hideFollowers"), "سويتش اخفاء المتابعين", s.hideFollowers) { save(s.copy(hideFollowers = it)) }
+        SettingsRow(Lang.t("settings.hideFollowing"), "سويتش اخفاء المتابَعين", s.hideFollowing) { save(s.copy(hideFollowing = it)) }
+        SettingsRow(Lang.t("settings.hideFriends"), "سويتش اخفاء الأصدقاء", s.hideFriends) { save(s.copy(hideFriends = it)) }
+        SettingsRow(Lang.t("settings.lockAccount"), "سويتش قفل الحساب", s.locked) { save(s.copy(locked = it)) }
         Spacer(Modifier.height(10.dp))
         Text(
-            "مين يقدر يعمل منشن لك",
+            Lang.t("settings.whoMentions"),
             style = MaterialTheme.typography.labelLarge,
             color = c.muted,
         )
         Spacer(Modifier.height(6.dp))
         Row {
-            listOf("everyone" to "الكل", "friends" to "الأصدقاء", "nobody" to "محدش").forEach { (key, label) ->
+            listOf("everyone" to Lang.t("settings.everyone"), "friends" to Lang.t("settings.friends"), "nobody" to Lang.t("settings.nobody")).forEach { (key, label) ->
                 Text(
                     label,
                     style = MaterialTheme.typography.labelLarge,
@@ -142,13 +143,55 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("الثيم", style = MaterialTheme.typography.labelLarge, color = c.muted)
+        Text(Lang.t("settings.language"), style = MaterialTheme.typography.labelLarge, color = c.muted)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            Lang.t("settings.languageHint"),
+            style = MaterialTheme.typography.bodySmall,
+            color = c.muted,
+        )
         Spacer(Modifier.height(6.dp))
-        val ctx = androidx.compose.ui.platform.LocalContext.current
-        val themePrefs = remember { ctx.getSharedPreferences("wanas_theme", android.content.Context.MODE_PRIVATE) }
+        val langPrefs = remember { ctx2.getSharedPreferences("wanas_lang", android.content.Context.MODE_PRIVATE) }
+        val langCode = LangMode.code
+        Row {
+            Lang.OPTIONS.forEach { opt ->
+                Text(
+                    opt.native,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (langCode == opt.code) c.goldText else c.muted,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .background(if (langCode == opt.code) c.goldSoft else c.surface, RoundedCornerShape(20.dp))
+                        .clickable {
+                            LangMode.code = opt.code
+                            langPrefs.edit().putString("code", opt.code).apply()
+                            scope.launch {
+                                withContext(Dispatchers.IO) { client.saveLang(opt.code) }
+                            }
+                            android.util.Log.i(
+                                "WanasLang",
+                                "LANG_SET code=${opt.code} rtl=${Lang.isRtl(opt.code)} dir=${if (Lang.isRtl(opt.code)) "rtl" else "ltr"}",
+                            )
+                        }
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                        .semantics { contentDescription = "لغة ${opt.native}" },
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            Lang.t("settings.rtl") + ": " + if (Lang.isRtl(langCode)) Lang.t("settings.rtlRtl") else Lang.t("settings.rtlLtr"),
+            style = MaterialTheme.typography.bodySmall,
+            color = c.goldText,
+        )
+
+        Spacer(Modifier.height(14.dp))
+        Text(Lang.t("settings.theme"), style = MaterialTheme.typography.labelLarge, color = c.muted)
+        Spacer(Modifier.height(6.dp))
+        val themePrefs = remember { ctx2.getSharedPreferences("wanas_theme", android.content.Context.MODE_PRIVATE) }
         val themeMode = ThemeMode.value
         Row {
-            listOf("dark" to "داكن", "light" to "فاتح", "system" to "حسب النظام").forEach { (key, label) ->
+            listOf("dark" to Lang.t("settings.dark"), "light" to Lang.t("settings.light"), "system" to Lang.t("settings.system")).forEach { (key, label) ->
                 Text(
                     label,
                     style = MaterialTheme.typography.labelLarge,

@@ -80,13 +80,14 @@ private data class TabItem(
 )
 
 /** نفس ترتيب ووسوم الشريط السفلي في app/(tabs)/_layout.tsx — من اليمين للشمال. */
-private val TABS = listOf(
-    TabItem("الرئيسية", Icons.Outlined.Home, Icons.Filled.Home),
-    TabItem("الفيديو", Icons.Outlined.PlayCircle, Icons.Filled.PlayCircle),
-    TabItem("المجالس", Icons.Outlined.Mic, Icons.Filled.Mic),
-    TabItem("الونسة", Icons.Outlined.Forum, Icons.Filled.Forum),
-    TabItem("الملف الشخصي", Icons.Outlined.Person, Icons.Filled.Person),
-)
+private val TABS: List<TabItem>
+    get() = listOf(
+        TabItem(Lang.t("tab.home"), Icons.Outlined.Home, Icons.Filled.Home),
+        TabItem(Lang.t("tab.video"), Icons.Outlined.PlayCircle, Icons.Filled.PlayCircle),
+        TabItem(Lang.t("tab.councils"), Icons.Outlined.Mic, Icons.Filled.Mic),
+        TabItem(Lang.t("tab.chat"), Icons.Outlined.Forum, Icons.Filled.Forum),
+        TabItem(Lang.t("tab.profile"), Icons.Outlined.Person, Icons.Filled.Person),
+    )
 
 @Composable
 fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
@@ -285,11 +286,11 @@ private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}, onAssistant: (
             modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)),
         )
         Spacer(Modifier.width(8.dp))
-        Text("هتونسنا النهارده؟", style = MaterialTheme.typography.labelLarge, color = c.muted)
+        Text(Lang.t("shell.greeting"), style = MaterialTheme.typography.labelLarge, color = c.muted)
         Spacer(Modifier.weight(1f))
-        HeaderIcon(Icons.Outlined.LocalActivity, onClick = onAssistant, label = "مساعد ونس")
+        HeaderIcon(Icons.Outlined.LocalActivity, onClick = onAssistant, label = Lang.t("shell.assistant"))
         Box {
-            HeaderIcon(Icons.Outlined.NotificationsNone, onClick = onBell, label = "الإشعارات")
+            HeaderIcon(Icons.Outlined.NotificationsNone, onClick = onBell, label = Lang.t("shell.notifications"))
             if (unread > 0) {
                 Box(
                     modifier = Modifier

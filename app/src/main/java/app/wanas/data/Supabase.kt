@@ -2249,4 +2249,15 @@ class SupabaseClient(context: Context) {
         )
         return if (res.first in 200..299) null else "الحفظ فشل: HTTP ${res.first}"
     }
+
+    /**
+     * لغة الواجهة بتتحفظ على الجهاز وبالمرة على profiles.lang — لو العمود مش موجود
+     * على السيرفر بنكمّل باللغة المحلية ومش بنفشل الشاشة.
+     */
+    fun saveLang(code: String): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val res = authedSend("PATCH", "/rest/v1/profiles?id=eq.$uid", JSONObject().put("lang", code).toString())
+        android.util.Log.i("WanasLang", "save http=${res.first} code=$code body=${res.second.take(120)}")
+        return res.first in 200..299
+    }
 }
