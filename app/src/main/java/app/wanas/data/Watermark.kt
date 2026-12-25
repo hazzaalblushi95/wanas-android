@@ -65,7 +65,7 @@ object Watermark {
             textPaint(nameSize, true).measureText(name),
             if (sub.isEmpty()) 0f else textPaint(subSize, false).measureText(sub),
         )
-        var boxW = min(w * 0.92f, pad * 2f + logoSize + gap + textW)
+        var boxW = kotlin.math.min(w * 0.92f, pad * 2f + logoSize + gap + textW)
         val blockH = nameSize * 1.18f + if (sub.isEmpty()) 0f else gap + subSize * 1.18f
         val contentH = max(logoSize, blockH)
         val boxH = contentH + pad * 1.7f
@@ -88,9 +88,9 @@ object Watermark {
 
         val textLeft = left + pad + logoSize + boxW * 0.06f
         val baseName = top + (boxH - blockH) / 2f + nameSize * 0.96f
-        canvas.drawText(nameFit, textLeft, baseName, textPaint(nameSize, true))
+        canvas.drawText(name, textLeft, baseName, textPaint(nameSize, true))
         if (sub.isNotEmpty()) {
-            canvas.drawText(subFit, textLeft, baseName + gap + subSize * 0.96f, textPaint(subSize, false))
+            canvas.drawText(sub, textLeft, baseName + gap + subSize * 0.96f, textPaint(subSize, false))
         }
     }
 
