@@ -266,6 +266,8 @@ adb shell cat /sdcard/ar.xml > shots/arabic-field.xml 2>/dev/null || true
 if grep -q "بسم الله" shots/arabic-field.xml; then echo "AR_TYPED_OK"; else echo "AR_TYPED_MISSING"; fi
 echo "##### follow another user's page"
 echo "=== 4c35) follow someone else's page: button shows, count 1, stays 1 ==="
+# الشيت بتاع الكومپوزر بيفضل مفتوح من الخطوة اللي قبلها وبيغطّي شريط التبويبات — بنقفله الأول
+adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 2
 bash scripts/ensure_app.sh
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
 SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
