@@ -632,6 +632,7 @@ adb exec-out screencap -p > shots/07ap-after-download.png
 python3 scripts/find_and_tap.py "إلغاء التنزيل" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c19) squads: create, open, members, invite code (row 264) ==="
+bash scripts/ensure_app.sh
 SQ="Shalla-$RANDOM"
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
@@ -668,6 +669,7 @@ python3 scripts/find_and_tap.py "رجوع من تفاصيل الشلّة" >/dev/
 adb exec-out screencap -p > shots/07ax-squads-list.png
 
 echo "=== 4c20) pages: create + open (row 264) ==="
+bash scripts/ensure_app.sh
 PG="Wanas-Page-$RANDOM"
 HND="wanaspage$RANDOM"
 python3 scripts/find_and_tap.py "رجوع من الشلّة" >/dev/null 2>&1; sleep 3
@@ -712,6 +714,7 @@ adb exec-out screencap -p > shots/07ba-page-detail.png
 python3 scripts/find_and_tap.py "رجوع من تفاصيل الصفحة" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c21) adhkar: index, chapter, counter (row 270) ==="
+bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
@@ -733,6 +736,7 @@ adb exec-out screencap -p > shots/07bd-adhkar-count.png
 python3 scripts/find_and_tap.py "رجوع من الباب" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c22) hadith + tasbih (rows 271, 273) ==="
+bash scripts/ensure_app.sh
 python3 scripts/find_and_tap.py "رجوع من الأذكار" >/dev/null 2>&1; sleep 2
 python3 scripts/find_and_tap_deep.py "الحديث الشريف" 6 && sleep 4 && echo "HADITH_OPENED"
 adb logcat -d | grep -a "WanasHadith" | tail -3 > shots/hadith-log.txt || true
@@ -757,6 +761,7 @@ adb exec-out screencap -p > shots/07bg-tasbih.png
 python3 scripts/find_and_tap.py "تصفير السبحة" && sleep 1 && echo "TASBIH_RESET"
 
 echo "=== 4c23) prayer times on device (row 274) ==="
+bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
@@ -776,6 +781,7 @@ adb exec-out screencap -p > shots/07bi-prayer-giza.png
 python3 scripts/find_and_tap.py "رجوع من الصلاة" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c24) ramadan screen (row 275) ==="
+bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
@@ -796,6 +802,7 @@ python3 scripts/find_and_tap.py "أذكار رمضان" && sleep 3 && echo "RAMA
 python3 scripts/find_and_tap.py "رجوع من الأذكار" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c25) starred, visitors, memories (rows 267, 266) ==="
+bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
@@ -821,6 +828,7 @@ adb exec-out screencap -p > shots/07bn-memories.png
 python3 scripts/find_and_tap.py "رجوع من الذكريات" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c26) asma allah + quran duas (row 273) ==="
+bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
@@ -841,6 +849,7 @@ adb exec-out screencap -p > shots/07bp-quran-duas.png
 python3 scripts/find_and_tap.py "رجوع من الأدعية" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c27) time capsule (row 265) ==="
+bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
@@ -863,6 +872,7 @@ adb exec-out screencap -p > shots/07br-capsule-created.png
 python3 scripts/find_and_tap.py "رجوع من الكبسولة" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c28) thank cards (row 269) ==="
+bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
@@ -899,6 +909,7 @@ adb exec-out screencap -p > shots/07bs4-thanks-sent.png
 python3 scripts/find_and_tap.py "رجوع من الشكر" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c29) remix (row 270) ==="
+bash scripts/ensure_app.sh
 python3 scripts/find_and_tap_deep.py "الريمكس" 14 && sleep 5 && echo "REMIX_OPENED"
 adb logcat -d | grep -a "WanasRemix: requests=" | tail -1 > shots/remix-log.txt || true
 cat shots/remix-log.txt
@@ -911,6 +922,7 @@ adb exec-out screencap -p > shots/07bt-remix.png
 python3 scripts/find_and_tap.py "رجوع من الريمكس" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c30) search: people, posts, rooms (row 277) ==="
+bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
@@ -928,6 +940,7 @@ adb exec-out screencap -p > shots/07bv-search-posts.png
 python3 scripts/find_and_tap.py "رجوع من البحث" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c31) settings: privacy switches saved to profiles (row 278) ==="
+bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
@@ -956,6 +969,7 @@ adb exec-out screencap -p > shots/07by-theme-light.png
 python3 scripts/find_and_tap.py "ثيم داكن" >/dev/null 2>&1; sleep 3
 python3 scripts/find_and_tap.py "ثيم حسب النظام" >/dev/null 2>&1; sleep 2
 echo "=== 4c31b) language: English (LTR) then back to Arabic (row 279) ==="
+bash scripts/ensure_app.sh
 python3 scripts/find_and_tap_deep.py "لغة English" 6 && sleep 3 && echo "LANG_TAPPED_EN"
 adb logcat -d | grep -a "WanasLang" | tail -5 > shots/lang-log.txt || true
 cat shots/lang-log.txt
@@ -979,6 +993,7 @@ adb exec-out screencap -p > shots/07bz3-lang-arabic.png
 python3 scripts/find_and_tap.py "رجوع من الإعدادات" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c32) offline upload queue (row 282) ==="
+bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
@@ -1005,6 +1020,7 @@ grep -q "drained id=.* ok=true" shots/upload-drain-log.txt && echo "UPLOAD_DRAIN
 adb exec-out screencap -p > shots/07cb-upload-drained.png
 
 echo "=== 4c33) deep link: open a post from a link (row 288) ==="
+bash scripts/ensure_app.sh
 PID=$(python3 scripts/last_post_id.py 2>/dev/null | tr -d '\r')
 echo "DEEPLINK_TARGET $PID"
 if [ -n "$PID" ]; then
