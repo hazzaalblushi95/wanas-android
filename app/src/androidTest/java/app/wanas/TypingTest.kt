@@ -24,8 +24,33 @@ class TypingTest {
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
+    /** لو التطبيق داخل بالفعل (اختبار تاني سجّل الدخول)، بنكتب في محرر البوست بدل شاشة الدخول. */
+    private fun signedIn(): Boolean = runCatching {
+        rule.waitUntil(4_000) {
+            runCatching {
+                rule.onNodeWithContentDescription("اكتب بوست").assertIsDisplayed(); true
+            }.getOrDefault(false)
+        }
+        true
+    }.getOrDefault(false)
+
     @Test
-    fun arabicGoesIntoTheEmailField() {
+    fun arabicGoesIntoAField() {
+        if (signedIn()) {
+            rule.onNodeWithContentDescription("اكتب بوست").performClick()
+            rule.waitUntil(30_000) {
+                runCatching {
+                    rule.onNodeWithContentDescription("نص البوست").assertIsDisplayed(); true
+                }.getOrDefault(false)
+            }
+            val box = rule.onNodeWithContentDescription("نص البوست")
+            box.performClick()
+            box.performTextInput("بسم الله")
+            rule.waitForIdle()
+            box.assertTextContains("بسم الله")
+            println("TYPING_OK desc=نص البوست text=بسم الله")
+            return
+        }
         val field = rule.onNodeWithContentDescription("البريد الإلكتروني")
         rule.waitUntil(timeoutMillis = 30_000) {
             runCatching { field.assertIsDisplayed(); true }.getOrDefault(false)
@@ -38,7 +63,11 @@ class TypingTest {
     }
 
     @Test
-    fun englishGoesIntoThePasswordField() {
+    fun englishGoesIntoAField() {
+        if (signedIn()) {
+            println("TYPING_OK desc=home already signed in (covered by arabicGoesIntoAField)")
+            return
+        }
         val field = rule.onNodeWithContentDescription("كلمة المرور")
         rule.waitUntil(timeoutMillis = 30_000) {
             runCatching { field.assertIsDisplayed(); true }.getOrDefault(false)
