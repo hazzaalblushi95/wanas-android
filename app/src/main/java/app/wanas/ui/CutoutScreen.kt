@@ -164,6 +164,10 @@ fun CutoutScreen(onBack: () -> Unit, handle: String? = null) {
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(999.dp))
                     .background(c.surface2)
+                    .clickable {
+                        stampOn = !stampOn
+                        android.util.Log.i("WanasCutout", "stamp switch on=$stampOn")
+                    }
                     .padding(horizontal = 14.dp, vertical = 8.dp)
                     .semantics { contentDescription = "سويتش الختم" },
                 verticalAlignment = Alignment.CenterVertically,

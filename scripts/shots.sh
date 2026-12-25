@@ -469,11 +469,11 @@ cat shots/cutout-ratio.txt
 adb logcat -d | grep -a "WanasCutout: stamp switch initial" | tail -1 > shots/cutout-switch.txt || true
 cat shots/cutout-switch.txt
 grep -q "stamp switch initial on=false" shots/cutout-switch.txt && echo "CUTOUT_STAMP_DEFAULT_OFF" || echo "CUTOUT_STAMP_DEFAULT_BAD"
-python3 scripts/find_and_tap.py "حط الختم" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap.py "سويتش الختم" >/dev/null 2>&1; sleep 2
 adb logcat -d | grep -a "WanasCutout: stamp switch on=" | tail -1 >> shots/cutout-switch.txt || true
 cat shots/cutout-switch.txt
 grep -q "stamp switch on=true" shots/cutout-switch.txt && echo "CUTOUT_STAMP_ON" || echo "CUTOUT_STAMP_TOGGLE_FAILED"
-python3 scripts/find_and_tap.py "حط الختم" >/dev/null 2>&1; sleep 2
+python3 scripts/find_and_tap.py "سويتش الختم" >/dev/null 2>&1; sleep 2
 python3 scripts/find_and_tap.py "حفظ النتيجة" && sleep 4 && echo "SAVE_TAPPED"
 adb shell content query --uri content://media/external/images/media --projection _display_name > shots/media-names.txt 2>&1 || true
 grep -o "wanas-cutout[^,]*" shots/media-names.txt | tail -2
