@@ -861,6 +861,20 @@ python3 scripts/find_and_tap.py "بحث عن شخص" >/dev/null 2>&1; sleep 1
 adb shell input text "a" 2>/dev/null || true
 sleep 4
 adb exec-out screencap -p > shots/07bs-thanks.png
+
+# إرسال فعلي للحساب التاني — البحث بيوزر لاتيني، والبطاقة بتتحقق بعد الران
+python3 scripts/type_into.py "بحث عن شخص" "wanasqa2" || echo "THANKS_SEARCH_TYPE_FAILED"
+sleep 4
+adb exec-out screencap -p > shots/07bs2-thanks-search.png
+python3 scripts/find_and_tap_deep.py "شخص " 4 && sleep 2 && echo "THANKS_PICKED"
+python3 scripts/type_into.py "نص الشكر" "thanks qa2" || echo "THANKS_MSG_TYPE_FAILED"
+adb shell input keyevent 111; sleep 1
+adb exec-out screencap -p > shots/07bs3-thanks-filled.png
+python3 scripts/find_and_tap.py "ابعت البطاقة" && sleep 6 && echo "THANKS_SEND_TAPPED"
+adb logcat -d | grep -a "WanasThanks: send" | tail -3 > shots/thanks-send-log.txt || true
+cat shots/thanks-send-log.txt
+grep -q "WanasThanks: send http=201" shots/thanks-send-log.txt && echo "THANKS_SENT" || echo "THANKS_SEND_FAILED"
+adb exec-out screencap -p > shots/07bs4-thanks-sent.png
 python3 scripts/find_and_tap.py "رجوع من الشكر" >/dev/null 2>&1; sleep 2
 
 echo "=== 4c29) remix (row 270) ==="

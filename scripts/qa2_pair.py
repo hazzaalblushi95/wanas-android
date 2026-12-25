@@ -16,6 +16,7 @@ P1 = os.environ.get("QA_PASSWORD", "")
 E2 = os.environ.get("QA2_EMAIL", "")
 P2 = os.environ.get("QA2_PASSWORD", "")
 NAME2 = "ونس تجريبي ٢"
+USER2 = "wanasqa2"
 MODE = sys.argv[1] if len(sys.argv) > 1 else "seed"
 
 
@@ -61,14 +62,38 @@ if MODE == "publicpost":
     sys.exit(0)
 
 if MODE == "seed":
-    s, d = call(f"/rest/v1/profiles?id=eq.{uid2}", {"display_name": NAME2}, headers={**a2, "Prefer": "return=minimal"}, method="PATCH")
-    print("PROFILE_NAME", s)
+    s, d = call(f"/rest/v1/profiles?id=eq.{uid2}", {"display_name": NAME2, "username": USER2}, headers={**a2, "Prefer": "return=minimal"}, method="PATCH")
+    print("PROFILE_NAME", s, "username=" + USER2)
+    if s not in (200, 204):
+        print("USERNAME_PATCH_FAILED", str(d)[:160])
     s, d = call("/rest/v1/direct_messages", {"sender_id": uid2, "recipient_id": uid1, "body": "أهلًا من الحساب التاني"}, headers={**a2, "Prefer": "return=minimal"})
     print("SEED_DM", s)
     if s not in (200, 201):
         sys.exit(1)
     print("QA2_SEEDED")
     sys.exit(0)
+
+if MODE == "thanks-seed":
+    # بطاقة شكر من الحساب التاني للحساب الأول — عشان صندوق «بطاقات شكر» يبان فيه حاجة
+    row = {"sender_id": uid2, "recipient_id": uid1, "message": "شكرًا من الحساب التاني"}
+    s, d = call("/rest/v1/thank_cards", row, headers={**a2, "Prefer": "return=minimal"})
+    print("THANKS_SEED", s, str(d)[:120])
+    sys.exit(0 if s in (200, 201) else 1)
+
+if MODE == "thanks":
+    # التحقق بعد الران: الحساب التاني بيقرا البطاقات اللي وصلته
+    s, rows = call(
+        f"/rest/v1/thank_cards?select=id,sender_id,recipient_id,message,created_at&recipient_id=eq.{uid2}&order=created_at.desc&limit=5",
+        headers=a2,
+    )
+    if s != 200 or not isinstance(rows, list):
+        print("THANKS_READ_FAILED", s, str(rows)[:160])
+        sys.exit(1)
+    from_qa1 = [r for r in rows if r.get("sender_id") == uid1]
+    print("THANKS_RECEIVED total=" + str(len(rows)) + " from_qa1=" + str(len(from_qa1)))
+    if from_qa1:
+        print("THANKS_NEWEST", repr(from_qa1[0].get("message"))[:60], from_qa1[0].get("created_at"))
+    sys.exit(0 if from_qa1 else 1)
 
 # آخر رسالة من الحساب الأول للحساب التاني
 s, rows = call(
