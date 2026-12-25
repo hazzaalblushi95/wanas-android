@@ -33,6 +33,16 @@ object Lang {
     fun isRtl(code: String = LangMode.code): Boolean = code in RTL
 
     private val AR = mapOf(
+        "home.feed" to "الموجز",
+        "home.loading" to "بنجيب المنشورات…",
+        "home.empty" to "مفيش منشورات تظهر دلوقتي",
+        "home.emptyHint" to "حساب الاختبار لسه متابعش حد — مفيش منشورات في الموجز.",
+        "home.whoReacted" to "اللي تفاعلوا",
+        "home.noReactions" to "لسه محدش تفاعل على البوست ده.",
+        "home.accountLoading" to "بنجيب حسابك…",
+        "home.accountConnected" to "متصل بحسابك على ونس",
+        "home.accountMissing" to "مفيش بيانات من السيرفر",
+        "common.placeholder" to "الشاشة دي لسه فاضية — هتتبني في المرحلة الجاية.",
         "tab.home" to "الرئيسية",
         "tab.video" to "الفيديو",
         "tab.councils" to "المجالس",
@@ -73,6 +83,16 @@ object Lang {
     )
 
     private val EN = mapOf(
+        "home.feed" to "Feed",
+        "home.loading" to "Fetching posts…",
+        "home.empty" to "No posts to show right now",
+        "home.emptyHint" to "This test account follows nobody yet — the feed is empty.",
+        "home.whoReacted" to "Who reacted",
+        "home.noReactions" to "Nobody reacted to this post yet.",
+        "home.accountLoading" to "Loading your account…",
+        "home.accountConnected" to "Connected to your Wanas account",
+        "home.accountMissing" to "No data from the server",
+        "common.placeholder" to "This screen is still empty — it comes in the next stage.",
         "tab.home" to "Home",
         "tab.video" to "Video",
         "tab.councils" to "Councils",
@@ -113,6 +133,16 @@ object Lang {
     )
 
     private val FR = mapOf(
+        "home.feed" to "Fil",
+        "home.loading" to "Chargement des publications…",
+        "home.empty" to "Aucune publication pour le moment",
+        "home.emptyHint" to "Ce compte de test ne suit personne — le fil est vide.",
+        "home.whoReacted" to "Qui a réagi",
+        "home.noReactions" to "Personne n a réagi à cette publication.",
+        "home.accountLoading" to "Chargement de votre compte…",
+        "home.accountConnected" to "Connecté à votre compte Wanas",
+        "home.accountMissing" to "Aucune donnée du serveur",
+        "common.placeholder" to "Cet écran est encore vide — il arrive à la prochaine étape.",
         "tab.home" to "Accueil",
         "tab.video" to "Vidéo",
         "tab.councils" to "Conseils",
@@ -153,6 +183,16 @@ object Lang {
     )
 
     private val DE = mapOf(
+        "home.feed" to "Feed",
+        "home.loading" to "Beiträge werden geladen…",
+        "home.empty" to "Gerade keine Beiträge",
+        "home.emptyHint" to "Dieses Testkonto folgt niemandem — der Feed ist leer.",
+        "home.whoReacted" to "Wer reagiert hat",
+        "home.noReactions" to "Noch hat niemand auf diesen Beitrag reagiert.",
+        "home.accountLoading" to "Konto wird geladen…",
+        "home.accountConnected" to "Mit deinem Wanas-Konto verbunden",
+        "home.accountMissing" to "Keine Daten vom Server",
+        "common.placeholder" to "Dieser Bildschirm ist noch leer — er kommt in der nächsten Stufe.",
         "tab.home" to "Start",
         "tab.video" to "Video",
         "tab.councils" to "Runden",

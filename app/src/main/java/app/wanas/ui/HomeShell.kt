@@ -404,22 +404,22 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = if (loading) "بنجيب حسابك…" else "أهلًا " + (profile?.displayName ?: profile?.username ?: "بيك"),
+                        text = if (loading) Lang.t("home.accountLoading") else "أهلًا " + (profile?.displayName ?: profile?.username ?: "بيك"),
                         style = MaterialTheme.typography.titleLarge,
                         color = c.text,
                     )
                     Text(
-                        text = if (profile != null) "متصل بحسابك على ونس" else "مفيش بيانات من السيرفر",
+                        text = if (profile != null) Lang.t("home.accountConnected") else Lang.t("home.accountMissing"),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                     )
                 }
             }
         }
-        item { Text("الموجز", style = MaterialTheme.typography.titleLarge, color = c.text) }
+        item { Text(Lang.t("home.feed"), style = MaterialTheme.typography.titleLarge, color = c.text) }
         when {
             posts == null -> item {
-                Text("بنجيب المنشورات…", style = MaterialTheme.typography.bodyLarge, color = c.muted)
+                Text(Lang.t("home.loading"), style = MaterialTheme.typography.bodyLarge, color = c.muted)
             }
             posts!!.isEmpty() -> item {
                 Column(
@@ -429,10 +429,10 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
                         .background(c.surface)
                         .padding(16.dp),
                 ) {
-                    Text("مفيش منشورات تظهر دلوقتي", style = MaterialTheme.typography.labelLarge, color = c.text)
+                    Text(Lang.t("home.empty"), style = MaterialTheme.typography.labelLarge, color = c.text)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "حساب الاختبار لسه متابعش حد — مفيش منشورات في الموجز.",
+                        Lang.t("home.emptyHint"),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                     )
@@ -502,11 +502,11 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
                     .padding(horizontal = 20.dp, vertical = 8.dp)
                     .semantics { contentDescription = "شيت مين تفاعل" },
             ) {
-                Text("اللي تفاعلوا", style = MaterialTheme.typography.titleMedium, color = c.text)
+                Text(Lang.t("home.whoReacted"), style = MaterialTheme.typography.titleMedium, color = c.text)
                 Spacer(Modifier.height(10.dp))
                 if (reactorList.isEmpty()) {
                     Text(
-                        "لسه محدش تفاعل على البوست ده.",
+                        Lang.t("home.noReactions"),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                     )
@@ -545,7 +545,7 @@ private fun PlaceholderTab(title: String) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = c.text)
             Spacer(Modifier.height(6.dp))
             Text(
-                "الشاشة دي لسه فاضية — هتتبني في المرحلة الجاية.",
+                Lang.t("common.placeholder"),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
                 textAlign = TextAlign.Center,
