@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -101,10 +102,15 @@ fun PrayerScreen(onBack: () -> Unit) {
             color = c.muted,
         )
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             PrayerTimesCalc.CITIES.take(4).forEachIndexed { i, ct ->
                 Text(
                     ct.name,
+                    maxLines = 1,
+                    softWrap = false,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (cityIndex == i) c.background else c.text,
                     modifier = Modifier
@@ -119,10 +125,15 @@ fun PrayerScreen(onBack: () -> Unit) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             PrayerTimesCalc.METHODS.take(3).forEachIndexed { i, m ->
                 Text(
                     m.label,
+                    maxLines = 1,
+                    softWrap = false,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (methodIndex == i) c.background else c.text,
                     modifier = Modifier
