@@ -40,7 +40,17 @@ fun WanasApp() {
         booted = true
     }
 
-    WanasTheme {
+    val themePrefs = remember { context.getSharedPreferences("wanas_theme", android.content.Context.MODE_PRIVATE) }
+    remember { ThemeMode.value = themePrefs.getString("mode", "system") ?: "system"; true }
+    val themeMode = ThemeMode.value
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val dark = when (themeMode) {
+        "dark" -> true
+        "light" -> false
+        else -> systemDark
+    }
+    android.util.Log.i("WanasTheme", "mode=$themeMode dark=$dark")
+    WanasTheme(darkTheme = dark) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Surface(modifier = Modifier.fillMaxSize(), color = LocalWanasColors.current.background) {
                 when {

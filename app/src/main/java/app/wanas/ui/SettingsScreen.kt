@@ -141,6 +141,31 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
                 )
             }
         }
+        Spacer(Modifier.height(14.dp))
+        Text("الثيم", style = MaterialTheme.typography.labelLarge, color = c.muted)
+        Spacer(Modifier.height(6.dp))
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val themePrefs = remember { ctx.getSharedPreferences("wanas_theme", android.content.Context.MODE_PRIVATE) }
+        val themeMode = ThemeMode.value
+        Row {
+            listOf("dark" to "داكن", "light" to "فاتح", "system" to "حسب النظام").forEach { (key, label) ->
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (themeMode == key) c.goldText else c.muted,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .background(c.surface, RoundedCornerShape(20.dp))
+                        .clickable {
+                            ThemeMode.value = key
+                            themePrefs.edit().putString("mode", key).apply()
+                            android.util.Log.i("WanasTheme", "chosen=$key")
+                        }
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                        .semantics { contentDescription = "ثيم $label" },
+                )
+            }
+        }
         if (note.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             Text(note, style = MaterialTheme.typography.bodySmall, color = c.goldText)
