@@ -1495,6 +1495,43 @@ class SupabaseClient(context: Context) {
 
     // ===== الشّلة (Squads) — نفس جداول ودوال التطبيق القديم =====
 
+    /** التوكن بيخلص بعد ساعة — بنجدده بالـrefresh token ونعيد المحاولة مرة واحدة. */
+    private fun refreshSession(): Boolean {
+        val rt = prefs.getString(KEY_REFRESH, null) ?: return false
+        val payload = JSONObject().put("refresh_token", rt).toString()
+        val request = Request.Builder()
+            .url("${WanasConfig.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Content-Type", "application/json")
+            .post(payload.toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                if (!r.isSuccessful) {
+                    netLog("refresh", "http ${r.code} ${body.take(140)}")
+                    false
+                } else {
+                    val j = JSONObject(body)
+                    val t = j.optString("access_token")
+                    if (t.isEmpty()) {
+                        false
+                    } else {
+                        prefs.edit()
+                            .putString(KEY_TOKEN, t)
+                            .putString(KEY_REFRESH, j.optString("refresh_token", rt))
+                            .apply()
+                        android.util.Log.i("WanasAuth", "token refreshed")
+                        true
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            netLog("refresh", "threw ${e.message}")
+            false
+        }
+    }
+
     private fun authedGet(path: String): String? {
         val token = prefs.getString(KEY_TOKEN, null) ?: return null
         val request = Request.Builder()
@@ -1506,6 +1543,9 @@ class SupabaseClient(context: Context) {
         return try {
             http.newCall(request).execute().use { r ->
                 val body = r.body?.string().orEmpty()
+                if (r.code == 401 && refreshSession()) {
+                    return authedGet(path)
+                }
                 if (!r.isSuccessful) {
                     netLog("GET $path", "http ${r.code} ${body.take(160)}")
                     null
@@ -1532,7 +1572,13 @@ class SupabaseClient(context: Context) {
             else -> b.get()
         }
         return try {
-            http.newCall(b.build()).execute().use { r -> r.code to r.body?.string().orEmpty() }
+            http.newCall(b.build()).execute().use { r ->
+                val text = r.body?.string().orEmpty()
+                if (r.code == 401 && refreshSession()) {
+                    return authedSend(method, path, body, prefer)
+                }
+                r.code to text
+            }
         } catch (e: Exception) {
             netLog("$method $path", "threw ${e.message}")
             0 to ""
