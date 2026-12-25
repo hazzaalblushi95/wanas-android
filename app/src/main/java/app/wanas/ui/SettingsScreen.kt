@@ -33,6 +33,32 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+
+@Composable
+private fun SettingsRow(label: String, desc: String, value: Boolean, onChange: (Boolean) -> Unit) {
+    val c = LocalWanasColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .background(c.surface, RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = c.text,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(
+            checked = value,
+            onCheckedChange = onChange,
+            modifier = Modifier.semantics { contentDescription = desc },
+        )
+    }
+}
+
 /** الإعدادات — الخصوصية والأمان اللي بتتحفظ على السيرفر في profiles. */
 @Composable
 fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
@@ -89,32 +115,10 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
             Text("…", style = MaterialTheme.typography.bodySmall, color = c.muted)
             return@Column
         }
-        fun row(label: String, desc: String, value: Boolean, onChange: (Boolean) -> Unit) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-                    .background(c.surface, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = c.text,
-                    modifier = Modifier.weight(1f),
-                )
-                Switch(
-                    checked = value,
-                    onCheckedChange = onChange,
-                    modifier = Modifier.semantics { contentDescription = desc },
-                )
-            }
-        }
-        row("اخفي متابعيني", "سويتش اخفاء المتابعين", s.hideFollowers) { save(s.copy(hideFollowers = it)) }
-        row("اخفي اللي بتتابعهم", "سويتش اخفاء المتابَعين", s.hideFollowing) { save(s.copy(hideFollowing = it)) }
-        row("اخفي أصدقائي", "سويتش اخفاء الأصدقاء", s.hideFriends) { save(s.copy(hideFriends = it)) }
-        row("اقفل حسابي", "سويتش قفل الحساب", s.locked) { save(s.copy(locked = it)) }
+        SettingsRow("اخفي متابعيني", "سويتش اخفاء المتابعين", s.hideFollowers) { save(s.copy(hideFollowers = it)) }
+        SettingsRow("اخفي اللي بتتابعهم", "سويتش اخفاء المتابَعين", s.hideFollowing) { save(s.copy(hideFollowing = it)) }
+        SettingsRow("اخفي أصدقائي", "سويتش اخفاء الأصدقاء", s.hideFriends) { save(s.copy(hideFriends = it)) }
+        SettingsRow("اقفل حسابي", "سويتش قفل الحساب", s.locked) { save(s.copy(locked = it)) }
         Spacer(Modifier.height(10.dp))
         Text(
             "مين يقدر يعمل منشن لك",
