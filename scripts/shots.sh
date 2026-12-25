@@ -8,6 +8,7 @@ adb shell cmd uimode night yes || true
 echo "=== 1) login screen (dark) ==="
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 14
 bash scripts/clear_dialog.sh
 adb exec-out screencap -p > shots/01-login-dark.png
@@ -25,6 +26,7 @@ adb exec-out screencap -p > shots/02-login-server-error.png
 echo "=== 3) real login with test account ==="
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "البريد الإلكتروني" && adb shell input text "$QA_EMAIL"
@@ -134,6 +136,7 @@ adb shell input keyevent 4
 echo "=== 3b) session restore after full restart ==="
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 adb shell uiautomator dump /sdcard/rst.xml >/dev/null 2>&1
 if adb shell cat /sdcard/rst.xml | grep -q "الموجز"; then echo "SESSION_RESTORED"; else echo "SESSION_LOST"; fi
@@ -376,6 +379,7 @@ echo "=== 4c16) profile: avatar upload + edit link (row 262) ==="
 # إعادة تشغيل نضيفة: خطوة المساعد بتسيب الشاشة على المساعد ومفيش شريط تبويبات
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 adb push scripts/fixtures/portrait.jpg /sdcard/Pictures/qa-avatar.jpg >/dev/null 2>&1
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/qa-avatar.jpg >/dev/null 2>&1
@@ -427,6 +431,7 @@ python3 scripts/find_and_tap.py "فلتر منشوراتي الكل" && sleep 2 
 adb exec-out screencap -p > shots/07as-filter-all.png
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 
@@ -434,6 +439,7 @@ echo "=== 4d1) who can message me: set to friends, then back to everyone ==="
 # إعادة تشغيل نضيفة بدل سلسلة ضغطات رجوع هشّة (الرجوع سايب الشاشة على المساعد قبل كده)
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
 python3 scripts/find_and_tap_deep.py "مين يقدر يبعتلك الأصدقاء بس" 6 && sleep 3 && echo "WHO_FRIENDS_TAPPED"
@@ -453,6 +459,7 @@ adb shell cmd media scan /sdcard/Pictures/qa-portrait.jpg >/dev/null 2>&1
 sleep 2
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
 python3 scripts/find_and_tap_scroll.py "تفريغ صورة" 4 && sleep 3 && echo "CUTOUT_OPENED"
@@ -492,6 +499,7 @@ python3 scripts/find_and_tap.py "رجوع من التفريغ" >/dev/null 2>&1; 
 echo "=== 4c17) verification badges (15 tones) ==="
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
@@ -512,6 +520,7 @@ adb shell uiautomator dump /sdcard/pinsave.xml >/dev/null 2>&1; adb shell cat /s
 adb exec-out screencap -p > shots/08b-pin-set.png
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 adb shell uiautomator dump /sdcard/gate.xml >/dev/null 2>&1; adb shell cat /sdcard/gate.xml > shots/pin-gate.xml
@@ -555,6 +564,7 @@ python3 scripts/find_and_tap.py "قفل التطبيق" >/dev/null 2>&1; sleep 2
 python3 scripts/find_and_tap.py "شيل القفل" && sleep 2 && echo "PIN_REMOVED"
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 10
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الرئيسية" >/dev/null 2>&1 || true
@@ -592,6 +602,7 @@ wm_image_pass() {
     python3 scripts/seed_image_post.py || echo "WM_SEED_FAILED_$LABEL"
   adb shell am force-stop $PKG
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
   sleep 12
   bash scripts/clear_dialog.sh
   python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 5
@@ -636,6 +647,7 @@ bash scripts/ensure_app.sh
 SQ="Shalla-$RANDOM"
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
@@ -654,6 +666,7 @@ adb logcat -d | grep -a "WanasSquad" | tail -8 > shots/squads-create-log.txt || 
 cat shots/squads-create-log.txt
 grep -q "create ok=true" shots/squads-create-log.txt && echo "SQUAD_CREATED" || echo "SQUAD_CREATE_FAILED"
 adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 10
+bash scripts/wait_home.sh
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
 python3 scripts/find_and_tap_deep.py "الشّلة" 8 && sleep 4
@@ -695,6 +708,7 @@ adb logcat -d | grep -a "WanasPage" | tail -8 > shots/pages-log.txt || true
 cat shots/pages-log.txt
 grep -q "create ok=true" shots/pages-log.txt && echo "PAGE_CREATED" || echo "PAGE_CREATE_FAILED"
 adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 10
+bash scripts/wait_home.sh
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
 python3 scripts/find_and_tap_deep.py "الصفحات" 8 && sleep 4
@@ -717,6 +731,7 @@ echo "=== 4c21) adhkar: index, chapter, counter (row 270) ==="
 bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
@@ -764,6 +779,7 @@ echo "=== 4c23) prayer times on device (row 274) ==="
 bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
@@ -784,6 +800,7 @@ echo "=== 4c24) ramadan screen (row 275) ==="
 bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
@@ -805,6 +822,7 @@ echo "=== 4c25) starred, visitors, memories (rows 267, 266) ==="
 bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
@@ -831,6 +849,7 @@ echo "=== 4c26) asma allah + quran duas (row 273) ==="
 bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
@@ -852,6 +871,7 @@ echo "=== 4c27) time capsule (row 265) ==="
 bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
@@ -875,6 +895,7 @@ echo "=== 4c28) thank cards (row 269) ==="
 bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
@@ -925,6 +946,7 @@ echo "=== 4c30) search: people, posts, rooms (row 277) ==="
 bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
@@ -943,6 +965,7 @@ echo "=== 4c31) settings: privacy switches saved to profiles (row 278) ==="
 bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
@@ -996,6 +1019,7 @@ echo "=== 4c32) offline upload queue (row 282) ==="
 bash scripts/ensure_app.sh
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
 sleep 12
 bash scripts/clear_dialog.sh
 adb shell cmd connectivity airplane-mode enable || true
