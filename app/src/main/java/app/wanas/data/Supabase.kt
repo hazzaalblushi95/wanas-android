@@ -1849,6 +1849,38 @@ class SupabaseClient(context: Context) {
         return out
     }
 
+    /** صفحات المستخدمين التانيين — عشان أي حد يقدر يفتح صفحة غيره ويتابعها. */
+    fun otherPages(): List<PageRow> {
+        val uid = prefs.getString(KEY_USER, null)
+        val filter = if (uid.isNullOrBlank()) "" else "&owner_id=neq.$uid"
+        val body = authedGet(
+            "/rest/v1/pages?select=id,name,handle,category,about,is_verified,avatar_url,cover_url,created_at" +
+                filter + "&order=created_at.desc&limit=50"
+        ) ?: return emptyList()
+        val out = ArrayList<PageRow>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += PageRow(
+                    id = o.optString("id"),
+                    name = o.optString("name"),
+                    handle = o.optString("handle"),
+                    category = o.optString("category").takeIf { it.isNotEmpty() && it != "null" },
+                    about = o.optString("about").takeIf { it.isNotEmpty() && it != "null" },
+                    verified = o.optBoolean("is_verified", false),
+                    avatarUrl = o.optString("avatar_url").takeIf { it.isNotEmpty() && it != "null" },
+                    coverUrl = o.optString("cover_url").takeIf { it.isNotEmpty() && it != "null" },
+                    createdAt = o.optString("created_at").takeIf { it.isNotEmpty() && it != "null" },
+                )
+            }
+        } catch (e: Exception) {
+            netLog("otherPages", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasPage", "others count=${out.size}")
+        return out
+    }
+
     // ===== متابعين الصفحة ومنشوراتها — جداول page_followers و page_posts =====
 
     /** عدد متابعين الصفحة من الجدول نفسه. */

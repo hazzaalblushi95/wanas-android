@@ -56,10 +56,12 @@ fun PagesScreen(client: SupabaseClient, onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
     var openPage by remember { mutableStateOf<String?>(null) }
+    var othersList by remember { mutableStateOf<List<PageRow>?>(null) }
 
     fun reload() {
         scope.launch {
             val list = withContext(Dispatchers.IO) { client.myPages() }
+            othersList = withContext(Dispatchers.IO) { client.otherPages() }
             pages = list
             android.util.Log.i("WanasPage", "screen pages=${list.size}")
         }
@@ -239,6 +241,39 @@ fun PagesScreen(client: SupabaseClient, onBack: () -> Unit) {
                         .clickable { openPage = pg.id }
                         .padding(14.dp)
                         .semantics { contentDescription = "صف الصفحة ${pg.name}" },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(pg.name, style = MaterialTheme.typography.bodyMedium, color = c.text)
+                        Text(
+                            "@" + pg.handle + (pg.category?.let { " · " + it } ?: ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.muted,
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(Lang.t("pages.othersTitle"), style = MaterialTheme.typography.titleSmall, color = c.text)
+        Spacer(Modifier.height(8.dp))
+        val others = othersList
+        when {
+            others == null -> Text("…", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            others.isEmpty() -> Text(
+                Lang.t("pages.othersEmpty"),
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+            )
+            else -> others.forEach { pg ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                        .background(c.surface, RoundedCornerShape(16.dp))
+                        .clickable { openPage = pg.id }
+                        .padding(14.dp)
+                        .semantics { contentDescription = "صفحة تانية ${pg.name}" },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {

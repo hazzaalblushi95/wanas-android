@@ -34,6 +34,8 @@ object Lang {
 
     private val AR = mapOf(
         "pages.followers" to "متابع",
+        "pages.othersTitle" to "صفحات ونس",
+        "pages.othersEmpty" to "لسه مفيش صفحات تانية — أول صفحة تظهر هنا.",
         "pages.follow" to "متابعة",
         "pages.following" to "بتتابع",
         "pages.followFailed" to "المتابعة فشلت — جرّب تاني",
@@ -162,6 +164,8 @@ object Lang {
 
     private val EN = mapOf(
         "pages.followers" to "followers",
+        "pages.othersTitle" to "Wanas pages",
+        "pages.othersEmpty" to "No other pages yet — the first one shows up here.",
         "pages.follow" to "Follow",
         "pages.following" to "Following",
         "pages.followFailed" to "Couldn't follow — try again",
@@ -277,6 +281,8 @@ object Lang {
 
     private val FR = mapOf(
         "pages.followers" to "abonnés",
+        "pages.othersTitle" to "Pages Wanas",
+        "pages.othersEmpty" to "Aucune autre page pour l'instant.",
         "pages.follow" to "Suivre",
         "pages.following" to "Abonné",
         "pages.followFailed" to "Impossible de suivre — réessaie",
@@ -392,6 +398,8 @@ object Lang {
 
     private val DE = mapOf(
         "pages.followers" to "Follower",
+        "pages.othersTitle" to "Wanas-Seiten",
+        "pages.othersEmpty" to "Noch keine anderen Seiten — die erste erscheint hier.",
         "pages.follow" to "Folgen",
         "pages.following" to "Folgt",
         "pages.followFailed" to "Folgen fehlgeschlagen — versuch es erneut",
