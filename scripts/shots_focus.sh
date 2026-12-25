@@ -267,8 +267,15 @@ if grep -q "بسم الله" shots/arabic-field.xml; then echo "AR_TYPED_OK"; el
 echo "##### follow another user's page"
 echo "=== 4c35) follow someone else's page: button shows, count 1, stays 1 ==="
 bash scripts/ensure_app.sh
-python3 scripts/find_and_tap.py "رجوع من تفاصيل الصفحة" >/dev/null 2>&1 || true
-sleep 2
+SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
+SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
+for i in 1 2 3; do
+  adb shell input tap $(( SW / 10 )) $(( SH - 150 ))
+  sleep 4
+  adb shell uiautomator dump /sdcard/pfp.xml >/dev/null 2>&1; adb shell cat /sdcard/pfp.xml > shots/profile-for-follow.xml 2>/dev/null || true
+  if grep -q "منشوراتي" shots/profile-for-follow.xml; then echo "PROFILE_OPEN_FOR_FOLLOW"; break; fi
+  echo "PROFILE_TAB_RETRY_$i"
+done
 for attempt in 1 2 3; do
   python3 scripts/find_and_tap_deep.py "الصفحات" 6 >/dev/null 2>&1
   sleep 3
