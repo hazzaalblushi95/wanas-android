@@ -579,7 +579,9 @@ adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
 sleep 12
 bash scripts/clear_dialog.sh
-python3 scripts/find_and_tap_deep.py "تنزيل صورة" 6 && sleep 3 && echo "WM_SHEET_OPENED"
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 5
+python3 scripts/find_and_tap_deep.py "فلتر منشوراتي صور" 12 && sleep 3 && echo "WM_IMAGES_FILTER"
+python3 scripts/find_and_tap_deep.py "تنزيل صورة" 8 && sleep 3 && echo "WM_SHEET_OPENED"
 adb exec-out screencap -p > shots/07al-watermark-sheet.png
 python3 scripts/type_into.py "نص الختم" "WANAS-QA" || echo "WM_TYPE_FAILED"
 adb shell input keyevent 111; sleep 1
@@ -595,7 +597,8 @@ IMG=$(adb shell ls -1t /sdcard/Pictures/WANAS/wanas-post-*.png 2>/dev/null | tr 
 if [ -n "$IMG" ]; then adb pull "$IMG" shots/07an-watermarked.png >/dev/null 2>&1 && echo "WM_IMG_PULLED $IMG"; fi
 python3 scripts/find_and_tap.py "إلغاء التنزيل" >/dev/null 2>&1; sleep 2
 
-python3 scripts/find_and_tap_deep.py "تنزيل فيديو" 10 && sleep 3 && echo "WM_VID_SHEET_OPENED"
+python3 scripts/find_and_tap_deep.py "فلتر منشوراتي فيديو" 12 && sleep 3 && echo "WM_VIDEO_FILTER"
+python3 scripts/find_and_tap_deep.py "تنزيل فيديو" 8 && sleep 3 && echo "WM_VID_SHEET_OPENED"
 python3 scripts/find_and_tap.py "تنزيل بختم" && sleep 90 && echo "WM_VID_TAPPED"
 adb logcat -d | grep -a "WanasWatermark" | tail -14 > shots/watermark-vid-log.txt || true
 cat shots/watermark-vid-log.txt
@@ -695,9 +698,9 @@ adb exec-out screencap -p > shots/07bf-hadith-book.png
 python3 scripts/find_and_tap.py "رجوع من باب الحديث" >/dev/null 2>&1; sleep 2
 python3 scripts/find_and_tap.py "رجوع من الحديث" >/dev/null 2>&1; sleep 2
 python3 scripts/find_and_tap_deep.py "السبحة" 6 && sleep 3 && echo "TASBIH_OPENED"
-python3 scripts/find_and_tap.py "عدّ" && sleep 1
-python3 scripts/find_and_tap.py "عدّ" && sleep 1
-python3 scripts/find_and_tap.py "هدف 33" && sleep 1
+adb shell input tap 540 860; sleep 1
+adb shell input tap 540 860; sleep 1
+adb shell uiautomator dump /sdcard/tasbih.xml >/dev/null 2>&1; adb shell cat /sdcard/tasbih.xml > shots/tasbih-ui.xml
 adb logcat -d | grep -a "WanasTasbih" | tail -4 > shots/tasbih-log.txt || true
 cat shots/tasbih-log.txt
 grep -q "tap count=" shots/tasbih-log.txt && echo "TASBIH_COUNT_OK" || echo "TASBIH_COUNT_FAILED"
