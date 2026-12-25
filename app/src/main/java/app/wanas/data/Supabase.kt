@@ -446,6 +446,7 @@ class SupabaseClient(context: Context) {
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
         val ids = rankedIds(token, limit)
         val posts = if (ids.isNotEmpty()) postsByIds(token, ids) else recentPosts(token, limit)
+        android.util.Log.i("WanasPosts", "mine count=${posts.size} media=${posts.map { it.mediaType }}")
         if (posts.isEmpty()) return emptyList()
         val signed = signMedia(token, posts.mapNotNull { it.mediaPath })
         val ordered = if (ids.isEmpty()) posts else {
@@ -720,6 +721,7 @@ class SupabaseClient(context: Context) {
             token,
             "select=$FEED_SELECT&author_id=eq.$uid&deleted_at=is.null&order=created_at.desc&limit=$limit",
         )
+        android.util.Log.i("WanasPosts", "mine count=${posts.size} media=${posts.map { it.mediaType }}")
         if (posts.isEmpty()) return emptyList()
         val signed = signMedia(token, posts.mapNotNull { it.mediaPath })
         return posts.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
@@ -823,6 +825,7 @@ class SupabaseClient(context: Context) {
             token,
             "select=$FEED_SELECT&media_type=eq.video&deleted_at=is.null&archived_at=is.null&order=created_at.desc&limit=$limit",
         )
+        android.util.Log.i("WanasPosts", "mine count=${posts.size} media=${posts.map { it.mediaType }}")
         if (posts.isEmpty()) return emptyList()
         val signed = signMedia(token, posts.mapNotNull { it.mediaPath })
         return posts.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
@@ -2138,29 +2141,28 @@ class SupabaseClient(context: Context) {
     }
 
     fun searchHistory(): List<String> {
-        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
-        val raw = authedGet(
-            "/rest/v1/search_history?select=term&user_id=eq.$uid&order=created_at.desc&limit=12"
-        ) ?: return emptyList()
-        val out = ArrayList<String>()
-        try {
+        val raw = prefs.getString("search_recent", "") ?: return emptyList()
+        if (raw.isBlank()) return emptyList()
+        return try {
             val arr = JSONArray(raw)
-            for (i in 0 until arr.length()) {
-                val t = arr.getJSONObject(i).optString("term")
-                if (t.isNotEmpty() && t != "null" && !out.contains(t)) out += t
-            }
+            (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
         } catch (e: Exception) {
-            netLog("searchHistory", "parse ${e.message}")
+            emptyList()
         }
-        return out
     }
 
+    /** آخر البحثات محلية على الجهاز — مفيش اعتماد على جدول سيرفر. */
     fun addSearchTerm(term: String, tab: String) {
-        val uid = prefs.getString(KEY_USER, null) ?: return
-        if (term.isBlank()) return
-        val payload = JSONObject().put("user_id", uid).put("term", term.trim()).put("tab", tab).toString()
-        val res = authedSend("POST", "/rest/v1/search_history", payload)
-        android.util.Log.i("WanasSearch", "history http=${res.first} term=$term tab=$tab")
+        val t = term.trim()
+        if (t.isBlank()) return
+        val list = searchHistory().toMutableList()
+        list.removeAll { it.equals(t, ignoreCase = true) }
+        list.add(0, t)
+        val trimmed = list.take(12)
+        val arr = JSONArray()
+        trimmed.forEach { arr.put(it) }
+        prefs.edit().putString("search_recent", arr.toString()).apply()
+        android.util.Log.i("WanasSearch", "recent saved term=$t tab=$tab total=${trimmed.size}")
     }
     // ===== إعدادات الخصوصية =====
 

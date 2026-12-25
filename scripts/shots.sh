@@ -589,7 +589,14 @@ sleep 12
 bash scripts/clear_dialog.sh
 python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 5
 python3 scripts/find_and_tap_deep.py "فلتر منشوراتي صور" 12 && sleep 3 && echo "WM_IMAGES_FILTER"
+adb logcat -d | grep -a "WanasPosts: mine" | tail -1 > shots/posts-mine.txt || true
+cat shots/posts-mine.txt
 python3 scripts/find_and_tap_deep.py "تنزيل صورة" 8 && sleep 3 && echo "WM_SHEET_OPENED"
+if ! python3 scripts/find_and_tap.py "نص الختم" 1 >/dev/null 2>&1; then
+  echo "WM_PROFILE_PATH_EMPTY -> trying the home feed"
+  python3 scripts/find_and_tap.py "الرئيسية" >/dev/null 2>&1; sleep 3
+  python3 scripts/find_and_tap_deep.py "تنزيل صورة" 10 && sleep 3 && echo "WM_SHEET_OPENED_HOME"
+fi
 adb exec-out screencap -p > shots/07al-watermark-sheet.png
 python3 scripts/type_into.py "نص الختم" "WANAS-QA" || echo "WM_TYPE_FAILED"
 adb shell input keyevent 111; sleep 1
