@@ -1,0 +1,20 @@
+name: B2 media migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      buckets:
+        description: "space separated buckets"
+        default: "chat-media dm-media"
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy storage objects to B2 (additive, idempotent)
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/b2_migrate.py ${{ github.event.inputs.buckets }}
