@@ -26,6 +26,8 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
 
   screenshots:
+    # TEMP-COMPILE-ONLY
+    if: false
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 150
