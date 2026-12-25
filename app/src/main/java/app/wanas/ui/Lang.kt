@@ -130,7 +130,7 @@ object Lang {
         "shell.assistant" to "مساعد ونس",
         "shell.notifications" to "الإشعارات",
         "shell.search" to "بحث",
-        "common.back" to Lang.t("common.back"),
+        "common.back" to "رجوع",
         "common.cancel" to "إلغاء",
         "common.save" to "احفظ",
         "common.send" to "إرسال",
