@@ -896,6 +896,17 @@ class SupabaseClient(context: Context) {
         return queryPosts(token, "select=$FEED_SELECT&id=in.($list)&deleted_at=is.null")
     }
 
+    /** بوست واحد بالـid — للروابط العميقة (بند ٢٨٨). */
+    fun postById(id: String): FeedPost? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        val rows = queryPosts(token, "select=$FEED_SELECT&id=eq.$id&deleted_at=is.null&limit=1")
+        val post = rows.firstOrNull()
+        android.util.Log.i("WanasDeepLink", "post id=$id found=${post != null} body=${post?.body?.take(30)}")
+        if (post == null) return null
+        val signed = signMedia(token, listOfNotNull(post.mediaPath))
+        return post.copy(mediaUrl = post.mediaPath?.let { signed[it] })
+    }
+
     private fun recentPosts(token: String, limit: Int): List<FeedPost> {
         return queryPosts(
             token,

@@ -23,6 +23,22 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- روابط عميقة: wanas://post/<id> · wanas://u/<username> -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="wanas" android:host="post" />
+                <data android:scheme="wanas" android:host="u" />
+            </intent-filter>
+            <!-- روابط الويب: https://wanas.app/p/<id> و /u/<username> -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="wanas.app" android:pathPrefix="/p/" />
+                <data android:scheme="https" android:host="wanas.app" android:pathPrefix="/u/" />
+            </intent-filter>
         </activity>
         <provider
             android:name="androidx.core.content.FileProvider"

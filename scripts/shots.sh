@@ -992,6 +992,23 @@ cat shots/upload-drain-log.txt
 grep -q "drained id=.* ok=true" shots/upload-drain-log.txt && echo "UPLOAD_DRAINED" || echo "UPLOAD_DRAIN_FAILED"
 adb exec-out screencap -p > shots/07cb-upload-drained.png
 
+echo "=== 4c33) deep link: open a post from a link (row 288) ==="
+PID=$(python3 scripts/last_post_id.py 2>/dev/null | tr -d '\r')
+echo "DEEPLINK_TARGET $PID"
+if [ -n "$PID" ]; then
+  adb shell am force-stop $PKG
+  sleep 2
+  adb shell am start -a android.intent.action.VIEW -d "wanas://post/$PID" $PKG >/dev/null 2>&1 && echo "DEEPLINK_LAUNCHED"
+  sleep 14
+  adb logcat -d | grep -a "WanasDeepLink" | tail -8 > shots/deeplink-log.txt || true
+  cat shots/deeplink-log.txt
+  grep -q "DEEPLINK_POST id=$PID shown=true" shots/deeplink-log.txt && echo "DEEPLINK_POST_OK" || echo "DEEPLINK_POST_FAILED"
+  adb exec-out screencap -p > shots/07cc-deeplink-post.png
+  python3 scripts/find_and_tap.py "رجوع من رابط المنشور" >/dev/null 2>&1; sleep 2
+else
+  echo "DEEPLINK_NO_POST_ID"
+fi
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

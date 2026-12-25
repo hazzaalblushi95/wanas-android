@@ -117,6 +117,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var showRemix by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var deepTarget by remember { mutableStateOf<String?>(null) }
     var pendingUploads by remember { mutableIntStateOf(0) }
     var unread by remember { mutableIntStateOf(0) }
     var unreadChats by remember { mutableIntStateOf(0) }
@@ -131,6 +132,23 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
                 if (ok) scheduled.remove(item.id)
             }
             kotlinx.coroutines.delay(20_000)
+        }
+    }
+
+    // روابط عميقة: الرابط بيتخزّن في DeepLinks (من MainActivity) والواجهة بتاخده أول ما تبقى جاهزة
+    LaunchedEffect(Unit) {
+        while (true) {
+            val t = app.wanas.data.DeepLinks.take()
+            if (t != null) {
+                android.util.Log.i("WanasDeepLink", "target=$t")
+                if (t.startsWith("post:")) {
+                    deepTarget = t
+                } else {
+                    // روابط البروفايل لسه مش مربوطة بشاشة — بنسجّلها بدل ما نكسر حاجة
+                    android.util.Log.i("WanasDeepLink", "DEEPLINK_UNHANDLED target=$t")
+                }
+            }
+            kotlinx.coroutines.delay(700)
         }
     }
 
@@ -182,6 +200,11 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             }
         }
         if (selected == 0) WanasHeader(unread = unread, onBell = { showNotifs = true }, onAssistant = { showAssistant = true })
+        val target = deepTarget
+        if (target != null && target.startsWith("post:")) {
+            SinglePostScreen(client = client, postId = target.removePrefix("post:"), onBack = { deepTarget = null })
+            return@Column
+        }
         if (showNotifs) {
             NotificationsScreen(client = client, onBack = { showNotifs = false })
             return@Column
