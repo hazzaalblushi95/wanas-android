@@ -102,6 +102,9 @@ fun CutoutScreen(onBack: () -> Unit, handle: String? = null) {
         }
     }
 
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        android.util.Log.i("WanasCutout", "stamp switch initial on=$stampOn")
+    }
     Column(modifier = Modifier.fillMaxSize().semantics { contentDescription = "تفريغ صورة" }) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
@@ -175,7 +178,10 @@ fun CutoutScreen(onBack: () -> Unit, handle: String? = null) {
                 }
                 Switch(
                     checked = stampOn,
-                    onCheckedChange = { stampOn = it },
+                    onCheckedChange = {
+                        stampOn = it
+                        android.util.Log.i("WanasCutout", "stamp switch on=$it")
+                    },
                     modifier = Modifier.semantics { contentDescription = "حط الختم" },
                 )
             }

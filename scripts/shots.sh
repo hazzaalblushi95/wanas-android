@@ -466,6 +466,14 @@ cat shots/cutout-log.txt
 grep -q "path=model" shots/cutout-log.txt && echo "CUTOUT_MODEL_OK" || echo "CUTOUT_MODEL_FAILED"
 grep -o "اتشال [0-9]*٪" shots/cutout-tree.xml | head -1 > shots/cutout-ratio.txt || true
 cat shots/cutout-ratio.txt
+adb logcat -d | grep -a "WanasCutout: stamp switch initial" | tail -1 > shots/cutout-switch.txt || true
+cat shots/cutout-switch.txt
+grep -q "stamp switch initial on=false" shots/cutout-switch.txt && echo "CUTOUT_STAMP_DEFAULT_OFF" || echo "CUTOUT_STAMP_DEFAULT_BAD"
+python3 scripts/find_and_tap.py "حط الختم" >/dev/null 2>&1; sleep 2
+adb logcat -d | grep -a "WanasCutout: stamp switch on=" | tail -1 >> shots/cutout-switch.txt || true
+cat shots/cutout-switch.txt
+grep -q "stamp switch on=true" shots/cutout-switch.txt && echo "CUTOUT_STAMP_ON" || echo "CUTOUT_STAMP_TOGGLE_FAILED"
+python3 scripts/find_and_tap.py "حط الختم" >/dev/null 2>&1; sleep 2
 python3 scripts/find_and_tap.py "حفظ النتيجة" && sleep 4 && echo "SAVE_TAPPED"
 adb shell content query --uri content://media/external/images/media --projection _display_name > shots/media-names.txt 2>&1 || true
 grep -o "wanas-cutout[^,]*" shots/media-names.txt | tail -2
@@ -631,7 +639,11 @@ python3 scripts/find_and_tap.py "اعمل الشلّة" && sleep 8 && echo "SQUA
 adb logcat -d | grep -a "WanasSquad" | tail -8 > shots/squads-create-log.txt || true
 cat shots/squads-create-log.txt
 grep -q "create ok=true" shots/squads-create-log.txt && echo "SQUAD_CREATED" || echo "SQUAD_CREATE_FAILED"
-python3 scripts/find_and_tap_deep.py "شلّة $SQ" 6 && sleep 5 && echo "SQUAD_ROW_OPENED"
+adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 10
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
+python3 scripts/find_and_tap_deep.py "الشّلة" 8 && sleep 4
+python3 scripts/find_and_tap_deep.py "شلّة $SQ" 8 && sleep 5 && echo "SQUAD_ROW_OPENED"
 adb logcat -d | grep -a "WanasSquad" | tail -8 > shots/squads-detail-log.txt || true
 cat shots/squads-detail-log.txt
 grep -q "members squad=" shots/squads-detail-log.txt && echo "SQUAD_MEMBERS_OK" || echo "SQUAD_MEMBERS_FAILED"
@@ -658,7 +670,11 @@ python3 scripts/find_and_tap.py "أنشئ الصفحة" && sleep 8 && echo "PAGE
 adb logcat -d | grep -a "WanasPage" | tail -8 > shots/pages-log.txt || true
 cat shots/pages-log.txt
 grep -q "create ok=true" shots/pages-log.txt && echo "PAGE_CREATED" || echo "PAGE_CREATE_FAILED"
-python3 scripts/find_and_tap_deep.py "صفحة $PG" 6 && sleep 5 && echo "PAGE_ROW_OPENED"
+adb shell am force-stop $PKG; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1; sleep 10
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 3
+python3 scripts/find_and_tap_deep.py "الصفحات" 8 && sleep 4
+python3 scripts/find_and_tap_deep.py "صفحة $PG" 8 && sleep 5 && echo "PAGE_ROW_OPENED"
 adb logcat -d | grep -a "WanasPage" | tail -6 > shots/pages-detail-log.txt || true
 cat shots/pages-detail-log.txt
 grep -q "detail id=" shots/pages-detail-log.txt && echo "PAGE_DETAIL_OK" || echo "PAGE_DETAIL_FAILED"
