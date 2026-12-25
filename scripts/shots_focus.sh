@@ -297,14 +297,33 @@ adb shell uiautomator dump /sdcard/pg2.xml >/dev/null 2>&1
 adb shell cat /sdcard/pg2.xml > shots/follow-after.xml 2>/dev/null || true
 adb exec-out screencap -p > shots/07cd-follow-after.png
 if grep -q "1 متابع" shots/follow-after.xml; then echo "FOLLOW_COUNT_ONE"; else echo "FOLLOW_COUNT_WRONG"; fi
-python3 scripts/find_and_tap.py "رجوع من تفاصيل الصفحة" >/dev/null 2>&1 || true
-sleep 3
+# الدليل القوي: نقفل التطبيق خالص ونفتحه من جديد ونرجع لنفس الصفحة
+adb shell am force-stop $PKG
+sleep 2
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+bash scripts/wait_home.sh
+sleep 8
+for i in 1 2 3; do
+  adb shell input tap $(( SW / 10 )) $(( SH - 150 ))
+  sleep 4
+  adb shell uiautomator dump /sdcard/pfr.xml >/dev/null 2>&1; adb shell cat /sdcard/pfr.xml > shots/profile-after-restart.xml 2>/dev/null || true
+  if grep -q "منشوراتي" shots/profile-after-restart.xml; then echo "PROFILE_OPEN_AFTER_RESTART"; break; fi
+done
+for attempt in 1 2 3; do
+  python3 scripts/find_and_tap_deep.py "الصفحات" 6 >/dev/null 2>&1
+  sleep 3
+  adb shell uiautomator dump /sdcard/pgr.xml >/dev/null 2>&1
+  adb shell cat /sdcard/pgr.xml > shots/pages-after-restart.xml 2>/dev/null || true
+  if grep -q "شاشة الصفحات" shots/pages-after-restart.xml; then echo "PAGES_OPENED_AFTER_RESTART"; break; fi
+  adb shell input swipe 540 1900 540 1200 300; sleep 2
+done
 python3 scripts/find_and_tap_deep.py "صفحة تانية Wanas QA2 Page" 8 >/dev/null 2>&1 || true
 sleep 4
 adb shell uiautomator dump /sdcard/pg3.xml >/dev/null 2>&1
 adb shell cat /sdcard/pg3.xml > shots/follow-reopen.xml 2>/dev/null || true
 adb exec-out screencap -p > shots/07ce-follow-reopen.png
-if grep -q "1 متابع" shots/follow-reopen.xml; then echo "FOLLOW_PERSISTED"; else echo "FOLLOW_NOT_PERSISTED"; fi
+if grep -q "1 متابع" shots/follow-reopen.xml; then echo "FOLLOW_PERSISTED_AFTER_RESTART"; else echo "FOLLOW_NOT_PERSISTED"; fi
+adb shell date > shots/follow-reopen-time.txt 2>/dev/null || true
 echo "##### deep link"
 echo "=== 4c33) deep link: open a post from a link (row 288) ==="
 bash scripts/ensure_app.sh

@@ -118,6 +118,12 @@ jobs:
           QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
         run: python3 scripts/qa2_pair.py thanks
+      - name: Check page_followers in the database
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/check_page_followers.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -148,7 +154,10 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g"
+          script: gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" -Pandroid.testInstrumentationRunnerArguments.QA_EMAIL="$QA_EMAIL" -Pandroid.testInstrumentationRunnerArguments.QA_PASSWORD="$QA_PASSWORD"
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
