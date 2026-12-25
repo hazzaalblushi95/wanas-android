@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.wanas.data.PrivacySettings
 import app.wanas.data.SupabaseClient
@@ -95,6 +96,7 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
+            .padding(bottom = 28.dp)
             .semantics { contentDescription = "شاشة الإعدادات" },
     ) {
         Text(
@@ -212,11 +214,17 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
             }
         }
         if (note.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
             Text(
                 if (note == "__saved__") Lang.t("settings.saved") else note,
                 style = MaterialTheme.typography.bodySmall,
-                color = c.goldText,
+                color = if (note == "__saved__") c.goldText else c.red,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.surface2, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 14.dp, vertical = 9.dp)
+                    .semantics { contentDescription = "حالة حفظ الإعدادات" },
             )
         }
         Spacer(Modifier.height(20.dp))
