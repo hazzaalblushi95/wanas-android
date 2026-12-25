@@ -2198,8 +2198,8 @@ class SupabaseClient(context: Context) {
         val res = authedSend("PATCH", "/rest/v1/profiles?id=eq.$uid", payload)
         android.util.Log.i(
             "WanasPrivacy",
-            "save http=${res.first} followers=${s.hideFollowers} following=${s.hideFollowing} " +
-                "friends=${s.hideFriends} locked=${s.locked} tags=${s.tagPolicy}",
+            "save http=${res.first} body=${res.second.take(140)} followers=${s.hideFollowers} " +
+                "following=${s.hideFollowing} friends=${s.hideFriends} locked=${s.locked} tags=${s.tagPolicy}",
         )
         return if (res.first in 200..299) null else "الحفظ فشل: HTTP ${res.first}"
     }
