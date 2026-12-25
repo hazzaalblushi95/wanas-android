@@ -104,10 +104,12 @@ fun TasbihScreen(onBack: () -> Unit) {
                 .semantics { contentDescription = "عدّ" },
             contentAlignment = Alignment.Center,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("$count", style = MaterialTheme.typography.titleLarge, color = c.goldText)
-                Text("/ $target", style = MaterialTheme.typography.bodySmall, color = c.muted)
-            }
+            LtrText(
+                text = "$count / $target",
+                style = MaterialTheme.typography.titleLarge,
+                color = c.goldText,
+                maxLines = 1,
+            )
         }
         Spacer(Modifier.height(18.dp))
         Text("دورات: $rounds", style = MaterialTheme.typography.bodyMedium, color = c.text)

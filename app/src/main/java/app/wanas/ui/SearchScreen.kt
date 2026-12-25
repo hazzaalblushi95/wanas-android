@@ -50,7 +50,7 @@ fun SearchScreen(client: SupabaseClient, onBack: () -> Unit) {
         history = withContext(Dispatchers.IO) { client.searchHistory() }
     }
 
-    fun run(q: String) {
+    fun doSearch(q: String) {
         if (q.trim().length < 2) return
         scope.launch {
             val res = withContext(Dispatchers.IO) {
@@ -69,6 +69,18 @@ fun SearchScreen(client: SupabaseClient, onBack: () -> Unit) {
             )
             withContext(Dispatchers.IO) { client.addSearchTerm(q, tab) }
         }
+    }
+
+    LaunchedEffect(query) {
+        val q = query.trim()
+        if (q.length < 2) {
+            people = emptyList()
+            posts = emptyList()
+            rooms = emptyList()
+            return@LaunchedEffect
+        }
+        kotlinx.coroutines.delay(400)
+        doSearch(q)
     }
 
     Column(
@@ -102,7 +114,7 @@ fun SearchScreen(client: SupabaseClient, onBack: () -> Unit) {
                 .semantics { contentDescription = "خانة البحث" },
             decorationBox = { inner ->
                 if (query.isEmpty()) {
-                    Text("ابحث عن ناس أو منشورات", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+                    Text("ابحث عن حد أو منشور أو مجلس", style = MaterialTheme.typography.bodyMedium, color = c.muted)
                 }
                 inner()
             },
@@ -114,7 +126,7 @@ fun SearchScreen(client: SupabaseClient, onBack: () -> Unit) {
             color = c.text,
             modifier = Modifier
                 .background(c.surface, RoundedCornerShape(14.dp))
-                .clickable { run(query) }
+                .clickable { doSearch(query) }
                 .padding(horizontal = 16.dp, vertical = 10.dp)
                 .semantics { contentDescription = "زر البحث" },
         )
@@ -150,15 +162,21 @@ fun SearchScreen(client: SupabaseClient, onBack: () -> Unit) {
                             .background(c.surface, RoundedCornerShape(12.dp))
                             .clickable {
                                 query = h
-                                run(h)
+                                doSearch(h)
                             }
                             .padding(12.dp)
                             .semantics { contentDescription = "بحث سابق $h" },
                     )
                 }
-            } else {
+            } else if (query.isBlank()) {
                 Text(
                     "اكتب حرفين على الأقل وابدأ البحث.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                )
+            } else if (query.trim().length >= 2) {
+                Text(
+                    "بندوّر…",
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                 )
