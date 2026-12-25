@@ -937,6 +937,32 @@ grep -q "LANG_SET code=ar rtl=true" shots/lang-log2.txt && echo "LANG_AR_OK" || 
 adb exec-out screencap -p > shots/07bz3-lang-arabic.png
 python3 scripts/find_and_tap.py "رجوع من الإعدادات" >/dev/null 2>&1; sleep 2
 
+echo "=== 4c32) offline upload queue (row 282) ==="
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+sleep 12
+bash scripts/clear_dialog.sh
+adb shell cmd connectivity airplane-mode enable || true
+sleep 6
+adb shell settings get global airplane_mode_on
+python3 scripts/find_and_tap.py "اكتب بوست" && sleep 3 && echo "UPLOAD_COMPOSER_OPENED"
+python3 scripts/type_into.py "نص البوست" "بوست من غير نت $RANDOM" || echo "UPLOAD_TYPE_FAILED"
+adb shell input keyevent 111; sleep 1
+python3 scripts/find_and_tap.py "نشر البوست" && sleep 5 && echo "UPLOAD_PUBLISH_TAPPED"
+adb logcat -d | grep -a "WanasUpload" | tail -6 > shots/upload-queue-log.txt || true
+cat shots/upload-queue-log.txt
+grep -q "WanasUpload: queued" shots/upload-queue-log.txt && echo "UPLOAD_QUEUED" || echo "UPLOAD_QUEUE_FAILED"
+adb exec-out screencap -p > shots/07ca-upload-queued.png
+python3 scripts/find_and_tap.py "إغلاق شيت الكتابة" >/dev/null 2>&1 || adb shell input keyevent 4
+sleep 4
+adb exec-out screencap -p > shots/07ca2-upload-queue-chip.png
+adb shell cmd connectivity airplane-mode disable || true
+sleep 30
+adb logcat -d | grep -a "WanasUpload" | tail -10 > shots/upload-drain-log.txt || true
+cat shots/upload-drain-log.txt
+grep -q "drained id=.* ok=true" shots/upload-drain-log.txt && echo "UPLOAD_DRAINED" || echo "UPLOAD_DRAIN_FAILED"
+adb exec-out screencap -p > shots/07cb-upload-drained.png
+
 echo "=== 5) light mode ==="
 adb shell cmd uimode night no || true
 sleep 6

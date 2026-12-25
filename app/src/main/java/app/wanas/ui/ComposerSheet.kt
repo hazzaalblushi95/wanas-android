@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.wanas.data.SupabaseClient
+import app.wanas.data.UploadQueue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,6 +45,7 @@ fun ComposerSheet(
 ) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     var text by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -92,9 +94,31 @@ fun ComposerSheet(
                             busy = true
                             error = null
                             scope.launch {
+                                val ctx = context
+                                val offline = withContext(Dispatchers.IO) { !UploadQueue.isOnline(ctx) }
+                                if (offline) {
+                                    // مفيش نت: البوست بيتحفظ في الطابور وبيطلع لوحده لما النت يرجع
+                                    withContext(Dispatchers.IO) { UploadQueue.enqueue(ctx, text.trim(), sharedPost?.id) }
+                                    busy = false
+                                    error = "النت واقف — البوست في الطابور وهينشر لوحده لما يرجع."
+                                    return@launch
+                                }
                                 val ok = withContext(Dispatchers.IO) { client.createPost(text.trim(), sharedPost?.id) }
+                                if (!ok) {
+                                    val queued = withContext(Dispatchers.IO) {
+                                        if (!UploadQueue.isOnline(ctx)) {
+                                            UploadQueue.enqueue(ctx, text.trim(), sharedPost?.id)
+                                            true
+                                        } else {
+                                            false
+                                        }
+                                    }
+                                    busy = false
+                                    if (queued) error = "النت قطع — البوست في الطابور وهينشر لوحده." else error = "النشر ماحصلش. جرّب تاني."
+                                    return@launch
+                                }
                                 busy = false
-                                if (ok) onPosted() else error = "النشر ماحصلش. جرّب تاني."
+                                onPosted()
                             }
                         }
                         .padding(horizontal = 22.dp, vertical = 10.dp)

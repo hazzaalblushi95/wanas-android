@@ -67,6 +67,7 @@ import app.wanas.R
 import app.wanas.data.FeedPost
 import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
+import app.wanas.data.UploadQueue
 import app.wanas.data.Reactor
 import app.wanas.sound.ReactionSounds
 import kotlinx.coroutines.Dispatchers
@@ -116,6 +117,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var showRemix by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var pendingUploads by remember { mutableIntStateOf(0) }
     var unread by remember { mutableIntStateOf(0) }
     var unreadChats by remember { mutableIntStateOf(0) }
 
@@ -129,6 +131,22 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
                 if (ok) scheduled.remove(item.id)
             }
             kotlinx.coroutines.delay(20_000)
+        }
+    }
+
+    // طابور الرفع: أي بوست اتحفظ وقت ما النت كان واقف بيطلع لوحده أول ما يرجع
+    LaunchedEffect(Unit) {
+        val appCtx = context.applicationContext
+        while (true) {
+            pendingUploads = withContext(Dispatchers.IO) { UploadQueue.size(appCtx) }
+            if (pendingUploads > 0 && withContext(Dispatchers.IO) { UploadQueue.isOnline(appCtx) }) {
+                val done = withContext(Dispatchers.IO) { UploadQueue.drain(appCtx, client) }
+                if (done > 0) {
+                    android.util.Log.i("WanasUpload", "UPLOAD_DRAINED count=$done")
+                }
+                pendingUploads = withContext(Dispatchers.IO) { UploadQueue.size(appCtx) }
+            }
+            kotlinx.coroutines.delay(4_000)
         }
     }
 
@@ -147,6 +165,22 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         // قاعدة موحّدة: «هتونسنا النهارده؟» بتاعة الرئيسية بس. كل تبويب ليه هيدر بتاعه.
+        if (pendingUploads > 0) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.goldSoft)
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .semantics { contentDescription = "طابور الرفع $pendingUploads" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "في الطابور: $pendingUploads — هيترفع لما النت يرجع",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = c.text,
+                )
+            }
+        }
         if (selected == 0) WanasHeader(unread = unread, onBell = { showNotifs = true }, onAssistant = { showAssistant = true })
         if (showNotifs) {
             NotificationsScreen(client = client, onBack = { showNotifs = false })
