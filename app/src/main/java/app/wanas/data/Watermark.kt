@@ -62,13 +62,19 @@ object Watermark {
         var subSize = boxW * 0.14f
         val name = if (handle.isNullOrBlank()) "ونس" else "@" + handle
         val sub = custom?.trim().orEmpty()
-        // النص بيتصغّر لو مش داخل جوه الصندوق — عشان مايتقصّش على حواف الصورة
-        val nameW = textPaint(nameSize, true).measureText(name)
-        if (nameW > textRoom && nameW > 0f) nameSize *= textRoom / nameW
-        if (sub.isNotEmpty()) {
-            val subW = textPaint(subSize, false).measureText(sub)
-            if (subW > textRoom && subW > 0f) subSize *= textRoom / subW
+        // الحجم بيفضل مقروء، والنص بيتقصّر بـ«…» لو مش داخل — بدل ما يتصغّر لدرجة مش تتقرا
+        fun fit(text: String, size: Float, bold: Boolean): String {
+            if (textPaint(size, bold).measureText(text) <= textRoom) return text
+            var cut = text
+            while (cut.length > 1) {
+                cut = cut.dropLast(2)
+                val candidate = cut + "…"
+                if (textPaint(size, bold).measureText(candidate) <= textRoom) return candidate
+            }
+            return "…"
         }
+        val nameFit = fit(name, nameSize, true)
+        val subFit = if (sub.isEmpty()) "" else fit(sub, subSize, false)
         val gap = boxW * 0.035f
         val blockH = nameSize * 1.18f + if (sub.isEmpty()) 0f else gap + subSize * 1.18f
         val contentH = max(logoSize, blockH)
@@ -92,9 +98,9 @@ object Watermark {
 
         val textLeft = left + pad + logoSize + boxW * 0.06f
         val baseName = top + (boxH - blockH) / 2f + nameSize * 0.96f
-        canvas.drawText(name, textLeft, baseName, textPaint(nameSize, true))
+        canvas.drawText(nameFit, textLeft, baseName, textPaint(nameSize, true))
         if (sub.isNotEmpty()) {
-            canvas.drawText(sub, textLeft, baseName + gap + subSize * 0.96f, textPaint(subSize, false))
+            canvas.drawText(subFit, textLeft, baseName + gap + subSize * 0.96f, textPaint(subSize, false))
         }
     }
 
