@@ -67,7 +67,7 @@ fun ChatsTab(client: SupabaseClient) {
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TabHeader("الونسة") {
+        TabHeader(Lang.t("tab.chat")) {
             Text("بحث", style = MaterialTheme.typography.bodySmall, color = c.muted)
             Spacer(Modifier.width(12.dp))
             Text("جديد", style = MaterialTheme.typography.bodySmall, color = c.goldText)

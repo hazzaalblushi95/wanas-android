@@ -49,7 +49,7 @@ fun MajlisTab(client: SupabaseClient) {
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TabHeader("المجالس") {
+        TabHeader(Lang.t("tab.councils")) {
             Text("بحث", style = MaterialTheme.typography.bodySmall, color = c.muted)
             Spacer(Modifier.width(12.dp))
             Text("افتح مجلس", style = MaterialTheme.typography.bodySmall, color = c.goldText)

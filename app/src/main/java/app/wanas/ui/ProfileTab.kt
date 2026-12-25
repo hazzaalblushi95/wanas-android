@@ -146,7 +146,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
     }
 
     Column(modifier = Modifier.fillMaxSize().semantics { contentDescription = "الملف الشخصي" }) {
-        TabHeader("الملف الشخصي") {
+        TabHeader(Lang.t("tab.profile")) {
             Text(
                 "تعديل",
                 style = MaterialTheme.typography.bodySmall,
