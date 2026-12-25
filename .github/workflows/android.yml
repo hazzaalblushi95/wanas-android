@@ -37,6 +37,11 @@ jobs:
         with:
           name: apk
           path: apk
+      - name: Clean up garbled QA rows
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/cleanup_test_rows.py
       - name: Seed QA video post
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}

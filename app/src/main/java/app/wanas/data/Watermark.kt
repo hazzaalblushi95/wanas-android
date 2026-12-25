@@ -34,8 +34,8 @@ object Watermark {
 
     private const val TAG = "WanasWatermark"
 
-    /** حجم A: عرض الختم ٢٦٪ من عرض الميديا — قريب من انستجرام/تيك توك. */
-    private const val WIDTH_RATIO = 0.26f
+    /** أقصى عرض للختم كنسبة من عرض الصورة — الباقي هامش. */
+    private const val MAX_BOX_RATIO = 0.88f
 
     private fun logo(ctx: Context): Bitmap? = try {
         BitmapFactory.decodeResource(ctx.resources, R.drawable.wanas_logo)
@@ -50,22 +50,42 @@ object Watermark {
         setShadowLayer(size * 0.10f, 0f, size * 0.03f, Color.argb(140, 0, 0, 0))
     }
 
-    /** يرسم الختم جوه كانفس بمقاس w×h — نفس الدالة للصورة والفيديو. */
+    /**
+     * يرسم الختم جوه كانفس بمقاس w×h — نفس الدالة للصورة والفيديو.
+     * النص مايتقصّش أبدًا: بنصغّر الخط لحد ما الصندوق كله يدخل في المساحة،
+     * وعلى الصور الصغيرة الصندوق بيكبر نسبيًا بدل ما النص يتقص أو يتصغّر لدرجة مش تتقرا.
+     */
     fun draw(ctx: Context, canvas: Canvas, w: Int, h: Int, handle: String?, custom: String?) {
         if (w <= 0 || h <= 0) return
-        // حجم الخط بيتقاس على عرض الصورة، والصندوق بيكبر على قد النص — مفيش قص ولا تصغير
-        var nameSize = max(w * 0.032f, 11f)
-        var subSize = nameSize * 0.82f
         val name = if (handle.isNullOrBlank()) "ونس" else "@" + handle
         val sub = custom?.trim().orEmpty()
-        val logoSize = nameSize * 1.7f
+        val maxBoxW = w * MAX_BOX_RATIO
+
+        var nameSize = w * 0.05f
+        var subSize = nameSize * 0.82f
         var pad = nameSize * 0.75f
         var gap = nameSize * 0.35f
-        val textW = max(
-            textPaint(nameSize, true).measureText(name),
-            if (sub.isEmpty()) 0f else textPaint(subSize, false).measureText(sub),
-        )
-        var boxW = kotlin.math.min(w * 0.92f, pad * 2f + logoSize + gap + textW)
+        var logoSize = nameSize * 1.7f
+        var textW = 0f
+        var need = 0f
+        var pass = 0
+        while (pass < 10) {
+            textW = max(
+                textPaint(nameSize, true).measureText(name),
+                if (sub.isEmpty()) 0f else textPaint(subSize, false).measureText(sub),
+            )
+            need = pad * 2f + logoSize + gap + textW
+            if (need <= maxBoxW) break
+            // الخط بيصغّر بنسبة الزيادة بالظبط — النص بيدخل كامل، مفيش «…»
+            val k = maxBoxW / need * 0.995f
+            nameSize *= k
+            subSize = nameSize * 0.82f
+            pad = nameSize * 0.75f
+            gap = nameSize * 0.35f
+            logoSize = nameSize * 1.7f
+            pass++
+        }
+        val boxW = kotlin.math.min(need, maxBoxW)
         val blockH = nameSize * 1.18f + if (sub.isEmpty()) 0f else gap + subSize * 1.18f
         val contentH = max(logoSize, blockH)
         val boxH = contentH + pad * 1.7f
@@ -86,12 +106,17 @@ object Watermark {
             canvas.restore()
         }
 
-        val textLeft = left + pad + logoSize + boxW * 0.06f
+        val textLeft = left + pad + logoSize + gap
         val baseName = top + (boxH - blockH) / 2f + nameSize * 0.96f
         canvas.drawText(name, textLeft, baseName, textPaint(nameSize, true))
         if (sub.isNotEmpty()) {
             canvas.drawText(sub, textLeft, baseName + gap + subSize * 0.96f, textPaint(subSize, false))
         }
+        Log.i(
+            TAG,
+            "layout size=${w}x$h name=$name sub=$sub nameSize=${"%.1f".format(nameSize)} " +
+                "textW=${"%.0f".format(textW)} box=${"%.0f".format(boxW)} max=${"%.0f".format(maxBoxW)}",
+        )
     }
 
     /** يحط الختم على صورة ويرجّع نسخة جديدة. */

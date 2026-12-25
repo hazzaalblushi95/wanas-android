@@ -10,8 +10,9 @@ BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open("app/src/main/java/app/wanas/data/Supabase.kt", encoding="utf8").read().split('SUPABASE_ANON = "')[1].split('"')[0]
 EMAIL = os.environ.get("QA_EMAIL", "")
 PASSWORD = os.environ.get("QA_PASSWORD", "")
-BODY = "بوست اختبار — صورة (سكلتون)"
-LOCAL = "scripts/fixtures/portrait.jpg"
+BODY = os.environ.get("BODY") or "بوست اختبار — صورة (سكلتون)"
+LOCAL = os.environ.get("FIXTURE") or "scripts/fixtures/portrait.jpg"
+SUFFIX = os.environ.get("SUFFIX") or "watermark-image"
 
 
 def call(path, data=None, headers=None, method=None, raw=None):
@@ -41,7 +42,7 @@ auth = {"Authorization": "Bearer " + token}
 status, rows = call(f"/rest/v1/posts?select=id&author_id=eq.{uid}&body=eq.{urllib.parse.quote(BODY)}", headers=auth)
 existing = rows[0]["id"] if status == 200 and rows else None
 
-path = f"{uid}/qa/watermark-image.jpg"
+path = f"{uid}/qa/{SUFFIX}.jpg"
 blob = open(LOCAL, "rb").read()
 status, resp = call(
     f"/storage/v1/object/chat-media/{path}",
