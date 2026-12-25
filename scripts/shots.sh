@@ -727,6 +727,9 @@ adb shell uiautomator dump /sdcard/tasbih.xml >/dev/null 2>&1; adb shell cat /sd
 adb logcat -d | grep -a "WanasTasbih" | tail -4 > shots/tasbih-log.txt || true
 cat shots/tasbih-log.txt
 grep -q "tap count=" shots/tasbih-log.txt && echo "TASBIH_COUNT_OK" || echo "TASBIH_COUNT_FAILED"
+adb logcat -d | grep -a "WanasHaptics" | tail -3 > shots/haptics-log.txt || true
+cat shots/haptics-log.txt
+grep -q "WanasHaptics: tap ok=" shots/haptics-log.txt && echo "HAPTICS_OK" || echo "HAPTICS_FAILED"
 adb exec-out screencap -p > shots/07bg-tasbih.png
 python3 scripts/find_and_tap.py "تصفير السبحة" && sleep 1 && echo "TASBIH_RESET"
 

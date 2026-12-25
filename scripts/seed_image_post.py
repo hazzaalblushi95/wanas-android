@@ -57,6 +57,16 @@ if not (status == 200 and path in json.dumps(signed)):
     print("REFERENCE_NOT_VERIFIED", status, str(signed)[:300]); sys.exit(1)
 
 if existing:
+    # خلّي البوست المصوّر أحدث منشورات الحساب — القوايم بتيجي بالأحدث أولًا وبسقف عدد
+    now_iso = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()
+    call(
+        f"/rest/v1/posts?id=eq.{existing}",
+        {"created_at": now_iso},
+        headers={**auth, "Prefer": "return=minimal"},
+        method="PATCH",
+    )
+    print("BUMPED_CREATED_AT", existing, now_iso, "(bump created_at)")
+if existing:
     print("ALREADY_SEEDED", existing, "(image re-uploaded)")
     sys.exit(0)
 
