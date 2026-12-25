@@ -28,8 +28,6 @@ jobs:
   screenshots:
     needs: build
     runs-on: ubuntu-latest
-    # TEMP-COMPILE-ONLY
-    if: false
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
