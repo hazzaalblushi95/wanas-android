@@ -15,7 +15,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.io.FileOutputStream
 
 /**
  * بند ٢٨٢ — الميديا في الطابور من أوله لآخره على السيرفر الحقيقي:
@@ -104,13 +103,32 @@ class MediaQueueTest {
         assertTrue("the post must show up in the feed", onScreen)
         assertTrue("the feed must render the three-item carousel", carousel)
 
-        // في filesDir الداخلي عشان CI يسحبه بـrun-as (المجلد الخارجي مقفول على adb في API ٣٠+)
-        val shot = File(ctx.filesDir, "feed-media.png")
+        // اللقطة بتروح للمعرض (MediaStore) مش مجلد التطبيق: gradle بيلغي تثبيت التطبيق
+        // بعد الاختبار، فأي ملف جواه بيختفي قبل ما CI يسحبه.
+        var shotBytes = 0L
         runCatching {
             val bmp = inst.uiAutomation.takeScreenshot()
-            FileOutputStream(shot).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "feed-media.png")
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(
+                    android.provider.MediaStore.Images.Media.RELATIVE_PATH,
+                    android.os.Environment.DIRECTORY_PICTURES + "/wanas",
+                )
+            }
+            val uri = ctx.contentResolver.insert(
+                android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                values,
+            )
+            uri?.let { u ->
+                ctx.contentResolver.openOutputStream(u)?.use { out ->
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+            }
+            shotBytes = bmp.byteCount.toLong()
+            println("MEDIA_SHOT_URI=" + uri)
         }
-        println("MEDIA_SHOT=" + shot.absolutePath + " bytes=" + shot.length())
-        assertTrue("the feed screenshot must be written", shot.length() > 0)
+        println("MEDIA_SHOT=/sdcard/Pictures/wanas/feed-media.png pixels=" + shotBytes)
+        assertTrue("the feed screenshot must be written", shotBytes > 0)
     }
 }
