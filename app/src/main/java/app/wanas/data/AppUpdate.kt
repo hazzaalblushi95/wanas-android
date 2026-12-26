@@ -118,4 +118,8 @@ object AppUpdate {
 object DebugGates {
     @Volatile
     var forceUpdate: Boolean = false
+
+    /** تجاوز الحد الأدنى في نسخة التصحيح بس — عشان نجرّب مسار القفل الحقيقي من غير ما نلمس app_config. */
+    @Volatile
+    var minVersionOverride: String? = null
 }

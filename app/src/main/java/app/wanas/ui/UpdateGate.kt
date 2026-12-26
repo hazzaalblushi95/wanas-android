@@ -52,11 +52,13 @@ fun UpdateGate(client: SupabaseClient, content: @Composable () -> Unit) {
         val installed = AppUpdate.installedVersion()
         val config = withContext(Dispatchers.IO) { client.appConfig() }
         val latest = withContext(Dispatchers.IO) { client.latestRelease() }
-        val mustBlock = AppUpdate.needsBlock(installed, config.minAppVersion)
+        val minVersion = DebugGates.minVersionOverride ?: config.minAppVersion
+        val mustBlock = AppUpdate.needsBlock(installed, minVersion)
         val newer = AppUpdate.isNewer(latest?.version, installed)
         android.util.Log.i(
             "WanasUpdate",
-            "UPDATE_CHECK installed=$installed min=${config.minAppVersion} block=$mustBlock " +
+            "UPDATE_CHECK installed=$installed min=$minVersion block=$mustBlock " +
+                "minSource=${if (DebugGates.minVersionOverride != null) "debug" else "app_config"} " +
                 "latest=${latest?.version} newer=$newer url=${config.updateUrl.ifBlank { latest?.apkUrl.orEmpty() }}",
         )
         if (mustBlock) {
