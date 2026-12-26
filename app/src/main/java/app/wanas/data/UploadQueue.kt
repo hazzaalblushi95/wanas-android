@@ -290,15 +290,14 @@ object UploadQueue {
             // music.rd / music.vc — نفس عقد RN بالحرف
             val music = run {
                 val rd = JSONObject()
-                mediaArr.let { arr ->
-                    for (i in 0 until arr.length()) {
-                        val m = arr.getJSONObject(i)
-                        val r = m.optJSONArray("renditions") ?: continue
-                        for (j in 0 until r.length()) {
-                            val o = r.getJSONObject(j)
-                            val u = o.optString("url")
-                            if (o.optBoolean("uploaded") && u.isNotEmpty() && u != "null") rd.put(o.optString("q"), u)
-                        }
+                for (i in 0 until mediaArr.length()) {
+                    val m = mediaArr.getJSONObject(i)
+                    val r = m.optJSONArray("renditions")
+                    if (r == null) continue
+                    for (j in 0 until r.length()) {
+                        val o = r.getJSONObject(j)
+                        val u = o.optString("url")
+                        if (o.optBoolean("uploaded") && u.isNotEmpty() && u != "null") rd.put(o.optString("q"), u)
                     }
                 }
                 val vc = (0 until mediaArr.length()).asSequence()

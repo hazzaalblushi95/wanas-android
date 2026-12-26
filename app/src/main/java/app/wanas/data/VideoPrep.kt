@@ -14,7 +14,6 @@ import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
-import com.google.common.collect.ImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -57,8 +56,8 @@ object VideoPrep {
             val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(src)))
                 .setEffects(
                     Effects(
-                        ImmutableList.of(),
-                        ImmutableList.of(Presentation.createForHeight(height)),
+                        emptyList(),
+                        listOf(Presentation.createForHeight(height)),
                     ),
                 )
                 .build()
