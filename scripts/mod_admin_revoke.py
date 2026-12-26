@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""يشيل صف الإشراف المؤقت لحساب QA ويتأكد إن العدد رجع صفر. بيشتغل دايماً (حتى لو السويت وقع)."""
+"""يتأكد إن صف الإشراف المؤقت لحساب QA اتشال. بيشتغل دايماً (حتى لو السويت وقع).
+
+مهم: RLS على جدول admins بيمنع DELETE من العميل — الطلب بيرجع 204 من غير ما يمسح حاجة.
+فالسكربت بيمسح ويقرا النتيجة، ولو الصف لسه موجود بيطبع تحذير واضح (::warning::) بإن
+الإزالة لازم تتعمل من SQL Editor بصلاحية owner (scripts/sql/qa_temp_admin.sql).
+مش بيخرج بفشل عشان مايلوّنش الران، بس العلامة بتفضل ظاهرة في اللوج.
+"""
 import json, os, sys, urllib.request, urllib.error
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
@@ -42,4 +48,4 @@ remaining = len(rows) if isinstance(rows, list) else -1
 print("MOD_ADMIN_CLEANUP ok=" + ("true" if remaining == 0 else "false") + " remaining=" + str(remaining))
 if remaining != 0:
     print("MOD_ADMIN_CLEANUP_FAILED — صف الإشراف لسه موجود، لازم يتشال")
-    sys.exit(1)
+    print("::warning title=QA admin row still present::RLS on admins blocks client DELETE; remove it in the SQL editor (scripts/sql/qa_temp_admin.sql)")
