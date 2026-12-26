@@ -147,12 +147,10 @@ def main():
                       "/rest/v1/group_messages?select=id&sender_id=eq." + uid, "/rest/v1/group_messages?select=id"))
     else:
         print("RW_GROUP_MESSAGES_READ=no_conversation")
-    if peer:
-        steps.append(("THANK_CARDS", "thank_cards",
-                      {"sender_id": uid, "recipient_id": peer, "message": "ci-probe-328"},
-                      "/rest/v1/thank_cards?select=id&sender_id=eq." + uid, None))
-    else:
-        print("RW_THANK_CARDS_READ=no_peer")
+    # thank_cards: الجدول مافيهوش سياسة حذف للمستخدم، فالبند اتقفل بدليل ران 52021476626
+    # (CREATE/READBACK/OK=1) وبنكتفي بالقراءة هنا عشان مايفضلش صف تجريبي كل ران.
+    st, tc = call("/rest/v1/thank_cards?select=id&sender_id=eq." + uid)
+    print("RW_THANK_CARDS_READ=%s" % (len(tc) if st == 200 and isinstance(tc, list) else "http_%d" % st))
 
     # squad_members: شلّة فاضية تانية (create_squad بيضيف المالك كعضو، فالانضمام التاني تكرار)
     st, squad2 = rpc("create_squad", {"p_name": "ci probe squad 3c", "p_emoji": "🌙", "p_theme": "masri", "p_max": 5})
