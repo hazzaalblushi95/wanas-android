@@ -137,9 +137,7 @@ def main():
         steps.append(("SQUADS", "squads",
                       {"name": "ci probe squad 3b", "owner_id": uid, "max_members": 5},
                       "/rest/v1/squads?select=id&owner_id=eq." + uid, "/rest/v1/squads?select=id"))
-        steps.append(("SQUAD_MEMBERS", "squad_members",
-                      {"squad_id": squad_id, "user_id": uid, "role": "member"},
-                      "/rest/v1/squad_members?select=id&user_id=eq." + uid, "/rest/v1/squad_members?select=id"))
+        pass
         steps.append(("SQUAD_INVITES", "squad_invites",
                       {"squad_id": squad_id, "invitee_id": uid, "inviter_id": uid, "status": "pending"},
                       "/rest/v1/squad_invites?select=id&invitee_id=eq." + uid, "/rest/v1/squad_invites?select=id"))
@@ -155,6 +153,17 @@ def main():
                       "/rest/v1/thank_cards?select=id&sender_id=eq." + uid, None))
     else:
         print("RW_THANK_CARDS_READ=no_peer")
+
+    # squad_members: شلّة فاضية تانية (create_squad بيضيف المالك كعضو، فالانضمام التاني تكرار)
+    st, squad2 = rpc("create_squad", {"p_name": "ci probe squad 3c", "p_emoji": "🌙", "p_theme": "masri", "p_max": 5})
+    squad2_id = squad2 if st == 200 and isinstance(squad2, str) else None
+    if squad2_id:
+        st, _ = call("/rest/v1/squad_members?squad_id=eq." + squad2_id + "&user_id=eq." + uid, "DELETE")
+        steps.append(("SQUAD_MEMBERS", "squad_members",
+                      {"squad_id": squad2_id, "user_id": uid, "role": "member"},
+                      "/rest/v1/squad_members?select=id&user_id=eq." + uid, "/rest/v1/squad_members?select=id"))
+    else:
+        print("RW_SQUAD_MEMBERS_READ=no_squad")
 
     for key, table, payload, read_path, delete_path in steps:
         try:
@@ -195,6 +204,9 @@ def main():
         print("OPEN_CAPSULE_FOREIGN_REJECTED=skip_no_foreign_capsule")
 
     # تنظيف: الشلّة (وحذفها بيشيل الأعضاء) + أي صف تجريبي
+    if squad2_id:
+        st, _ = call("/rest/v1/squad_members?squad_id=eq." + squad2_id, "DELETE")
+        st, _ = call("/rest/v1/squads?id=eq." + squad2_id, "DELETE")
     if squad_id:
         st, _ = call("/rest/v1/squad_members?squad_id=eq." + squad_id, "DELETE")
         st, _ = call("/rest/v1/squads?id=eq." + squad_id, "DELETE")
