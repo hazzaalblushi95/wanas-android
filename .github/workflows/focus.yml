@@ -162,6 +162,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # إشراف مؤقت لحساب QA (بأمر main): صف واحد قبل السويت، ويتشال بعده دايماً.
+      - name: Grant temporary moderation to the QA account (one row)
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/mod_admin_grant.py
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -175,6 +181,13 @@ jobs:
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+      - name: Revoke temporary moderation (always) and verify zero rows
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/mod_admin_revoke.py
+
       - name: Check the thank card the UI sent (database, not the screen)
         if: always()
         env:

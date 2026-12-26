@@ -1170,6 +1170,53 @@ class SupabaseClient(context: Context) {
         return out
     }
 
+    /**
+     * إبلاغ عن محتوى/حساب — نفس إدراج RN في content_reports.
+     * المستخدم العادي هو اللي بيبلّغ، والأدمن هو اللي بيشوف الطابور (RLS).
+     */
+    fun reportContent(
+        reason: String,
+        kind: String = "post",
+        postId: String? = null,
+        commentId: String? = null,
+        reportedUserId: String? = null,
+    ): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return "مفيش جلسة"
+        val uid = prefs.getString(KEY_USER, null) ?: return "مفيش مستخدم"
+        val payload = JSONObject()
+            .put("reporter_id", uid)
+            .put("reason", reason)
+            .put("kind", kind)
+            .put("status", "open")
+            .apply {
+                if (postId != null) put("post_id", postId)
+                if (commentId != null) put("comment_id", commentId)
+                if (reportedUserId != null) put("reported_user_id", reportedUserId)
+            }
+            .toString()
+        val request = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + "/rest/v1/content_reports")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Content-Type", "application/json")
+            .addHeader("Prefer", "return=representation")
+            .post(payload.toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { r ->
+                val t = r.body?.string().orEmpty()
+                if (r.isSuccessful) {
+                    val id = runCatching { JSONArray(t).getJSONObject(0).optString("id") }.getOrNull()
+                    android.util.Log.i("WanasMod", "MOD_REPORT_CREATED id=" + id + " reason=" + reason)
+                    null
+                } else t.take(200)
+            }
+        } catch (e: Exception) {
+            netLog("reportContent", "threw ${e.message}")
+            "جرّب تاني بعد شوية."
+        }
+    }
+
     /** تحديث حالة بلاغ — نفس تحديث RN على content_reports. */
     fun setReportStatus(id: String, status: String): String? {
         val token = prefs.getString(KEY_TOKEN, null) ?: return "مفيش جلسة"
