@@ -100,7 +100,7 @@ fun UpdateGate(client: SupabaseClient, content: @Composable () -> Unit) {
             Text(
                 "تحديث الآن",
                 style = MaterialTheme.typography.titleMedium,
-                color = c.ink,
+                color = c.background,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
