@@ -12,6 +12,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // بلاغات الأعطال (بند ٢٩١): هاندلر عام + تتبّع مرحلة الإقلاع
+        app.wanas.data.CrashReporter.install(this)
+        app.wanas.data.CrashReporter.reportPreviousBoot(this)
+        app.wanas.data.CrashReporter.markBoot(this, "render")
         // رابط عميق: wanas://post/<id> أو wanas://u/<username>
         DeepLinks.handle(intent?.dataString)
         // معاينة بوابة التحديث (بند ٢٨٩) — نسخة التصحيح بس

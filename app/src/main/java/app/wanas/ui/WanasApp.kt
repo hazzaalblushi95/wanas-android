@@ -38,6 +38,7 @@ fun WanasApp() {
         signedIn = client.hasSession
         delay(600)
         booted = true
+        app.wanas.data.CrashReporter.markBoot(context.applicationContext, "mounted")
     }
 
     val langPrefs = remember { context.getSharedPreferences("wanas_lang", android.content.Context.MODE_PRIVATE) }
