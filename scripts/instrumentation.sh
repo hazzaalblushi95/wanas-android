@@ -32,12 +32,14 @@ adb shell am instrument -w -e class app.wanas.BackgroundUploadTest#startUpload \
   -e QA_EMAIL "$QA_EMAIL" -e QA_PASSWORD "$QA_PASSWORD" \
   app.wanas.test/androidx.test.runner.AndroidJUnitRunner > bg-start.log 2>&1
 tail -5 bg-start.log
-BG_BODY=$(grep -ao 'BG_ENQUEUED.*body=[^ ]*' bg-start.log | tail -1 | sed 's/.*body=//')
+# النص فيه مسافات — بناخد اللي بعد العلامة لحد آخر السطر
+BG_BODY=$(grep -a 'BG_ENQUEUED' bg-start.log | tail -1 | sed 's/.*body=//' | tr -d '\r')
 if [ -z "$BG_BODY" ]; then
-  BG_BODY=$(adb logcat -d | grep -ao 'BG_ENQUEUED.*body=[^ ]*' | tail -1 | sed 's/.*body=//')
+  BG_BODY=$(adb logcat -d | grep -a 'BG_ENQUEUED' | tail -1 | sed 's/.*body=//' | tr -d '\r')
 fi
 echo "BG_BODY=$BG_BODY"
-sleep 2
+# نستنى شوية عشان الرفع يبدأ فعلًا ويترفع جزء منه قبل القفل (دليل الاستكمال)
+sleep 6
 # نقفل التطبيق خالص في نص الرفع
 adb shell am force-stop app.wanas
 echo "BG_FORCE_STOPPED"

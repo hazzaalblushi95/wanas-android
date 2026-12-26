@@ -224,11 +224,13 @@ class SupabaseClient(context: Context) {
                     if (token.isEmpty() || user == null) {
                         Result.failure(Exception("رد غير متوقع من السيرفر."))
                     } else {
+                        // commit مش apply: لو العملية اتقتلت بعد تسجيل الدخول على طول
+                        // (زي اختبار قفل التطبيق) الجلسة لازم تكون على القرص فعلًا.
                         prefs.edit()
                             .putString(KEY_TOKEN, token)
                             .putString(KEY_REFRESH, json.optString("refresh_token"))
                             .putString(KEY_USER, user.optString("id"))
-                            .apply()
+                            .commit()
                         Result.success(Unit)
                     }
                 }
