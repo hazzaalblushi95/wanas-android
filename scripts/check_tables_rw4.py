@@ -131,20 +131,19 @@ def main():
         steps.append(("HIDDEN_POSTS", "hidden_posts",
                       {"user_id": uid, "post_id": foreign_post, "reason": "ci-probe-341"},
                       "/rest/v1/hidden_posts?select=id&user_id=eq." + uid, "/rest/v1/hidden_posts?select=id"))
-    if my_post:
-        steps.append(("SHARES", "shares", {"user_id": uid, "post_id": my_post, "share_type": "link"},
-                      "/rest/v1/shares?select=id&user_id=eq." + uid, None))
+    # shares/story_views/story_comments: مفيش سياسة حذف للمستخدم، فالبند اتقفل بدليل ران 52023840010
+    # وبقى قراءة-فقط عشان مايفضلش صف تجريبي كل ران.
+    st, sh = call("/rest/v1/shares?select=id&user_id=eq." + uid)
+    print("RW_SHARES_READ=%s" % (len(sh) if st == 200 and isinstance(sh, list) else "http_%d" % st))
     if my_story:
-        steps.append(("STORY_VIEWS", "story_views", {"viewer_id": uid, "story_id": my_story},
-                      "/rest/v1/story_views?select=id&viewer_id=eq." + uid, None))
+        st, sv = call("/rest/v1/story_views?select=id&viewer_id=eq." + uid)
+        print("RW_STORY_VIEWS_READ=%s" % (len(sv) if st == 200 and isinstance(sv, list) else "http_%d" % st))
         steps.append(("STORY_REACTIONS", "story_reactions",
                       {"story_id": my_story, "story_kind": "home", "user_id": uid, "emoji": "❤️"},
                       "/rest/v1/story_reactions?select=id&user_id=eq." + uid,
                       "/rest/v1/story_reactions?select=id"))
-        steps.append(("STORY_COMMENTS", "story_comments",
-                      {"story_id": my_story, "story_kind": "home", "user_id": uid, "owner_id": uid,
-                       "body": "ci-probe-344c"},
-                      "/rest/v1/story_comments?select=id&user_id=eq." + uid, None))
+        st, scm = call("/rest/v1/story_comments?select=id&user_id=eq." + uid)
+        print("RW_STORY_COMMENTS_READ=%s" % (len(scm) if st == 200 and isinstance(scm, list) else "http_%d" % st))
     else:
         print("RW_STORY_VIEWS_READ=no_story")
 
