@@ -157,6 +157,10 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
         val appCtx = context.applicationContext
         while (true) {
             pendingUploads = withContext(Dispatchers.IO) { UploadQueue.size(appCtx) }
+            if (pendingUploads > 0) {
+                // شبكة مش مضمونة دلوقتي: الـworker بيكمّل لما ترجع ولو التطبيق اتقفل
+                withContext(Dispatchers.IO) { app.wanas.data.UploadScheduler.schedule(appCtx) }
+            }
             if (pendingUploads > 0 && withContext(Dispatchers.IO) { UploadQueue.isOnline(appCtx) }) {
                 val done = withContext(Dispatchers.IO) { UploadQueue.drain(appCtx, client) }
                 if (done > 0) {

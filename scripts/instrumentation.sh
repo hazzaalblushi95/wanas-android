@@ -23,6 +23,33 @@ echo "===== INSTRUMENTATION_EXIT=$RC ====="
 # العلامات اللي الاختبارات بتطبعها بتظهر في اللوجكات مش في مخرجات gradle
 # لقطة الموجز من الاختبار: بتتكتب في مجلد التطبيق الخارجي وبتتسحب هنا
 mkdir -p shots
+# ===== الرفع في الخلفية (بند ٢٨٢): التطبيق بيتقفل في نص الرفع =====
+echo "===== BACKGROUND_UPLOAD_START ====="
+gradle :app:installDebug :app:installDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" > install.log 2>&1
+tail -3 install.log
+adb logcat -c
+adb shell am instrument -w -e class app.wanas.BackgroundUploadTest#startUpload \
+  -e QA_EMAIL "$QA_EMAIL" -e QA_PASSWORD "$QA_PASSWORD" \
+  app.wanas.test/androidx.test.runner.AndroidJUnitRunner > bg-start.log 2>&1
+tail -5 bg-start.log
+BG_BODY=$(grep -ao 'BG_ENQUEUED.*body=[^ ]*' bg-start.log | tail -1 | sed 's/.*body=//')
+if [ -z "$BG_BODY" ]; then
+  BG_BODY=$(adb logcat -d | grep -ao 'BG_ENQUEUED.*body=[^ ]*' | tail -1 | sed 's/.*body=//')
+fi
+echo "BG_BODY=$BG_BODY"
+sleep 2
+# نقفل التطبيق خالص في نص الرفع
+adb shell am force-stop app.wanas
+echo "BG_FORCE_STOPPED"
+sleep 10
+adb shell am start -n app.wanas/.MainActivity >/dev/null 2>&1
+echo "BG_REOPENED"
+sleep 75
+adb logcat -d | grep -aE "BG_|WanasUpload" | tail -40 > bg-log.txt
+cat bg-log.txt
+echo "===== BACKGROUND_UPLOAD_CHECK ====="
+python3 scripts/check_post_once.py "$BG_BODY"
+
 # اللقطة من المعرض (MediaStore) — gradle بيلغي تثبيت التطبيق بعد الاختبار فمجلده بيختفي
 adb pull /sdcard/Pictures/wanas/feed-media.png shots/07media-feed.png 2>/dev/null
 if [ -s shots/07media-feed.png ]; then echo "MEDIA_SHOT_PULLED bytes=$(wc -c < shots/07media-feed.png)"; else echo "MEDIA_SHOT_PULL_FAILED"; rm -f shots/07media-feed.png; fi

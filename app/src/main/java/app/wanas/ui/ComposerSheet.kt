@@ -203,6 +203,8 @@ fun ComposerSheet(
                                 }
                                 withContext(Dispatchers.IO) {
                                     UploadQueue.enqueue(context, body, sharedPost?.id, inputs, itemId)
+                                    // الرفع في الخلفية بياخد الطابور لو المستخدم قفل التطبيق
+                                    app.wanas.data.UploadScheduler.schedule(context)
                                 }
                                 // بنحاول على طول؛ لو فشل، البوست والميديا بيفضلوا في الطابور
                                 val drained = withContext(Dispatchers.IO) {

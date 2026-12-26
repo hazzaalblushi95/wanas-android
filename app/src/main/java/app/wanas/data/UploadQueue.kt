@@ -158,7 +158,7 @@ object UploadQueue {
         if (snapshot.isEmpty()) return 0
         val remaining = snapshot.toMutableList()
         var done = 0
-        snapshot.forEach { item ->
+        for (item in snapshot) {
             val id = item.optString("id")
             val body = item.optString("body")
             val shared = if (item.isNull("shared_post_id")) null else item.optString("shared_post_id")
@@ -201,8 +201,21 @@ object UploadQueue {
             if (failed) {
                 item.put("attempts", item.optInt("attempts") + 1)
                 write(ctx, remaining)
-                return@forEach
+                continue
             }
+            // منع الحفظ مرتين: لو محاولة سابقة بدأت الإدراج وماتت قبل ما تتأكد،
+            // بنتأكد إن البوست مش موجود أصلًا قبل ما ننشر نسخة تانية.
+            val insertingAt = item.optLong("inserting_at", 0L)
+            if (insertingAt > 0L && client.postExistsSince(body, insertingAt - 5 * 60 * 1000L)) {
+                Log.i(TAG, "already posted id=$id — skipping duplicate insert")
+                dropLocalFiles(item)
+                remaining.remove(item)
+                done++
+                write(ctx, remaining)
+                continue
+            }
+            item.put("inserting_at", System.currentTimeMillis())
+            write(ctx, remaining)
             val ok = client.createPost(body, shared, uploaded)
             if (ok) {
                 dropLocalFiles(item)

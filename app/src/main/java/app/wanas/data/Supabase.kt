@@ -470,6 +470,37 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    /**
+     * هل البوست ده اتحفظ فعلًا في آخر شوية دقايق؟ (منع الحفظ مرتين)
+     * الـworker ممكن يموت بعد ما الإدراج نجح وقبل ما الطابور يتفضّى، فالمحاولة الجاية
+     * بتتأكد الأول بدل ما تنشر نسخة تانية.
+     */
+    fun postExistsSince(body: String, sinceMillis: Long): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US)
+        fmt.timeZone = java.util.TimeZone.getTimeZone("UTC")
+        val since = fmt.format(java.util.Date(sinceMillis))
+        val enc = java.net.URLEncoder.encode(body, "UTF-8")
+        return try {
+            val request = Request.Builder()
+                .url(
+                    WanasConfig.SUPABASE_URL + "/rest/v1/posts?select=id&author_id=eq." + uid +
+                        "&body=eq." + enc + "&created_at=gte." + since + "&limit=1",
+                )
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer " + token)
+                .build()
+            http.newCall(request).execute().use { r ->
+                val text = r.body?.string().orEmpty()
+                r.isSuccessful && text.trim().startsWith("[") && text.trim() != "[]"
+            }
+        } catch (e: Exception) {
+            netLog("postExistsSince", "threw " + e.message)
+            false
+        }
+    }
+
     /** الموجز: ترتيب السيرفر (rank_posts) ولو رجع فاضي نرجع لآخر المنشورات. */
     fun feed(limit: Int = 30): List<FeedPost> {
         if (!prefs.contains(KEY_TOKEN)) netLog("feed", "no token in session")
