@@ -219,7 +219,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             return@Column
         }
         if (target != null && target.startsWith("profile:")) {
-            PublicProfileScreen(
+            PublicProfileScreenV2(
                 client = client,
                 username = target.removePrefix("profile:"),
                 userId = null,
@@ -228,7 +228,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             return@Column
         }
         if (target != null && target.startsWith("userid:")) {
-            PublicProfileScreen(
+            PublicProfileScreenV2(
                 client = client,
                 username = null,
                 userId = target.removePrefix("userid:"),

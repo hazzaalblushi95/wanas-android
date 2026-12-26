@@ -101,6 +101,11 @@ jobs:
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
         run: python3 scripts/check_mod_cases_rls.py
 
+      - name: Seed the QA profile so the profile screen is not empty (item 288)
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_qa_profile.py
       - name: Seed a media carousel post (two real images)
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
