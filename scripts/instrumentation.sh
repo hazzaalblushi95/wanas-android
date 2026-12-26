@@ -46,7 +46,8 @@ echo "BG_FORCE_STOPPED"
 sleep 10
 adb shell am start -n app.wanas/.MainActivity >/dev/null 2>&1
 echo "BG_REOPENED"
-sleep 75
+# ١٨ ميجا على المحاكي بتاخد وقت (٣ مقاطع) — بنستنى بدل ما نحكم بدري
+sleep 180
 adb logcat -d | grep -aE "BG_|WanasUpload" | tail -40 > bg-log.txt
 cat bg-log.txt
 echo "===== BACKGROUND_UPLOAD_CHECK ====="

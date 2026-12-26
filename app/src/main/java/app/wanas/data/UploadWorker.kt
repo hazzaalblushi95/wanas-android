@@ -47,6 +47,7 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             runCatching { setForeground(foreground("بنرفع اللي في الطابور…", 0)) }
         }
         val done = UploadQueue.drain(ctx, client) { pct ->
+            Log.i("WanasUpload", "worker progress=" + pct + "%")
             runCatching {
                 setProgressAsync(workDataOf("percent" to pct))
                 setForegroundAsync(foreground("بنرفع… " + pct + "%", pct))
