@@ -39,6 +39,11 @@ run_bg_phase() {
   # بتبقى في حالة stopped، وأندرويد بيمنع أي JobScheduler/WorkManager فيها.
   adb shell am start -n app.wanas/.MainActivity >/dev/null 2>&1
   sleep 8
+  # bucket «active» = التطبيق اللي المستخدم بيستخدمه فعلًا. من غير كده أندرويد بيحط
+  # تطبيق لسه متثبت ومش مستخدم في «rare» وبيأجّل شغله الخلفي ساعات — ده سلوك النظام،
+  # مش عطل في التطبيق، ومش الحالة اللي بنختبرها.
+  adb shell am set-standby-bucket app.wanas active
+  adb shell am get-standby-bucket app.wanas
   adb shell input keyevent KEYCODE_HOME
   sleep 3
   adb logcat -c
