@@ -48,7 +48,7 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         }
         val done = UploadQueue.drain(ctx, client) { pct ->
             runCatching {
-                setProgress(workDataOf("percent" to pct))
+                setProgressAsync(workDataOf("percent" to pct))
                 setForegroundAsync(foreground("بنرفع… " + pct + "%", pct))
             }
         }
