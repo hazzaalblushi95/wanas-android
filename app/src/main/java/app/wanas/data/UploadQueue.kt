@@ -29,7 +29,16 @@ object UploadQueue {
     private val lock = Any()
 
     /** ميديا جاهزة للإدخال في الطابور: ملف محلي دائم + نوعه + نوع المحتوى. */
-    data class MediaInput(val localPath: String, val kind: String, val mime: String, val name: String)
+    data class MediaInput(
+        val localPath: String,
+        val kind: String,
+        val mime: String,
+        val name: String,
+        /** نسخ 720/480 المحلية (جودة ← مسار) — الفيديو بس. */
+        val renditions: List<Pair<String, String>> = emptyList(),
+        /** صورة الغلاف المحلية — الفيديو بس. */
+        val cover: String? = null,
+    )
 
     private fun file(ctx: Context): File = File(ctx.applicationContext.filesDir, FILE_NAME)
 
@@ -111,7 +120,22 @@ object UploadQueue {
                         .put("url", JSONObject.NULL)
                         .put("tus_url", JSONObject.NULL)
                         .put("obj", JSONObject.NULL)
-                        .put("offset", 0),
+                        .put("offset", 0)
+                        .apply {
+                            // نسخ الجودة والغلاف — بتترفع بعد الأصل، وفشلها مش بيوقف النشر
+                            val rd = JSONArray()
+                            m.renditions.forEach { (q, path) ->
+                                rd.put(
+                                    JSONObject()
+                                        .put("q", q)
+                                        .put("local", path)
+                                        .put("uploaded", false)
+                                        .put("url", JSONObject.NULL),
+                                )
+                            }
+                            put("renditions", rd)
+                            put("cover", m.cover?.let { JSONObject().put("local", it).put("uploaded", false).put("url", JSONObject.NULL) } ?: JSONObject.NULL)
+                        },
                 )
             }
             items.add(
@@ -140,8 +164,21 @@ object UploadQueue {
     private fun dropLocalFiles(item: JSONObject) {
         val arr = item.optJSONArray("media") ?: return
         for (i in 0 until arr.length()) {
-            val p = arr.optJSONObject(i)?.optString("local").orEmpty()
+            val m = arr.optJSONObject(i) ?: continue
+            val p = m.optString("local").orEmpty()
             if (p.isNotEmpty()) runCatching { File(p).delete() }
+            // نسخ الجودة والغلاف بتتنضّف مع الأصل — مفيش ملفات بتتراكم
+            val rd = m.optJSONArray("renditions")
+            if (rd != null) {
+                for (j in 0 until rd.length()) {
+                    val rp = rd.optJSONObject(j)?.optString("local").orEmpty()
+                    if (rp.isNotEmpty()) runCatching { File(rp).delete() }
+                }
+            }
+            if (!m.isNull("cover")) {
+                val cp = m.optJSONObject("cover")?.optString("local").orEmpty()
+                if (cp.isNotEmpty()) runCatching { File(cp).delete() }
+            }
         }
     }
 
@@ -213,6 +250,68 @@ object UploadQueue {
                 m.put("offset", 0)
                 write(ctx, remaining)
                 uploaded.add(PostMedia(res.ref, m.optString("kind")))
+                // بند ٢٨٣: بعد الأصل — نسخ 720/480 والغلاف. أي فشل هنا مش بيوقف النشر.
+                if (m.optString("kind") == "video") {
+                    val rd = m.optJSONArray("renditions")
+                    if (rd != null) {
+                        for (j in 0 until rd.length()) {
+                            val r = rd.getJSONObject(j)
+                            if (r.optBoolean("uploaded")) continue
+                            val rf = File(r.optString("local"))
+                            if (!rf.exists()) continue
+                            val rr = client.uploadPostMedia(rf, "video/mp4", null)
+                            if (rr.ref != null) {
+                                r.put("url", rr.ref)
+                                r.put("uploaded", true)
+                                Log.i(TAG, "rendition uploaded id=$id q=${r.optString("q")}")
+                            } else {
+                                Log.w(TAG, "rendition failed id=$id q=${r.optString("q")} err=${rr.error}")
+                            }
+                            write(ctx, remaining)
+                        }
+                    }
+                    val cv = if (m.isNull("cover")) null else m.optJSONObject("cover")
+                    if (cv != null && !cv.optBoolean("uploaded")) {
+                        val cf = File(cv.optString("local"))
+                        if (cf.exists()) {
+                            val cr = client.uploadPostMedia(cf, "image/jpeg", null)
+                            if (cr.ref != null) {
+                                cv.put("url", cr.ref)
+                                cv.put("uploaded", true)
+                                Log.i(TAG, "cover uploaded id=$id")
+                            } else {
+                                Log.w(TAG, "cover failed id=$id err=${cr.error}")
+                            }
+                            write(ctx, remaining)
+                        }
+                    }
+                }
+            }
+            // music.rd / music.vc — نفس عقد RN بالحرف
+            val music = run {
+                val rd = JSONObject()
+                mediaArr.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        val m = arr.getJSONObject(i)
+                        val r = m.optJSONArray("renditions") ?: continue
+                        for (j in 0 until r.length()) {
+                            val o = r.getJSONObject(j)
+                            val u = o.optString("url")
+                            if (o.optBoolean("uploaded") && u.isNotEmpty() && u != "null") rd.put(o.optString("q"), u)
+                        }
+                    }
+                }
+                val vc = (0 until mediaArr.length()).asSequence()
+                    .map { mediaArr.getJSONObject(it) }
+                    .mapNotNull { mm -> if (mm.isNull("cover")) null else mm.optJSONObject("cover") }
+                    .firstOrNull { it.optBoolean("uploaded") }
+                    ?.optString("url")
+                    ?.takeIf { it.isNotEmpty() && it != "null" }
+                if (rd.length() == 0 && vc == null) null
+                else JSONObject().apply {
+                    if (rd.length() > 0) put("rd", rd)
+                    if (vc != null) put("vc", vc)
+                }
             }
             if (failed) {
                 item.put("attempts", item.optInt("attempts") + 1)
@@ -232,7 +331,7 @@ object UploadQueue {
             }
             item.put("inserting_at", System.currentTimeMillis())
             write(ctx, remaining)
-            val ok = client.createPost(body, shared, uploaded)
+            val ok = client.createPost(body, shared, uploaded, music)
             if (ok) {
                 dropLocalFiles(item)
                 remaining.remove(item)

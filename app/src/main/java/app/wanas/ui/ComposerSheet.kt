@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import app.wanas.data.PostMedia
 import app.wanas.data.SupabaseClient
 import app.wanas.data.UploadQueue
+import app.wanas.data.VideoPrep
+import java.io.File
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -196,13 +198,24 @@ fun ComposerSheet(
                                         UploadQueue.importUri(context, uri, itemId, i, mime, name)
                                     }
                                 }
+                                // بند ٢٨٣: نسخ 720/480 + غلاف للفيديو — الأصل بيتفضل زي ما هو.
+                                // أي فشل هنا مش بيمنع النشر: بنكمّل بالأصل.
+                                val prepared = withContext(Dispatchers.IO) {
+                                    inputs.map { m ->
+                                        if (m.kind != "video") m else {
+                                            val dir = File(UploadQueue.queueDir(context), itemId + "-rd")
+                                            val p = VideoPrep.prepare(context, m.localPath, dir)
+                                            if (p.isEmpty) m else m.copy(renditions = p.renditions, cover = p.cover)
+                                        }
+                                    }
+                                }
                                 if (inputs.size != picked.size) {
                                     busy = false
                                     error = "فيه ملف مقدرتش أقراه — جرّب تختاره تاني."
                                     return@launch
                                 }
                                 withContext(Dispatchers.IO) {
-                                    UploadQueue.enqueue(context, body, sharedPost?.id, inputs, itemId)
+                                    UploadQueue.enqueue(context, body, sharedPost?.id, prepared, itemId)
                                     // الرفع في الخلفية بياخد الطابور لو المستخدم قفل التطبيق
                                     app.wanas.data.UploadScheduler.schedule(context)
                                 }

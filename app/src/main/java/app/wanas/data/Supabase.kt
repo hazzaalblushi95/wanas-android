@@ -635,7 +635,12 @@ class SupabaseClient(context: Context) {
         }
     }
 
-    fun createPost(body: String, sharedPostId: String? = null, media: List<PostMedia> = emptyList()): Boolean {
+    fun createPost(
+        body: String,
+        sharedPostId: String? = null,
+        media: List<PostMedia> = emptyList(),
+        music: JSONObject? = null,
+    ): Boolean {
         if (!prefs.contains(KEY_TOKEN)) netLog("createPost", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
         if (!prefs.contains(KEY_USER)) netLog("createPost", "no uid in session")
@@ -653,6 +658,8 @@ class SupabaseClient(context: Context) {
                         put("media_type", media.first().type)
                         put("media", JSONArray(PostMedia.toJsonArray(media)))
                     }
+                    // جودات الفيديو والغلاف (posts.music) — نفس اللي RN بيكتبه
+                    if (music != null) put("music", music)
                 }
                 .toString()
             val request = Request.Builder()
