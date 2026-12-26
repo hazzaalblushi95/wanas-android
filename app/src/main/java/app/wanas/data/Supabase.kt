@@ -984,6 +984,56 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    // ===================== أوسمة ونس (بند ٢٨٦) =====================
+
+    /** آخر ٣٠ وسام — كل واحد باسم صاحبه، نفس استعلام medals.tsx. */
+    fun medalsOverview(): List<MedalAward> {
+        val body = authedGet(
+            "/rest/v1/medals?select=medal,week_start,user_id,profiles!medals_user_id_fkey(display_name,username)" +
+                "&order=week_start.desc&limit=30",
+        ) ?: return emptyList()
+        val out = ArrayList<MedalAward>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val p = o.optJSONObject("profiles")
+                val name = p?.optString("display_name").orEmpty()
+                    .ifEmpty { p?.optString("username").orEmpty() }
+                    .ifEmpty { "ونس" }
+                out += MedalAward(
+                    medal = o.optString("medal"),
+                    weekStart = o.optString("week_start").takeIf { it.isNotEmpty() && it != "null" },
+                    name = name,
+                )
+            }
+        } catch (e: Exception) {
+            netLog("medalsOverview", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasMedals", "MEDALS_READ count=" + out.size)
+        return out
+    }
+
+    /** أوسمتي أنا — عدد كل نوع. */
+    fun myMedalCounts(): Map<String, Int> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyMap()
+        val body = authedGet(
+            "/rest/v1/medals?select=id,medal,week_start,awarded_at&user_id=eq.$uid&order=awarded_at.desc&limit=20",
+        ) ?: return emptyMap()
+        val counts = HashMap<String, Int>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val m = arr.getJSONObject(i).optString("medal")
+                counts[m] = (counts[m] ?: 0) + 1
+            }
+        } catch (e: Exception) {
+            netLog("myMedalCounts", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasMedals", "MEDALS_MINE total=" + counts.values.sum())
+        return counts
+    }
+
     /** رسائل محادثة واحدة مع شخص واحد — من direct_messages. */
     fun thread(peerId: String, limit: Int = 200): List<ChatMessage> {
         if (!prefs.contains(KEY_TOKEN)) netLog("thread", "no token in session")
