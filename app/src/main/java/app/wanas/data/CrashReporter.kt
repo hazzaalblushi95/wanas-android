@@ -77,7 +77,7 @@ object CrashReporter {
         markSent(phase, message)
         val payload = JSONObject()
             .put("phase", phase)
-            .put("message", message.take(4000))
+            .put("message", message.take(2000))
             .put("stack", stack?.take(8000))
             .put("platform", "android")
             .put("os_version", android.os.Build.VERSION.RELEASE ?: "")
