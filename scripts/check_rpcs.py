@@ -123,6 +123,13 @@ def main():
         st, bad = rpc("join_squad_by_code", {"p_code": "ZZZZZZZZ"})
         print("SQUAD_BADCODE_REJECTED=%s (http_%d %s)" % ("yes" if st not in (200, 201) and "SQUAD_NOT_FOUND" in msg(bad) else "no", st, msg(bad)))
 
+    for item in list(CLEANUP):
+        table, rid = item.split(":", 1)
+        st, _ = call("/rest/v1/%s?id=eq.%s" % (table, rid), "DELETE")
+        st2, left = call("/rest/v1/%s?select=id&id=eq.%s" % (table, rid))
+        gone = st in (200, 204) and st2 == 200 and isinstance(left, list) and not left
+        print("RPC_CLEAN_%s=%s" % (table, "ok" if gone else "left"))
+
     print("RPC_CLEANUP=%s" % (",".join(CLEANUP) if CLEANUP else "none"))
     return 0
 

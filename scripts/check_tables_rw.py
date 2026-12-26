@@ -111,18 +111,23 @@ def main():
                     break
 
     steps = []
-    steps.append(("GIFTS", "gifts",
-                  {"sender_id": uid, "recipient_id": uid, "amount": 0, "note": "ci-probe-298"},
-                  "/rest/v1/gifts?select=id,amount&or=(sender_id.eq.%s,recipient_id.eq.%s)" % (uid, uid),
-                  None))
+    # gifts moved to scripts/check_gift_e2e.py (دورة كاملة بجلستين + قيود المبلغ)
     steps.append(("MEDALS", "medals",
                   {"user_id": uid, "medal": "ci_probe", "week_start": "2026-W52"},
                   "/rest/v1/medals?select=id,medal&user_id=eq." + uid,
                   "/rest/v1/medals?select=id"))
-    steps.append(("CONTENT_REPORTS", "content_reports",
-                  {"reporter_id": uid, "reason": "ci-probe-303", "kind": "other"},
-                  "/rest/v1/content_reports?select=id,reason&reporter_id=eq." + uid,
-                  None))
+    st_cr, cr_rows = call("/rest/v1/content_reports?select=id,reason&reporter_id=eq." + uid)
+    if st_cr == 200 and isinstance(cr_rows, list) and any(r.get("reason") == "ci-probe-303" for r in cr_rows):
+        print("RW_CONTENT_REPORTS_READ=%d" % len(cr_rows))
+        print("RW_CONTENT_REPORTS_CREATE=already_present")
+        print("RW_CONTENT_REPORTS_READBACK=ok")
+        print("RW_CONTENT_REPORTS_DELETE=no_policy")
+        print("RW_CONTENT_REPORTS_OK=1")
+    else:
+        steps.append(("CONTENT_REPORTS", "content_reports",
+                      {"reporter_id": uid, "reason": "ci-probe-303", "kind": "other"},
+                      "/rest/v1/content_reports?select=id,reason&reporter_id=eq." + uid,
+                      None))
     steps.append(("STORIES", "stories",
                   {"user_id": uid, "media_type": "image", "kind": "story",
                    "media_url": "https://example.invalid/ci-probe-305.jpg"},
