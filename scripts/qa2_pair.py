@@ -95,6 +95,26 @@ if MODE == "thanks":
         print("THANKS_NEWEST", repr(from_qa1[0].get("message"))[:60], from_qa1[0].get("created_at"))
     sys.exit(0 if from_qa1 else 1)
 
+if MODE == "thanks-ui":
+    # تحقق من بطاقة بعتها **الواجهة** في الاختبار: بندوّر على نفس النص الفريد
+    # اللي الاختبار طبعه في اللوج، والمفروض يبقى مرسل من حساب ١ لحساب ٢.
+    want = sys.argv[2] if len(sys.argv) > 2 else ""
+    if not want:
+        print("THANKS_UI_SKIP no text in the log")
+        sys.exit(0)
+    s, rows = call(
+        f"/rest/v1/thank_cards?select=id,sender_id,recipient_id,message,created_at&recipient_id=eq.{uid2}&order=created_at.desc&limit=30",
+        headers=a2,
+    )
+    if s != 200 or not isinstance(rows, list):
+        print("THANKS_UI_READ_FAILED", s, str(rows)[:160])
+        sys.exit(1)
+    hit = [r for r in rows if r.get("message") == want and r.get("sender_id") == uid1]
+    print("THANKS_UI_DB=" + ("1" if hit else "0") + " rows=" + str(len(rows)) + " text=" + repr(want)[:60])
+    if hit:
+        print("THANKS_UI_ROW", hit[0].get("id"), hit[0].get("created_at"))
+    sys.exit(0 if hit else 1)
+
 # آخر رسالة من الحساب الأول للحساب التاني
 s, rows = call(
     f"/rest/v1/direct_messages?select=id,delivered_at,read_at&sender_id=eq.{uid1}&recipient_id=eq.{uid2}&order=created_at.desc&limit=1",

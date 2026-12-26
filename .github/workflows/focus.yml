@@ -159,30 +159,23 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: |
-            set +e
-            # ١) السويت العادي على البيلد الحقيقي: بيسجّل الدخول وبيثبت الطابور والكتابة والنشر.
-            gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" \
-              -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.TypingTest,app.wanas.ComposerTest,app.wanas.UploadQueueTest \
-              -Pandroid.testInstrumentationRunnerArguments.QA_EMAIL="$QA_EMAIL" \
-              -Pandroid.testInstrumentationRunnerArguments.QA_PASSWORD="$QA_PASSWORD" > online-suite.log 2>&1
-            R1=$?
-            cat online-suite.log
-            # ٢) بيلد بعنوان API ميت: كل طلب بيفشل من جوه التطبيق، مش بإعداد نظام.
-            #    بيتثبّت فوق الأول فالجلسة بتفضل، واختبار الواجهة بيتأكد إن البوست راح الطابور.
-            gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" \
-              -PapiBaseUrl=https://127.0.0.1:1/ \
-              -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.OfflineQueueUiTest \
-              -Pandroid.testInstrumentationRunnerArguments.QA_EMAIL="$QA_EMAIL" \
-              -Pandroid.testInstrumentationRunnerArguments.QA_PASSWORD="$QA_PASSWORD" > offline-suite.log 2>&1
-            R2=$?
-            cat offline-suite.log
-            adb logcat -d -v time > logcat-instr.txt
-            adb shell settings get global http_proxy >> logcat-instr.txt
-            exit $((R1 + R2))
+          # السكربت ملف، مش سطور هنا: الـrunner بينفّذ كل سطر لوحده، فالـbackslash
+          # اللي بيكمّل السطر بيتحوّل لمهمة اسمها "\" في gradle.
+          script: bash scripts/instrumentation.sh
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+      - name: Check the thank card the UI sent (database, not the screen)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: |
+          T=$(grep -ho 'THANKS_SENT_TEXT=[^ ]*' online-suite.log 2>/dev/null | tail -1 | cut -d= -f2-)
+          echo "THANKS_TEXT_FROM_LOG=$T"
+          python3 scripts/qa2_pair.py thanks-ui "$T"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
