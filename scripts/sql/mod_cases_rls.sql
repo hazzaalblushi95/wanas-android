@@ -31,3 +31,11 @@ commit;
 
 -- بعد التنفيذ: شغّل scripts/check_mod_cases_rls.py ولازم يطبع MOD_CASES_RLS owner_only=true
 -- وأن حساب QA2 يرجع صفر صف مش بتاعه.
+
+-- ===== نتيجة الفحص الفعلي (٢٦ ديسمبر ٢٠٢٦) =====
+-- الاستعلام: select c.relrowsecurity, p.polname, p.polcmd, p.polroles::text, pg_get_expr(p.polqual,p.polrelid)
+--            from pg_class c join pg_policy p on p.polrelid=c.oid where c.oid='public.mod_cases'::regclass;
+-- النتيجة: relrowsecurity=true · سياسة واحدة mod_cases_read (SELECT) على الدور authenticated
+--          USING ((author_id = auth.uid()) OR private.is_admin(auth.uid()))
+-- يعني: صاحب المحتوى يشوف حالاته هو، والأدمن بس يشوف الكل. **مفيش ثقب** — الـ٣٤ صف
+-- اللي شافها حساب QA كانت حالات محتواه هو. السكربت تحت مش محتاج يتنفّذ؛ محفوظ لو احتجناه.
