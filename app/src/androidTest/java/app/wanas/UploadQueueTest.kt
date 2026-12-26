@@ -24,11 +24,25 @@ class UploadQueueTest {
     private fun arg(key: String): String =
         InstrumentationRegistry.getArguments().getString(key) ?: ""
 
+    /** الطابور محتاج جلسة عشان يصرف — بنسجّل دخول لو مفيش، مش بنعتمد على ترتيب الاختبارات. */
+    private fun signedInClient(): SupabaseClient {
+        val c = SupabaseClient(ctx)
+        if (!c.hasSession) {
+            val email = arg("QA_EMAIL")
+            val password = arg("QA_PASSWORD")
+            require(email.isNotBlank() && password.isNotBlank()) { "no credentials" }
+            val res = c.signIn(email, password)
+            println("QUEUE_SIGNIN ok=" + res.isSuccess)
+            require(res.isSuccess) { "sign-in failed" }
+        }
+        return c
+    }
+
     @Test
     fun queuedPostSurvivesAndDrainsWhenOnline() {
         // نبدأ من طابور فاضي
         while (UploadQueue.size(ctx) > 0) {
-            UploadQueue.drain(ctx, client())
+            UploadQueue.drain(ctx, signedInClient())
         }
         val before = UploadQueue.size(ctx)
         println("QUEUE_BEFORE=$before")
@@ -48,12 +62,11 @@ class UploadQueueTest {
         println("QUEUE_ONLINE=$online")
         assertTrue("emulator should have network for the drain step", online)
 
-        val drained = UploadQueue.drain(ctx, client())
+        val drained = UploadQueue.drain(ctx, signedInClient())
         val after = UploadQueue.size(ctx)
         println("QUEUE_DRAINED=$drained QUEUE_AFTER=$after")
         assertTrue("drain must post the queued item", drained >= 1)
         assertEquals("queue must be empty after draining", 0, after)
     }
 
-    private fun client(): SupabaseClient = SupabaseClient(ctx)
 }
