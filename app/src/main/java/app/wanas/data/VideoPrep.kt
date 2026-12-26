@@ -51,7 +51,14 @@ object VideoPrep {
         null
     }
 
+    /**
+     * Media3 Transformer لازم يتعمل ويتشغّل على ثريد فيه Looper (الـmain)،
+     * وإلا بيرمي "Transformer is accessed on the wrong thread" — اتلقطت في ران 51931834223.
+     */
     private suspend fun export(ctx: Context, src: File, out: File, height: Int): Boolean =
+        withContext(Dispatchers.Main.immediate) { exportOnMain(ctx, src, out, height) }
+
+    private suspend fun exportOnMain(ctx: Context, src: File, out: File, height: Int): Boolean =
         suspendCancellableCoroutine { cont ->
             val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(src)))
                 .setEffects(
