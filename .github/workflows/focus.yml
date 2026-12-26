@@ -240,6 +240,12 @@ jobs:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         run: python3 scripts/check_posts_rw.py
+      - name: Check table read/write/delete with a real session (items 298-311)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/check_tables_rw.py
       - name: Check creator_earnings read/write/delete with a real session (item 297)
         if: always()
         env:
