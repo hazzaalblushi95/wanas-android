@@ -66,3 +66,13 @@ print("SEED_MEDIA_POST", s, str(out)[:200])
 if s not in (200, 201):
     sys.exit(1)
 print("SEED_MEDIA_POST_ID", json.loads(out)[0]["id"])
+
+# بوست أحدث بعد الكاروسيل: من غيره الكاروسيل بيبقى آخر عنصر في الموجز،
+# فمستحيل يتمرّر لنص الشاشة ومؤشر 1/2 بيفضل مقصوص تحت.
+time.sleep(0.4)
+s, out = req(
+    "/rest/v1/posts",
+    {"author_id": uid, "body": "بعد الكاروسيل — " + str(int(time.time()))},
+    {**auth, "Prefer": "return=representation"},
+)
+print("SEED_AFTER_POST", s, str(out)[:120])

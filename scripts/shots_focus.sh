@@ -38,25 +38,19 @@ echo "##### media carousel"
 # البوست المزروع مش بالضرورة أول واحد — بنمرّر لحد ما يبان
 # ⚠️ ممنوع نطابق كلمة «كاروسيل» لوحدها: فيها semantics على أي بوست ميديا (اتلقطت مرة على بوست تاني).
 # المطابقة على نص البوست المزروع نفسه + مؤشر الصفحتين 1/2 (البوست المزروع فيه صورتين بالظبط).
+# بنمرّر لحد ما البوست **والمؤشر 1/2** يبانوا مع بعض — مش البوست لوحده
 MEDIA_OK=0
-for k in 1 2 3 4 5 6 7 8; do
+for k in 1 2 3 4 5 6 7 8 9 10; do
   adb shell uiautomator dump /sdcard/mc.xml >/dev/null 2>&1
   adb shell cat /sdcard/mc.xml > shots/media-carousel.xml 2>/dev/null || true
   if grep -q "بوست كاروسيل بصورتين" shots/media-carousel.xml; then
-    if grep -q "1/2" shots/media-carousel.xml; then MEDIA_OK=1; else MEDIA_OK=2; fi
-    break
+    if grep -q "1/2" shots/media-carousel.xml; then MEDIA_OK=1; break; fi
+    MEDIA_OK=2
   fi
-  adb shell input swipe 540 1600 540 700 300
+  adb shell input swipe 540 1400 540 750 300
   sleep 3
 done
 # البوست بيتلقط وهو نص الشاشة: من غير كده بيتقص تحت والصفحة 1/2 مش بتبان
-if [ "$MEDIA_OK" = "1" ]; then
-  adb shell input swipe 540 1500 540 950 300
-  sleep 3
-  adb shell uiautomator dump /sdcard/mc2.xml >/dev/null 2>&1
-  adb shell cat /sdcard/mc2.xml > shots/media-carousel.xml 2>/dev/null || true
-  grep -q "1/2" shots/media-carousel.xml && MEDIA_OK=1 || MEDIA_OK=2
-fi
 sleep 3
 adb exec-out screencap -p > shots/07media-carousel.png
 if [ "$MEDIA_OK" = "1" ]; then echo "MEDIA_CAROUSEL_ON_SCREEN"; else echo "MEDIA_CAROUSEL_MISSING ok=$MEDIA_OK"; fi
