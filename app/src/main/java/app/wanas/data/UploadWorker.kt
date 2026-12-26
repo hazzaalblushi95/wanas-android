@@ -4,19 +4,16 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.content.pm.ServiceInfo
 import android.os.Build
 import android.util.Log
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
-import androidx.work.ForegroundInfo
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import androidx.work.workDataOf
 import java.util.concurrent.TimeUnit
 
 /**
@@ -26,10 +23,14 @@ import java.util.concurrent.TimeUnit
  * `UploadQueue.drain` المختبر، فالحالة (offset + tus_url) محفوظة على القرص والرفع بيكمّل
  * من مكانه لو العملية اتقتلت. و`ExistingWorkPolicy.KEEP` مع اسم ثابت بتضمن **شغّال واحد**
  * مهما اتنادى من الكومپوزر أو من فتح التطبيق.
+ *
+ * التقدّم بيظهر في إشعار عادي (NotificationManager) مش foreground service: خدمة
+ * foreground من الشغل الخلفي على أندرويد ١٤ ممكن ترفض أو تعلّق، والإشعار بيعمل نفس الغرض.
  */
 class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
 
     private val channelId = "wanas-upload"
+    private val notifId = 4711
 
     override suspend fun doWork(): Result {
         val ctx = applicationContext
@@ -43,50 +44,48 @@ class UploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             return Result.success()
         }
 
-        if (UploadQueue.pendingFiles(ctx) > 0) {
-            runCatching { setForeground(foreground("بنرفع اللي في الطابور…", 0)) }
-        }
+        if (UploadQueue.pendingFiles(ctx) > 0) notify(ctx, "بنرفع اللي في الطابور…", 0)
         val done = UploadQueue.drain(ctx, client) { pct ->
             Log.i("WanasUpload", "worker progress=" + pct + "%")
-            runCatching {
-                setProgressAsync(workDataOf("percent" to pct))
-                setForegroundAsync(foreground("بنرفع… " + pct + "%", pct))
-            }
+            notify(ctx, "بنرفع… " + pct + "%", pct)
         }
         val left = UploadQueue.size(ctx)
         Log.i("WanasUpload", "worker done uploaded=$done left=$left")
-        return if (left == 0) {
-            Result.success()
-        } else {
-            // backoff أسّي (٣٠ ثانية × ٢^n) — الشبكة/السيرفر مش جاهزين دلوقتي
-            if (runAttemptCount >= 8) Result.failure() else Result.retry()
+        if (left == 0) {
+            runCatching { notificationManager(ctx).cancel(notifId) }
+            return Result.success()
         }
+        notify(ctx, "الرفع لسه شغال — هيكمّل لوحده", 0)
+        // backoff أسّي (٣٠ ثانية × ٢^n) — الشبكة/السيرفر مش جاهزين دلوقتي
+        return if (runAttemptCount >= 8) Result.failure() else Result.retry()
     }
 
-    private fun foreground(text: String, percent: Int): ForegroundInfo {
-        val nm = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(channelId) == null) {
-            nm.createNotificationChannel(
-                NotificationChannel(channelId, "رفع الميديا", NotificationManager.IMPORTANCE_LOW),
-            )
-        }
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(applicationContext, channelId)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(applicationContext)
-        }
-        val n = builder
-            .setContentTitle("ونس")
-            .setContentText(text)
-            .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setOngoing(true)
-            .setProgress(100, percent.coerceIn(0, 100), percent <= 0)
-            .build()
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ForegroundInfo(4711, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else {
-            ForegroundInfo(4711, n)
+    private fun notificationManager(ctx: Context) =
+        ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+    private fun notify(ctx: Context, text: String, percent: Int) {
+        runCatching {
+            val nm = notificationManager(ctx)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(channelId) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(channelId, "رفع الميديا", NotificationManager.IMPORTANCE_LOW),
+                )
+            }
+            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Notification.Builder(ctx, channelId)
+            } else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(ctx)
+            }
+            val n = builder
+                .setContentTitle("ونس")
+                .setContentText(text)
+                .setSmallIcon(android.R.drawable.stat_sys_upload)
+                .setOngoing(percent in 1..99)
+                .setOnlyAlertOnce(true)
+                .setProgress(100, percent.coerceIn(0, 100), percent <= 0)
+                .build()
+            nm.notify(notifId, n)
         }
     }
 }
