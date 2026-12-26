@@ -245,6 +245,6 @@ object UploadQueue {
             write(ctx, remaining)
         }
         Log.i(TAG, "drain done uploaded=$done pending=${remaining.size}")
-        done
+        return done
     }
 }
