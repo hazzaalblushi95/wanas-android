@@ -56,7 +56,7 @@ adb exec-out screencap -p > shots/07media-carousel.png
 if [ "$MEDIA_OK" = "1" ]; then echo "MEDIA_CAROUSEL_ON_SCREEN"; else echo "MEDIA_CAROUSEL_MISSING ok=$MEDIA_OK"; fi
 # الصورة التانية في الكاروسيل: سحب أفقي على الپيدجر وتأكيد 2/2
 if [ "$MEDIA_OK" = "1" ]; then
-  adb shell input swipe 640 1250 180 1250 300
+  adb shell input swipe 640 850 150 850 300
   sleep 3
   adb shell uiautomator dump /sdcard/mc3.xml >/dev/null 2>&1
   adb shell cat /sdcard/mc3.xml > shots/media-carousel-2.xml 2>/dev/null || true
