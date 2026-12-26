@@ -106,6 +106,12 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var showSubscription by remember { mutableStateOf(false) }
     var showMedals by remember { mutableStateOf(false) }
     var showModeration by remember { mutableStateOf(false) }
+    var showMutedWords by remember { mutableStateOf(false) }
+    var mutedWords by remember { mutableStateOf(emptyList<String>()) }
+    // الكلمات محلية على الجهاز — بنقراها وقت الفتح وكل مرة شاشتها تتقفل
+    LaunchedEffect(showMutedWords) {
+        if (!showMutedWords) mutedWords = app.wanas.data.MutedWords.load(context)
+    }
     var showAdhkar by remember { mutableStateOf(false) }
     var showHadith by remember { mutableStateOf(false) }
     var showTasbih by remember { mutableStateOf(false) }
@@ -241,6 +247,9 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
         if (showModeration) {
             ModerationScreen(client = client, onBack = { showModeration = false })
         }
+        if (showMutedWords) {
+            MutedWordsScreen(onBack = { showMutedWords = false })
+        }
         if (showPages) {
             PagesScreen(client = client, onBack = { showPages = false })
             return@Column
@@ -311,7 +320,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (selected == 0) {
-                HomeTab(client = client, profile = profile, loading = loadingProfile)
+                HomeTab(client = client, profile = profile, loading = loadingProfile, mutedWords = mutedWords)
             } else if (selected == 1) {
                 VideoTab(client = client)
             } else if (selected == 2) {
@@ -319,7 +328,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             } else if (selected == 3) {
                 ChatsTab(client = client)
             } else if (selected == 4) {
-                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true }, onOpenAdhkar = { showAdhkar = true }, onOpenHadith = { showHadith = true }, onOpenTasbih = { showTasbih = true }, onOpenPrayer = { showPrayer = true }, onOpenRamadan = { showRamadan = true }, onOpenStarred = { showStarred = true }, onOpenVisitors = { showVisitors = true }, onOpenMemories = { showMemories = true }, onOpenAsma = { showAsma = true }, onOpenQuranDuas = { showQuranDuas = true }, onOpenCapsule = { showCapsule = true }, onOpenThanks = { showThanks = true }, onOpenRemix = { showRemix = true }, onOpenCreator = { showCreator = true }, onOpenSubscription = { showSubscription = true }, onOpenMedals = { showMedals = true }, onOpenModeration = { showModeration = true }, onOpenSearch = { showSearch = true }, onOpenSettings = { showSettings = true })
+                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true }, onOpenAdhkar = { showAdhkar = true }, onOpenHadith = { showHadith = true }, onOpenTasbih = { showTasbih = true }, onOpenPrayer = { showPrayer = true }, onOpenRamadan = { showRamadan = true }, onOpenStarred = { showStarred = true }, onOpenVisitors = { showVisitors = true }, onOpenMemories = { showMemories = true }, onOpenAsma = { showAsma = true }, onOpenQuranDuas = { showQuranDuas = true }, onOpenCapsule = { showCapsule = true }, onOpenThanks = { showThanks = true }, onOpenRemix = { showRemix = true }, onOpenCreator = { showCreator = true }, onOpenSubscription = { showSubscription = true }, onOpenMedals = { showMedals = true }, onOpenModeration = { showModeration = true }, onOpenMutedWords = { showMutedWords = true }, onOpenSearch = { showSearch = true }, onOpenSettings = { showSettings = true })
             } else {
                 PlaceholderTab(TABS[selected].label)
             }
@@ -406,8 +415,17 @@ private fun HeaderIcon(icon: ImageVector, onClick: () -> Unit = {}, label: Strin
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+/** الفلترة نفسها — دالة نقية عشان تتختبر لوحدها (بند ٢٨٧). */
+internal fun visiblePosts(posts: List<app.wanas.data.FeedPost>, muted: List<String>): List<app.wanas.data.FeedPost> =
+    app.wanas.data.MutedWords.filter(posts, muted) { it.body }
+
 @Composable
-private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean) {
+private fun HomeTab(
+    client: SupabaseClient,
+    profile: Profile?,
+    loading: Boolean,
+    mutedWords: List<String> = emptyList(),
+) {
     val c = LocalWanasColors.current
     var posts by remember { mutableStateOf<List<FeedPost>?>(null) }
     var reactions by remember { mutableStateOf<Map<String, Map<String, Int>>>(emptyMap()) }
@@ -515,7 +533,11 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
                     )
                 }
             }
-            else -> items(posts!!, key = { it.id }) { post ->
+            else -> items(
+                // بند ٢٨٧: كلمات مكتومة محلية — بوستات فيها الكلمة بتتخفي عند المستخدم ده بس
+                visiblePosts(posts!!, mutedWords),
+                key = { it.id },
+            ) { post ->
                 PostCard(
                     post = post,
                     counts = reactions[post.id] ?: emptyMap(),

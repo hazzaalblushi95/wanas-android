@@ -57,7 +57,7 @@ import kotlinx.coroutines.withContext
 
 /** الملف الشخصي — الغلاف والصورة والبيانات الحقيقية من profiles + منشوراتك. */
 @Composable
-fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Unit = {}, onOpenSquads: () -> Unit = {}, onOpenPages: () -> Unit = {}, onOpenAdhkar: () -> Unit = {}, onOpenHadith: () -> Unit = {}, onOpenTasbih: () -> Unit = {}, onOpenPrayer: () -> Unit = {}, onOpenRamadan: () -> Unit = {}, onOpenStarred: () -> Unit = {}, onOpenVisitors: () -> Unit = {}, onOpenMemories: () -> Unit = {}, onOpenAsma: () -> Unit = {}, onOpenQuranDuas: () -> Unit = {}, onOpenCapsule: () -> Unit = {}, onOpenThanks: () -> Unit = {}, onOpenRemix: () -> Unit = {}, onOpenCreator: () -> Unit = {}, onOpenSubscription: () -> Unit = {}, onOpenMedals: () -> Unit = {}, onOpenModeration: () -> Unit = {}, onOpenSearch: () -> Unit = {}, onOpenSettings: () -> Unit = {}) {
+fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Unit = {}, onOpenSquads: () -> Unit = {}, onOpenPages: () -> Unit = {}, onOpenAdhkar: () -> Unit = {}, onOpenHadith: () -> Unit = {}, onOpenTasbih: () -> Unit = {}, onOpenPrayer: () -> Unit = {}, onOpenRamadan: () -> Unit = {}, onOpenStarred: () -> Unit = {}, onOpenVisitors: () -> Unit = {}, onOpenMemories: () -> Unit = {}, onOpenAsma: () -> Unit = {}, onOpenQuranDuas: () -> Unit = {}, onOpenCapsule: () -> Unit = {}, onOpenThanks: () -> Unit = {}, onOpenRemix: () -> Unit = {}, onOpenCreator: () -> Unit = {}, onOpenSubscription: () -> Unit = {}, onOpenMedals: () -> Unit = {}, onOpenModeration: () -> Unit = {}, onOpenMutedWords: () -> Unit = {}, onOpenSearch: () -> Unit = {}, onOpenSettings: () -> Unit = {}) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -411,6 +411,21 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                             .clickable { onOpenCreator() }
                             .padding(14.dp)
                             .semantics { contentDescription = "لوحة المنشئ" },
+                    )
+                }
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    Text(
+                        "\uD83D\uDD07  كلمات مكتومة",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface, RoundedCornerShape(16.dp))
+                            .clickable { onOpenMutedWords() }
+                            .padding(14.dp)
+                            .semantics { contentDescription = "كلمات مكتومة" },
                     )
                 }
             }
