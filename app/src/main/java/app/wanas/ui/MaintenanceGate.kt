@@ -104,7 +104,7 @@ fun MaintenanceGate(client: SupabaseClient, content: @Composable () -> Unit) {
         if (!state.until.isNullOrBlank()) {
             Spacer(Modifier.height(12.dp))
             Text(
-                "بنرجع: " + state.until,
+                "بنرجع: " + ltr(state.until),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.goldText,
                 textAlign = TextAlign.Center,
