@@ -677,6 +677,180 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    // ===================== بند ٢٨٤: الكريتور والأرباح =====================
+
+    /** عدّاد صفوف حقيقي من نفس مسار RN: HEAD + Prefer: count=exact وقراءة Content-Range. */
+    private fun countRows(path: String): Int {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return 0
+        val request = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + path)
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Prefer", "count=exact")
+            .addHeader("Range", "0-0")
+            .head()
+            .build()
+        return try {
+            http.newCall(request).execute().use { r ->
+                // Content-Range: 0-0/123  (أو */0 لما مفيش صفوف)
+                val cr = r.header("Content-Range").orEmpty()
+                cr.substringAfter('/', "0").trim().toIntOrNull() ?: 0
+            }
+        } catch (e: Exception) {
+            netLog("countRows", "threw ${e.message}")
+            0
+        }
+    }
+
+    /** لوحة المنشئ — نفس أرقام شاشة creator.tsx بالحرف، كلها من الداتا بيز. */
+    fun creatorStats(): CreatorStats? {
+        val uid = prefs.getString(KEY_USER, null) ?: return null
+        val body = authedGet(
+            "/rest/v1/posts?select=id,body,likes_count,comments_count,created_at" +
+                "&author_id=eq.$uid&deleted_at=is.null&order=created_at.desc&limit=50",
+        ) ?: return null
+        val latest = ArrayList<CreatorPostRow>()
+        var reactions = 0
+        var comments = 0
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val l = o.optInt("likes_count")
+                val cm = o.optInt("comments_count")
+                reactions += l
+                comments += cm
+                latest += CreatorPostRow(
+                    id = o.optString("id"),
+                    body = o.optString("body"),
+                    likes = l,
+                    comments = cm,
+                    createdAt = o.optString("created_at").takeIf { it.isNotEmpty() && it != "null" },
+                )
+            }
+        } catch (e: Exception) {
+            netLog("creatorStats", "parse ${e.message}")
+        }
+        val storyViews = countRows("/rest/v1/story_views?select=story_id")
+        val followers = countRows("/rest/v1/follows?select=follower_id&followed_id=eq.$uid")
+        val earnings = earningsRows().sumOf { it.amount }
+        val stats = CreatorStats(
+            posts = latest.size,
+            reactions = reactions,
+            comments = comments,
+            storyViews = storyViews,
+            followers = followers,
+            earningsEgp = earnings,
+            latest = latest,
+        )
+        android.util.Log.i(
+            "WanasCreator",
+            "CREATOR_STATS posts=" + stats.posts + " reactions=" + stats.reactions + " comments=" + stats.comments +
+                " views=" + stats.storyViews + " followers=" + stats.followers + " egp=" + stats.earningsEgp,
+        )
+        return stats
+    }
+
+    /** صفوف الأرباح الحقيقية من creator_earnings (نفس ترتيب RN). */
+    fun earningsRows(): List<EarningRow> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val body = authedGet(
+            "/rest/v1/creator_earnings?select=id,creator_id,source,amount,note,created_at" +
+                "&creator_id=eq.$uid&order=created_at.desc&limit=200",
+        ) ?: return emptyList()
+        val out = ArrayList<EarningRow>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += EarningRow(
+                    id = o.optString("id"),
+                    source = o.optString("source"),
+                    amount = o.optDouble("amount", 0.0),
+                    note = o.optString("note").takeIf { it.isNotEmpty() && it != "null" },
+                    createdAt = o.optString("created_at").takeIf { it.isNotEmpty() && it != "null" },
+                )
+            }
+        } catch (e: Exception) {
+            netLog("earningsRows", "parse ${e.message}")
+        }
+        return out
+    }
+
+    /** الرصيد المتاح للسحب — نفس RPC اللي RN بينده (`withdraw_available`). */
+    fun withdrawAvailable(): Double? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        val request = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + "/rest/v1/rpc/withdraw_available")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Content-Type", "application/json")
+            .post("{}".toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { r ->
+                val t = r.body?.string().orEmpty().trim()
+                t.toDoubleOrNull()
+            }
+        } catch (e: Exception) {
+            netLog("withdrawAvailable", "threw ${e.message}")
+            null
+        }
+    }
+
+    fun withdrawals(): List<WithdrawRow> {
+        val body = authedGet(
+            "/rest/v1/withdraw_requests?select=id,amount,status,created_at&order=created_at.desc&limit=10",
+        ) ?: return emptyList()
+        val out = ArrayList<WithdrawRow>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += WithdrawRow(
+                    id = o.optString("id"),
+                    amount = o.optDouble("amount", 0.0),
+                    status = o.optString("status"),
+                    createdAt = o.optString("created_at").takeIf { it.isNotEmpty() && it != "null" },
+                )
+            }
+        } catch (e: Exception) {
+            netLog("withdrawals", "parse ${e.message}")
+        }
+        return out
+    }
+
+    /**
+     * طلب سحب — نفس RPC `request_withdrawal` في RN، بنفس رسايل الخطأ
+     * (pending_exists · below_minimum). مفيش أي حساب فلوس على العميل.
+     */
+    fun requestWithdrawal(details: String): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return "مفيش جلسة"
+        val payload = JSONObject().put("p_details", details.trim()).toString()
+        val request = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + "/rest/v1/rpc/request_withdrawal")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Content-Type", "application/json")
+            .post(payload.toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { r ->
+                val t = r.body?.string().orEmpty()
+                if (r.isSuccessful) null else {
+                    when {
+                        t.contains("pending_exists") -> "عندك طلب سحب لسه تحت المراجعة."
+                        t.contains("below_minimum") -> "الرصيد أقل من الحد الأدنى للسحب."
+                        else -> "ماتبعتش — جرّب تاني بعد شوية."
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            netLog("requestWithdrawal", "threw ${e.message}")
+            "ماتبعتش — جرّب تاني بعد شوية."
+        }
+    }
+
     /** رسائل محادثة واحدة مع شخص واحد — من direct_messages. */
     fun thread(peerId: String, limit: Int = 200): List<ChatMessage> {
         if (!prefs.contains(KEY_TOKEN)) netLog("thread", "no token in session")
