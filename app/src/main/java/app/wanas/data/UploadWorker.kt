@@ -11,6 +11,7 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -98,6 +99,10 @@ object UploadScheduler {
     fun schedule(ctx: Context) {
         if (UploadQueue.size(ctx) == 0) return
         val req = OneTimeWorkRequestBuilder<UploadWorker>()
+            // expedited: الشغل العادي في الخلفية على أندرويد ١٤ بيتأجل بالساعات حسب
+            // bucket التطبيق (اتأكدنا: ١٠ دقايق والتطبيق في الخلفية = مفيش رفع أصلًا).
+            // الـexpedited بيشغّله على طول وWorkManager بيدير الإشعار بنفسه.
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .addTag(WORK)
