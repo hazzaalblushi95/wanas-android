@@ -36,3 +36,13 @@ data class WithdrawRow(
     val status: String,
     val createdAt: String?,
 )
+
+/** اشتراك ونس — طلب وموافقة المالك (مفيش دفع داخل التطبيق). */
+data class SubscriptionRow(
+    val id: String,
+    val userId: String,
+    val plan: String,
+    val status: String,
+    val createdAt: String?,
+    val endsAt: String?,
+)

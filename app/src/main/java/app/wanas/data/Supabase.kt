@@ -101,6 +101,9 @@ private const val KEY_REFRESH = "refresh_token"
 private const val KEY_USER = "user_id"
 private val JSON = "application/json; charset=utf-8".toMediaType()
 
+/** مبالغ الهدايا المسموحة — نفس قائمة RN بالحرف. */
+val GIFT_AMOUNTS = listOf(1, 5, 10, 25, 50, 100)
+
 data class Squad(
     val id: String,
     val name: String,
@@ -198,6 +201,9 @@ class SupabaseClient(context: Context) {
         .build()
 
     val hasSession: Boolean get() = prefs.getString(KEY_TOKEN, null) != null
+
+    /** رقم المستخدم الحالي من الجلسة المحفوظة. */
+    fun myUserId(): String? = prefs.getString(KEY_USER, null)
 
     fun signOut() {
         prefs.edit().clear().apply()
@@ -848,6 +854,133 @@ class SupabaseClient(context: Context) {
         } catch (e: Exception) {
             netLog("requestWithdrawal", "threw ${e.message}")
             "ماتبعتش — جرّب تاني بعد شوية."
+        }
+    }
+
+    // ===================== اشتراكات ونس (بند ٢٨٤) =====================
+
+    fun subscriptions(): List<SubscriptionRow> {
+        val body = authedGet(
+            "/rest/v1/subscriptions?select=id,user_id,plan,status,created_at,ends_at&order=created_at.desc&limit=50",
+        ) ?: return emptyList()
+        val out = ArrayList<SubscriptionRow>()
+        try {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += SubscriptionRow(
+                    id = o.optString("id"),
+                    userId = o.optString("user_id"),
+                    plan = o.optString("plan"),
+                    status = o.optString("status"),
+                    createdAt = o.optString("created_at").takeIf { it.isNotEmpty() && it != "null" },
+                    endsAt = o.optString("ends_at").takeIf { it.isNotEmpty() && it != "null" },
+                )
+            }
+        } catch (e: Exception) {
+            netLog("subscriptions", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasCreator", "SUBSCRIPTIONS count=" + out.size)
+        return out
+    }
+
+    /** طلب اشتراك — نفس إدراج RN بالحرف (status=pending). */
+    fun requestSubscription(plan: String): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return "مفيش جلسة"
+        val uid = prefs.getString(KEY_USER, null) ?: return "مفيش مستخدم"
+        val payload = JSONObject().put("user_id", uid).put("plan", plan).put("status", "pending").toString()
+        val request = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + "/rest/v1/subscriptions")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Content-Type", "application/json")
+            .addHeader("Prefer", "return=representation")
+            .post(payload.toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { r ->
+                val t = r.body?.string().orEmpty()
+                if (r.isSuccessful) null else t.take(200)
+            }
+        } catch (e: Exception) {
+            netLog("requestSubscription", "threw ${e.message}")
+            "جرّب تاني بعد شوية."
+        }
+    }
+
+    /** موافقة/رفض طلب اشتراك — نفس RPC المالك في RN. */
+    fun decideSubscription(id: String, approve: Boolean): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return "مفيش جلسة"
+        val payload = JSONObject().put("p_id", id).put("p_approve", approve).toString()
+        val request = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + "/rest/v1/rpc/decide_subscription")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Content-Type", "application/json")
+            .post(payload.toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { r -> if (r.isSuccessful) null else "مقدرتش أنفّذ الطلب." }
+        } catch (e: Exception) {
+            netLog("decideSubscription", "threw ${e.message}")
+            "جرّب تاني بعد شوية."
+        }
+    }
+
+    fun isOwnerAdmin(): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val request = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + "/rest/v1/rpc/is_owner_admin")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Content-Type", "application/json")
+            .post(JSONObject().put("p_uid", uid).toString().toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { r -> r.body?.string()?.trim() == "true" }
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * هدية ونس — نفس `sendGift` في RN: صف في جدول gifts بمبلغ من ١/٥/١٠/٢٥/٥٠/١٠٠ نقطة.
+     * الرصيد بيتحقق على السيرفر (مفيش حساب فلوس على العميل)، ورسالة الخطأ بترجع زي ما هي.
+     */
+    fun sendGift(recipientId: String, postId: String?, amount: Int, note: String?): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return "مفيش جلسة"
+        val uid = prefs.getString(KEY_USER, null) ?: return "مفيش مستخدم"
+        if (amount !in GIFT_AMOUNTS) return "مبلغ الهدية مش من الأرقام المتاحة."
+        val payload = JSONObject()
+            .put("sender_id", uid)
+            .put("recipient_id", recipientId)
+            .put("post_id", postId ?: JSONObject.NULL)
+            .put("amount", amount)
+            .put("note", note?.trim()?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
+            .toString()
+        val request = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + "/rest/v1/gifts")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Content-Type", "application/json")
+            .addHeader("Prefer", "return=representation")
+            .post(payload.toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { r ->
+                val t = r.body?.string().orEmpty()
+                if (r.isSuccessful) {
+                    android.util.Log.i("WanasCreator", "GIFT_SENT amount=$amount recipient=$recipientId post=${postId ?: "-"}")
+                    null
+                } else {
+                    android.util.Log.w("WanasCreator", "GIFT_FAILED amount=$amount err=" + t.take(160))
+                    t.take(200)
+                }
+            }
+        } catch (e: Exception) {
+            netLog("sendGift", "threw ${e.message}")
+            "جرّب تاني بعد شوية."
         }
     }
 
