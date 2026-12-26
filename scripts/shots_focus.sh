@@ -216,6 +216,28 @@ adb logcat -d | grep -a "WanasCreator: CREATOR_STATS" | tail -1 > shots/creator-
 cat shots/creator-log.txt
 if [ "$CREATOR_OK" = "1" ]; then echo "CREATOR_UI_ON_SCREEN"; else echo "CREATOR_UI_MISSING"; fi
 
+echo "##### medals (بند ٢٨٥)"
+echo "=== 4c30) أوسمة ونس ==="
+bash scripts/ensure_app.sh
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+MEDALS_OK=0
+for attempt in 1 2 3 4; do
+  python3 scripts/find_and_tap_deep.py "أوسمة ونس" 14 >/dev/null 2>&1; sleep 5
+  adb shell uiautomator dump /sdcard/md.xml >/dev/null 2>&1
+  adb shell cat /sdcard/md.xml > shots/medals.xml 2>/dev/null || true
+  if grep -q "وسام نجم الأسبوع" shots/medals.xml; then MEDALS_OK=1; break; fi
+  adb shell input swipe 540 1900 540 1300 300; sleep 2
+done
+adb exec-out screencap -p > shots/07medals.png
+adb logcat -d | grep -a "WanasMedals: MEDALS_READ" | tail -1 > shots/medals-log.txt || true
+cat shots/medals-log.txt
+if [ "$MEDALS_OK" = "1" ]; then echo "MEDALS_UI_ON_SCREEN"; else echo "MEDALS_UI_MISSING"; fi
+
 bash scripts/ensure_app.sh
 echo "##### language"
 echo "=== 4c31) settings: privacy switches saved to profiles (row 278) ==="
