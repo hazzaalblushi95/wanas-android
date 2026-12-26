@@ -414,11 +414,11 @@ private fun HeaderIcon(icon: ImageVector, onClick: () -> Unit = {}, label: Strin
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 /** الفلترة نفسها — دالة نقية عشان تتختبر لوحدها (بند ٢٨٧). */
 internal fun visiblePosts(posts: List<app.wanas.data.FeedPost>, muted: List<String>): List<app.wanas.data.FeedPost> =
     app.wanas.data.MutedWords.filter(posts, muted) { it.body }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeTab(
     client: SupabaseClient,
