@@ -26,7 +26,8 @@ class OfflineQueueUiTest {
         inst.uiAutomation.executeShellCommand(cmd).close()
     }
 
-    private fun arg(key: String): String = inst.arguments.getString(key) ?: ""
+    private fun arg(key: String): String =
+        InstrumentationRegistry.getArguments().getString(key) ?: ""
 
     private fun waitFor(by: By, timeout: Long): UiObject2? =
         device.wait(Until.findObject(by), timeout)
