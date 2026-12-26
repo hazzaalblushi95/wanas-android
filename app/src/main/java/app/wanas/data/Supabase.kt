@@ -1598,6 +1598,19 @@ class SupabaseClient(context: Context) {
         return withSignedMedia(token, posts)
     }
 
+    /** منشورات حساب تاني (بند ٢٨٨) — بروفايل من رابط لازم يورّي شغل صاحبه. */
+    fun postsByAuthor(authorId: String, limit: Int = 30): List<FeedPost> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        if (authorId.isBlank()) return emptyList()
+        val posts = queryPosts(
+            token,
+            "select=$FEED_SELECT&author_id=eq.$authorId&deleted_at=is.null&order=created_at.desc&limit=$limit",
+        )
+        android.util.Log.i("WanasPosts", "author=$authorId count=${posts.size}")
+        if (posts.isEmpty()) return emptyList()
+        return withSignedMedia(token, posts)
+    }
+
     /** الونسة: آخر رسالة لكل محادثة + عدد غير المقروء — من direct_messages. */
     fun conversations(): List<Conversation> {
         if (!prefs.contains(KEY_TOKEN)) netLog("conversations", "no token in session")
