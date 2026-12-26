@@ -296,6 +296,58 @@ class SupabaseClient(context: Context) {
     }
 
 
+    /** آخر إصدار منشور (بند ٢٨٩) — قراءة عامة بالـanon، بترجع null لو الجدول مش موجود أو النت واقع. */
+    fun latestRelease(): AppUpdate.Release? {
+        val url = "${WanasConfig.SUPABASE_URL}/rest/v1/app_releases" +
+            "?select=version,size_mb,notes,apk_url,mandatory&order=created_at.desc&limit=1"
+        val request = Request.Builder()
+            .url(url)
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer " + (prefs.getString(KEY_TOKEN, null) ?: WanasConfig.SUPABASE_ANON))
+            .get()
+            .build()
+        return try {
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    netLog("appUpdate", "release http ${response.code}")
+                    null
+                } else {
+                    val arr = JSONArray(body)
+                    if (arr.length() == 0) null else AppUpdate.parseRelease(arr.optJSONObject(0))
+                }
+            }
+        } catch (e: Exception) {
+            netLog("appUpdate", "release threw ${e.message}")
+            null
+        }
+    }
+
+    /** إعدادات التطبيق من app_config (بند ٢٨٩) — بتتغيّر من السيرفر بدون نسخة جديدة. */
+    fun appConfig(): AppUpdate.Config {
+        val url = "${WanasConfig.SUPABASE_URL}/rest/v1/app_config?select=key,value"
+        val request = Request.Builder()
+            .url(url)
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer " + (prefs.getString(KEY_TOKEN, null) ?: WanasConfig.SUPABASE_ANON))
+            .get()
+            .build()
+        return try {
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    netLog("appConfig", "http ${response.code}")
+                    AppUpdate.Config.DEFAULTS
+                } else {
+                    AppUpdate.parseConfig(JSONArray(body))
+                }
+            }
+        } catch (e: Exception) {
+            netLog("appConfig", "threw ${e.message}")
+            AppUpdate.Config.DEFAULTS
+        }
+    }
+
     /** بروفايل أي حد من رابطه (بند ٢٨٨): بالـusername أو بالـid. */
     fun profileByUsername(username: String?): Profile? =
         profileBy("username=eq." + android.net.Uri.encode(username.orEmpty().trim().removePrefix("@")))

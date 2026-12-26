@@ -418,6 +418,22 @@ adb shell cat /sdcard/dl.xml > shots/deeplink-profile.xml 2>/dev/null || true
 grep -q "شاشة بروفايل من رابط" shots/deeplink-profile.xml && echo "DEEPLINK_PROFILE_UI_ON_SCREEN" || echo "DEEPLINK_PROFILE_UI_MISSING"
 adb exec-out screencap -p > shots/07cd-deeplink-profile.png
 
+echo "=== 4c35) update gate preview (row 290) ==="
+bash scripts/ensure_app.sh
+adb logcat -c >/dev/null 2>&1 || true
+adb shell am force-stop $PKG
+sleep 2
+adb shell am start -n $PKG/app.wanas.MainActivity --ez wanasDebugGate update >/dev/null 2>&1 && echo "UPDATE_GATE_LAUNCHED"
+sleep 12
+adb logcat -d | grep -a "WanasUpdate" | tail -6 > shots/update-gate-log.txt || true
+cat shots/update-gate-log.txt
+grep -q "UPDATE_GATE_FORCED debug=true" shots/update-gate-log.txt && echo "UPDATE_GATE_SHOWN" || echo "UPDATE_GATE_NOT_SHOWN"
+adb shell uiautomator dump /sdcard/ug.xml >/dev/null 2>&1
+adb shell cat /sdcard/ug.xml > shots/update-gate.xml 2>/dev/null || true
+grep -q "شاشة تحديث التطبيق" shots/update-gate.xml && echo "UPDATE_GATE_UI_ON_SCREEN" || echo "UPDATE_GATE_UI_MISSING"
+adb exec-out screencap -p > shots/07ce-update-gate.png
+adb shell am force-stop $PKG
+
 bash scripts/ensure_app.sh
 adb logcat -d > shots/logcat-end.txt 2>/dev/null || true
 echo "FOCUS_DONE"

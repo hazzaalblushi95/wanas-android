@@ -59,6 +59,7 @@ fun WanasApp() {
     WanasTheme(darkTheme = dark) {
         CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
             Surface(modifier = Modifier.fillMaxSize(), color = LocalWanasColors.current.background) {
+                UpdateGate(client = client) {
                 when {
                     !booted -> SplashScreen()
                     !unlocked -> AppLockScreen(pin = pin, onUnlocked = { unlocked = true })
@@ -67,6 +68,7 @@ fun WanasApp() {
                         client.signOut()
                         signedIn = false
                     })
+                }
                 }
             }
         }

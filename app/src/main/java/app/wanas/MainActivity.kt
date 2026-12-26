@@ -14,6 +14,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // رابط عميق: wanas://post/<id> أو wanas://u/<username>
         DeepLinks.handle(intent?.dataString)
+        // معاينة بوابة التحديث (بند ٢٨٩) — نسخة التصحيح بس
+        if (BuildConfig.DEBUG && intent?.getStringExtra("wanasDebugGate") == "update") {
+            app.wanas.data.DebugGates.forceUpdate = true
+            android.util.Log.i("WanasUpdate", "UPDATE_GATE_DEBUG_INTENT")
+        }
         setContent { WanasApp() }
     }
 
