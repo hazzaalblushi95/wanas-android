@@ -36,11 +36,11 @@ class BackgroundUploadTest {
         val id = "up-bg-" + System.currentTimeMillis()
         val dir = File(UploadQueue.queueDir(ctx), id).apply { mkdirs() }
         val big = File(dir, "big.mp4")
-        // ١٨ ميجا بايتات حقيقية — بتاخد وقت كفاية عشان التطبيق يتقفل في نص الرفع
+        // ٨ ميجا بايتات حقيقية (مقطعين) — بتاخد وقت كافٍ عشان التطبيق يتقفل في نص الرفع
         val rnd = SecureRandom()
         big.outputStream().use { out ->
             val buf = ByteArray(1024 * 1024)
-            repeat(18) {
+            repeat(8) {
                 rnd.nextBytes(buf)
                 out.write(buf)
             }

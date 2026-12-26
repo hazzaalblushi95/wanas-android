@@ -35,7 +35,7 @@ object UploadQueue {
 
     fun queueDir(ctx: Context): File = File(ctx.applicationContext.filesDir, DIR_NAME)
 
-    private fun read(ctx: Context): MutableList<JSONObject> {
+    private fun read(ctx: Context): MutableList<JSONObject> = synchronized(lock) {
         val out = mutableListOf<JSONObject>()
         val f = file(ctx)
         if (!f.exists()) return out
@@ -49,7 +49,7 @@ object UploadQueue {
         }
     }
 
-    private fun write(ctx: Context, items: List<JSONObject>) {
+    private fun write(ctx: Context, items: List<JSONObject>) = synchronized(lock) {
         val arr = JSONArray()
         items.forEach { arr.put(it) }
         try {
@@ -149,7 +149,23 @@ object UploadQueue {
      * بيحاول يرفع كل اللي في الطابور. بيرجّع عدد اللي طلع فعلًا.
      * اللي بيفشل بيفضل في الطابور (بميديا اللي اترفعت منها محفوظة) وبيزود عدد المحاولات.
      */
-    fun drain(ctx: Context, client: SupabaseClient, onProgress: ((Int) -> Unit)? = null): Int = synchronized(lock) {
+    fun drain(ctx: Context, client: SupabaseClient, onProgress: ((Int) -> Unit)? = null): Int {
+        // شغّال واحد بس في نفس الوقت: الـworker وحلقة الواجهة بيحاولوا مع بعض،
+        // واللي بيستنى على قفل أثناء رفع ميجابايتات بيقفل الشاشة. اللي يلاقي شغل ماشي يرجع.
+        if (!draining.compareAndSet(false, true)) {
+            Log.i(TAG, "drain already running — skipping")
+            return 0
+        }
+        try {
+            return drainInner(ctx, client, onProgress)
+        } finally {
+            draining.set(false)
+        }
+    }
+
+    private val draining = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun drainInner(ctx: Context, client: SupabaseClient, onProgress: ((Int) -> Unit)?): Int {
         if (!isOnline(ctx)) {
             Log.i(TAG, "drain skipped offline pending=${read(ctx).size}")
             return 0

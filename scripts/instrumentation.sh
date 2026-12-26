@@ -46,12 +46,23 @@ echo "BG_FORCE_STOPPED"
 sleep 10
 adb shell am start -n app.wanas/.MainActivity >/dev/null 2>&1
 echo "BG_REOPENED"
-# ١٨ ميجا على المحاكي بتاخد وقت (٣ مقاطع) — بنستنى بدل ما نحكم بدري
-sleep 180
-adb logcat -d | grep -aE "BG_|WanasUpload" | tail -40 > bg-log.txt
+# بنسأل الداتا كل ١٠ ثواني بدل ما نحكم بميعاد ثابت — الرفع بياخد وقت على المحاكي
+BG_OK=0
+for i in $(seq 1 30); do
+  sleep 10
+  OUT=$(python3 scripts/check_post_once.py "$BG_BODY" 2>&1)
+  echo "BG_POLL_$i $(echo "$OUT" | grep -o 'POST_COUNT=[0-9]*' | head -1)"
+  if echo "$OUT" | grep -q '^POST_COUNT=1'; then
+    echo "BG_POST_READY_AFTER=$((i * 10))s"
+    echo "$OUT"
+    BG_OK=1
+    break
+  fi
+done
+adb logcat -d | grep -aE "BG_|WanasUpload" | tail -60 > bg-log.txt
 cat bg-log.txt
 echo "===== BACKGROUND_UPLOAD_CHECK ====="
-python3 scripts/check_post_once.py "$BG_BODY"
+[ "$BG_OK" = "1" ] || python3 scripts/check_post_once.py "$BG_BODY"
 
 # اللقطة من المعرض (MediaStore) — gradle بيلغي تثبيت التطبيق بعد الاختبار فمجلده بيختفي
 adb pull /sdcard/Pictures/wanas/feed-media.png shots/07media-feed.png 2>/dev/null
