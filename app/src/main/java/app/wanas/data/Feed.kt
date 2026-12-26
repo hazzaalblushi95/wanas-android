@@ -22,10 +22,17 @@ data class FeedPost(
     val media: List<PostMedia> = emptyList(),
     /** نفس العناصر بعد التوقيع، بنفس الترتيب. */
     val mediaUrls: List<String> = emptyList(),
+    /** جودات الفيديو (posts.music.rd) — مسارات خام قبل التوقيع. */
+    val renditions: VideoRenditions? = null,
+    /** نفس المسارات بعد التوقيع. */
+    val renditionUrls: VideoRenditions? = null,
+    /** غلاف الفيديو (posts.music.vc) — مسار خام ثم موقّع. */
+    val coverPath: String? = null,
+    val coverUrl: String? = null,
 )
 
 internal const val FEED_SELECT =
-    "id,author_id,body,media_type,media_url,media,created_at,likes_count,comments_count,shared_post_id," +
+    "id,author_id,body,media_type,media_url,media,music,created_at,likes_count,comments_count,shared_post_id," +
         "profiles!posts_author_id_fkey(username,display_name,is_verified,verification_tone)"
 
 internal fun parsePost(o: JSONObject): FeedPost {
@@ -50,6 +57,8 @@ internal fun parsePost(o: JSONObject): FeedPost {
         comments = o.optInt("comments_count"),
         createdAt = o.optString("created_at").ifEmpty { null },
         sharedPostId = o.optString("shared_post_id").let { if (it.isEmpty() || it == "null") null else it },
+        renditions = VideoRenditions.fromMusic(o.optJSONObject("music")),
+        coverPath = VideoRenditions.coverFromMusic(o.optJSONObject("music")),
         media = PostMedia.listFromJson(
             when (val raw = o.opt("media")) {
                 is JSONArray -> raw.toString()

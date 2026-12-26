@@ -164,7 +164,11 @@ fun PostCard(
             }
             post.mediaType == "video" -> {
                 Spacer(Modifier.height(10.dp))
-                VideoPost(url = post.mediaUrl, modifier = Modifier.fillMaxWidth())
+                VideoPost(
+                    url = post.mediaUrl,
+                    modifier = Modifier.fillMaxWidth(),
+                    renditions = post.renditionUrls,
+                )
             }
             post.mediaType != null -> {
                 Spacer(Modifier.height(10.dp))
@@ -396,7 +400,7 @@ private fun MediaCarousel(post: FeedPost) {
             val item = items[page]
             val url = post.mediaUrls.getOrNull(page)
             if (item.type == "video") {
-                VideoPost(url = url, modifier = Modifier.fillMaxSize())
+                VideoPost(url = url, modifier = Modifier.fillMaxSize(), renditions = post.renditionUrls)
             } else {
                 AsyncImage(
                     model = url,

@@ -32,6 +32,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import android.util.Log
+import app.wanas.data.VideoQuality
+import app.wanas.data.VideoQualityChoice
+import app.wanas.data.VideoRenditions
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -53,9 +58,25 @@ fun VideoPost(
     fillScreen: Boolean = false,
     autoPlay: Boolean = false,
     onProgress: ((Float) -> Unit)? = null,
+    /** نسخ 720/480 (posts.music.rd بعد التوقيع) — الأصل بيفضل زي ما هو. */
+    renditions: VideoRenditions? = null,
 ) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
+    // الجودة: اختيار المستخدم، أو تلقائي حسب الشبكة — نفس منطق RN
+    var choice by remember { mutableStateOf(VideoQuality.choice(context)) }
+    val cellular = remember(url) { VideoQuality.isCellular(context) }
+    val playback = remember(url, renditions, choice, cellular) {
+        VideoQuality.pick(url, renditions, choice, cellular)
+    }
+    val qualityLabel = remember(playback, url, renditions) { VideoQuality.label(playback, url, renditions) }
+    LaunchedEffect(playback, choice) {
+        Log.i(
+            "WanasVideo",
+            "VIDEO_QUALITY_PICK choice=" + choice.key + " label=" + qualityLabel +
+                " has_renditions=" + (renditions?.isEmpty == false) + " cellular=" + cellular,
+        )
+    }
     var isPlaying by remember(url) { mutableStateOf(false) }
     var ready by remember(url) { mutableStateOf(false) }
     // المقاس من الفيديو نفسه — مش 16:9 ثابت. الافتراضي 16:9 لحد ما الميتاداتا توصل.
@@ -64,14 +85,14 @@ fun VideoPost(
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val maxHeight = if (fillScreen) screenHeight else screenHeight * 0.65f
 
-    if (url == null) {
+    if (playback == null) {
         VideoPlaceholder("بنجهّز الفيديو…", modifier)
         return
     }
 
-    val player = remember(url) {
+    val player = remember(playback) {
         ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(url))
+            setMediaItem(MediaItem.fromUri(playback))
             prepare()
             playWhenReady = autoPlay
             repeatMode = Player.REPEAT_MODE_OFF
@@ -90,7 +111,7 @@ fun VideoPost(
         if (autoPlay) player.play() else player.pause()
     }
 
-    DisposableEffect(url) {
+    DisposableEffect(playback) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
@@ -146,6 +167,22 @@ fun VideoPost(
                 }
             },
             modifier = Modifier.fillMaxSize(),
+        )
+        // شريحة الجودة: بتوريك اللي شغال فعلًا، والضغط بيلفّ بين تلقائي/الأصلي/720/480
+        Text(
+            text = qualityLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(8.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color.Black.copy(alpha = 0.55f))
+                .clickable {
+                    choice = VideoQuality.next(context)
+                }
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+                .semantics { contentDescription = "جودة الفيديو " + qualityLabel },
         )
         if (!isPlaying) {
             Box(

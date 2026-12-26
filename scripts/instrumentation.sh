@@ -14,7 +14,7 @@ QA_ARGS=(
 )
 
 gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" \
-  -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.TypingTest,app.wanas.ComposerTest,app.wanas.UploadQueueTest,app.wanas.OfflineQueueUiTest,app.wanas.ThanksCardTest,app.wanas.MediaQueueTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.TypingTest,app.wanas.ComposerTest,app.wanas.UploadQueueTest,app.wanas.OfflineQueueUiTest,app.wanas.ThanksCardTest,app.wanas.MediaQueueTest,app.wanas.VideoQualityTest \
   "${QA_ARGS[@]}" > instrumentation-suite.log 2>&1
 RC=$?
 cat instrumentation-suite.log
@@ -29,10 +29,16 @@ mkdir -p shots
 # الـinstrumentation مش بتحاكي مستخدم حقيقي (العملية بتتقفل مع نهايتها والحزمة بتفضل
 # في حالة مش طبيعية). بنعملها هنا زي المستخدم: تثبيت، فتح، دخول، إرفاق فيديو ٤٠ ميجا
 # من المنتقي، انشر، وبعدها HOME — وبنسأل الداتا ١٠ دقايق.
+# مرحلة الرفع في الخلفية بتاخد ~٢٠ دقيقة. بند ٢٨٢ اتقفل، فبقت اختيارية:
+# RUN_BG_PHASE=1 يشغّلها تاني لو احتجنا نعيد القياس.
+if [ "${RUN_BG_PHASE:-0}" = "1" ]; then
 echo "===== BACKGROUND_UPLOAD_START ====="
 gradle :app:installDebug :app:installDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" > install.log 2>&1
 tail -3 install.log
 bash scripts/bg_ui_phase.sh
+else
+echo "BG_PHASE_SKIPPED (RUN_BG_PHASE!=1)"
+fi
 
 # اللقطة من المعرض (MediaStore) — gradle بيلغي تثبيت التطبيق بعد الاختبار فمجلده بيختفي
 adb pull /sdcard/Pictures/wanas/feed-media.png shots/07media-feed.png 2>/dev/null

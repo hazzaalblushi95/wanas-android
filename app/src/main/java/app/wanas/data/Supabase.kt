@@ -461,13 +461,20 @@ class SupabaseClient(context: Context) {
 
     /** بيوقّع مسار الميديا الواحد وكل عناصر الكاروسيل في نداء واحد. */
     private fun withSignedMedia(token: String, posts: List<FeedPost>): List<FeedPost> {
-        val paths = posts.flatMap { p -> listOfNotNull(p.mediaPath) + p.media.map { it.url } }.distinct()
+        val paths = posts.flatMap { p ->
+            listOfNotNull(p.mediaPath, p.coverPath) + p.media.map { it.url } +
+                listOfNotNull(p.renditions?.p720, p.renditions?.p480)
+        }.distinct()
         if (paths.isEmpty()) return posts
         val signed = signMedia(token, paths)
         return posts.map { p ->
             p.copy(
                 mediaUrl = p.mediaPath?.let { signed[it] },
                 mediaUrls = p.media.mapNotNull { signed[it.url] },
+                renditionUrls = p.renditions?.let { r ->
+                    VideoRenditions(p720 = r.p720?.let { signed[it] }, p480 = r.p480?.let { signed[it] })
+                },
+                coverUrl = p.coverPath?.let { signed[it] },
             )
         }
     }
