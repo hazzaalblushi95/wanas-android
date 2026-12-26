@@ -36,17 +36,23 @@ adb exec-out screencap -p > shots/03-home-dark.png
 # بند ٢٨٢: الموجز وفيه بوست الكاروسيل بالصور الحقيقية (اتزرع قبل المحاكي)
 echo "##### media carousel"
 # البوست المزروع مش بالضرورة أول واحد — بنمرّر لحد ما يبان
+# ⚠️ ممنوع نطابق كلمة «كاروسيل» لوحدها: فيها semantics على أي بوست ميديا (اتلقطت مرة على بوست تاني).
+# المطابقة على نص البوست المزروع نفسه + مؤشر الصفحتين 1/2 (البوست المزروع فيه صورتين بالظبط).
 MEDIA_OK=0
-for k in 1 2 3 4 5; do
+for k in 1 2 3 4 5 6 7 8; do
   adb shell uiautomator dump /sdcard/mc.xml >/dev/null 2>&1
   adb shell cat /sdcard/mc.xml > shots/media-carousel.xml 2>/dev/null || true
-  if grep -q "كاروسيل" shots/media-carousel.xml; then MEDIA_OK=1; break; fi
+  if grep -q "بوست كاروسيل بصورتين" shots/media-carousel.xml; then
+    if grep -q "1/2" shots/media-carousel.xml; then MEDIA_OK=1; else MEDIA_OK=2; fi
+    break
+  fi
   adb shell input swipe 540 1600 540 700 300
   sleep 3
 done
 sleep 4
 adb exec-out screencap -p > shots/07media-carousel.png
-[ "$MEDIA_OK" = "1" ] && echo "MEDIA_CAROUSEL_ON_SCREEN" || echo "MEDIA_CAROUSEL_MISSING"
+if [ "$MEDIA_OK" = "1" ]; then echo "MEDIA_CAROUSEL_ON_SCREEN"; else echo "MEDIA_CAROUSEL_MISSING ok=$MEDIA_OK"; fi
+grep -o "بوست كاروسيل بصورتين[^\"]*" shots/media-carousel.xml | head -2 || true
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
 SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
 bash scripts/ensure_app.sh
