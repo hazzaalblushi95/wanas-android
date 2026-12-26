@@ -6,6 +6,8 @@ BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open("app/src/main/java/app/wanas/data/Supabase.kt", encoding="utf8").read().split('SUPABASE_ANON = "')[1].split('"')[0]
 EMAIL = os.environ.get("QA_EMAIL", "")
 PASSWORD = os.environ.get("QA_PASSWORD", "")
+# لازم وقت بداية المحاولة: «آخر ١٥ دقيقة» كان بيلقط بوستات قديمة من رانات فاتت
+SINCE = sys.argv[1] if len(sys.argv) > 1 else ""
 
 
 def req(path, data=None, headers=None):
@@ -25,7 +27,7 @@ if s != 200:
     print("BG_UI_LOGIN_FAILED", s, str(d)[:120])
     sys.exit(1)
 tok, uid = d["access_token"], d["user"]["id"]
-since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 15 * 60))
+since = SINCE or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 15 * 60))
 s, rows = req(
     "/rest/v1/posts?select=id,created_at,media_type&author_id=eq." + uid
     + "&media_type=eq.video&created_at=gte." + since + "&order=created_at.desc&limit=5",

@@ -49,9 +49,12 @@ echo "BG_UI_HOME"
 sleep 5
 if adb shell pidof $PKG > /dev/null 2>&1; then echo "BG_UI_PROCESS_ALIVE"; else echo "BG_UI_PROCESS_GONE"; fi
 
+# وقت بداية المحاولة بالظبط — الاستعلام بيتصفّى بيه بدل «آخر ١٥ دقيقة»
+PHASE_SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+echo "BG_UI_PHASE_SINCE=$PHASE_SINCE"
 for i in $(seq 1 20); do
   sleep 30
-  OUT=$(python3 scripts/check_bg_ui_post.py 2>&1)
+  OUT=$(python3 scripts/check_bg_ui_post.py "$PHASE_SINCE" 2>&1)
   echo "BG_UI_POLL_$i $(echo "$OUT" | grep -o 'BG_UI_POST_COUNT=[0-9]*' | head -1)"
   if echo "$OUT" | grep -q 'BG_UI_POST_COUNT=1'; then
     echo "BG_COMPLETED_IN_BACKGROUND_ui=1 after $((i * 30))s"
