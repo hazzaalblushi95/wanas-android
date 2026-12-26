@@ -24,7 +24,8 @@ PNG = base64.b64decode(
 
 def req(path, method="GET", data=None, token=None, content_type="application/json", extra=None):
     headers = {"apikey": ANON, "Authorization": "Bearer " + (token or ANON)}
-    if content_type:
+    # مفيش content-type لو مفيش body — Storage بيرفض DELETE بـcontent-type فاضي
+    if content_type and data is not None:
         headers["Content-Type"] = content_type
     if extra:
         headers.update(extra)
