@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import app.wanas.data.FeedPost
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** منشور واحد مفتوح من رابط (wanas://post/<id> أو https://wanas.app/p/<id>) — بند ٢٨٨. */
