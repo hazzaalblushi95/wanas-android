@@ -70,7 +70,7 @@ class VideoPrepTest {
             assertTrue("rendition $q must be smaller than the original", f.length() < src.length())
             println("VIDEO_RENDITION q=$q bytes=" + f.length() + " orig=" + src.length())
         }
-        assertEquals("the original must stay untouched", 287729, src.length().toInt())
+        assertEquals("the original must stay untouched", 9468658, src.length().toInt())
         println("VIDEO_PREP_DONE renditions=" + prepared.renditions.size + " cover=1")
 
         // ٢) قاعدة «مفيش تكبير»: فيديو 240p ملوش نسخ
@@ -80,7 +80,8 @@ class VideoPrepTest {
             VideoPrep.prepare(ctx, small.absolutePath, File(UploadQueue.queueDir(ctx), itemId + "-rd2"))
         }
         println("VIDEO_NO_UPSCALE renditions=" + smallPrep.renditions.size)
-        assertTrue("a 240p video must not get renditions", smallPrep.renditions.isEmpty())
+        assertTrue("a small/240p video must not get renditions", smallPrep.renditions.isEmpty())
+        assertNotNull("the cover is still made for small videos", smallPrep.cover)
 
         // ٣) الرفع: الأصل + النسخ + الغلاف، ثم صف البوست
         val body = "video prep " + System.currentTimeMillis()

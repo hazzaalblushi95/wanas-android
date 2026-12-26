@@ -34,6 +34,12 @@ object VideoPrep {
     private const val TAG = "WanasVideo"
     private val HEIGHTS = listOf("720" to 720, "480" to 480)
 
+    /**
+     * نفس حد RN (`RD_MIN_BYTES`): الفيديوهات الصغيرة ملهاش لازمة نسخ —
+     * إعادة الترميز بتطلع أكبر من الأصل، والوفر الحقيقي بيبدأ من الملفات الكبيرة.
+     */
+    private const val MIN_BYTES = 8L * 1024 * 1024
+
     data class Prepared(val renditions: List<Pair<String, String>>, val cover: String?) {
         val isEmpty: Boolean get() = renditions.isEmpty() && cover == null
     }
@@ -122,6 +128,10 @@ object VideoPrep {
         val src = File(srcPath)
         if (!src.exists() || src.length() <= 0L) return@withContext Prepared(emptyList(), null)
         dir.mkdirs()
+        if (src.length() < MIN_BYTES) {
+            Log.i(TAG, "VIDEO_RENDITION_SKIP reason=too_small bytes=" + src.length() + " min=" + MIN_BYTES)
+            return@withContext Prepared(emptyList(), cover(src, dir))
+        }
         val (_, srcH) = size(src) ?: return@withContext Prepared(emptyList(), null)
         val out = mutableListOf<Pair<String, String>>()
         for ((q, h) in HEIGHTS) {
