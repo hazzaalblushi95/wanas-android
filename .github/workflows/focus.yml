@@ -171,7 +171,8 @@ jobs:
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
         run: |
           # العلامات بتطبع من الاختبار فبتظهر في logcat مش في مخرجات gradle
-          T=$(grep -ao 'THANKS_SENT_TEXT=[^ ]*' logcat-instr.txt 2>/dev/null | tail -1 | cut -d= -f2-)
+          # النص فيه مسافات، فبناخد السطر كله بعد العلامة مش أول كلمة
+          T=$(grep -a 'THANKS_SENT_TEXT=' logcat-instr.txt 2>/dev/null | tail -1 | sed 's/.*THANKS_SENT_TEXT=//' | tr -d '\r')
           echo "THANKS_TEXT_FROM_LOG=$T"
           python3 scripts/qa2_pair.py thanks-ui "$T"
       - uses: actions/upload-artifact@v4

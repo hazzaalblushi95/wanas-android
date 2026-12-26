@@ -90,7 +90,6 @@ class OfflineQueueUiTest {
             true
         }.getOrDefault(false)
         println("OFFLINE_QUEUED=$queued")
-        println("OFFLINE_POST_VISIBLE=" + hasText(text))
         assertTrue("the composer must put the post in the queue when publishing fails", queued)
     }
 }
