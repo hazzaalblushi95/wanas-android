@@ -216,6 +216,26 @@ adb logcat -d | grep -a "WanasCreator: CREATOR_STATS" | tail -1 > shots/creator-
 cat shots/creator-log.txt
 if [ "$CREATOR_OK" = "1" ]; then echo "CREATOR_UI_ON_SCREEN"; else echo "CREATOR_UI_MISSING"; fi
 
+echo "##### muted words (بند ٢٨٧)"
+echo "=== 4c32) كلمات مكتومة ==="
+bash scripts/ensure_app.sh
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
+bash scripts/wait_home.sh
+sleep 12
+bash scripts/clear_dialog.sh
+python3 scripts/find_and_tap.py "الملف الشخصي" && sleep 4
+MW_OK=0
+for attempt in 1 2 3 4; do
+  python3 scripts/find_and_tap_deep.py "كلمات مكتومة" 14 >/dev/null 2>&1; sleep 4
+  adb shell uiautomator dump /sdcard/mw.xml >/dev/null 2>&1
+  adb shell cat /sdcard/mw.xml > shots/muted.xml 2>/dev/null || true
+  if grep -q "كلمة مكتومة" shots/muted.xml; then MW_OK=1; break; fi
+  adb shell input swipe 540 1900 540 1300 300; sleep 2
+done
+adb exec-out screencap -p > shots/07muted.png
+if [ "$MW_OK" = "1" ]; then echo "MUTED_UI_ON_SCREEN"; else echo "MUTED_UI_MISSING"; fi
+
 echo "##### medals (بند ٢٨٥)"
 echo "=== 4c30) أوسمة ونس ==="
 bash scripts/ensure_app.sh
