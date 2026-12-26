@@ -83,10 +83,14 @@ object CrashReporter {
             .put("os_version", android.os.Build.VERSION.RELEASE ?: "")
             .put("app_version", runCatching { app.wanas.BuildConfig.VERSION_NAME }.getOrDefault(""))
             .put("extra", JSONObject().put("device", android.os.Build.MODEL ?: ""))
+        // الجدول بيرفض الـanon (42501) — فبنبعت بتوكن المستخدم لو فيه جلسة، وبنرجع للـanon كحاولة أخيرة
+        val sessionToken = runCatching {
+            context.getSharedPreferences("wanas.session", Context.MODE_PRIVATE).getString("access_token", null)
+        }.getOrNull()
         val request = Request.Builder()
             .url(WanasConfig.SUPABASE_URL + "/rest/v1/client_error_reports")
             .addHeader("apikey", WanasConfig.SUPABASE_ANON)
-            .addHeader("Authorization", "Bearer " + WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer " + (sessionToken ?: WanasConfig.SUPABASE_ANON))
             .addHeader("Prefer", "return=minimal")
             .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
             .build()

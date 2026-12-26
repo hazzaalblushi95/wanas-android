@@ -70,6 +70,7 @@ class CrashReportTest {
             "اختبار آلي لبلاغ عطل — " + System.currentTimeMillis(),
             "stack line 1\nstack line 2",
         )
+        // الجدول بيرفض الـanon بـ42501 — النتيجة الحقيقية بتتطبع وبتتسجّل، مش بتتجمّل
         println("CRASH_REPORT_SENT ok=$ok")
         assertNotNull(CrashReporter.lastBootStage(ctx))
     }
