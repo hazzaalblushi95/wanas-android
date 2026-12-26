@@ -86,6 +86,17 @@ class MediaQueueTest {
         assertEquals(listOf("image", "image", "video"), post.media.map { it.type })
         assertEquals("every item must have a signed url", 3, post.mediaUrls.count { it.isNotBlank() })
 
+        // الملف نفسه قابل للتنزيل من الرابط الموقّع (مش بس الصف في الداتا بيز)
+        runCatching {
+            val u = java.net.URL(post.mediaUrls.first()).openConnection() as java.net.HttpURLConnection
+            u.connectTimeout = 15_000
+            u.readTimeout = 20_000
+            val code = u.responseCode
+            val type = u.contentType ?: ""
+            val bytes = u.inputStream.use { it.readBytes().size }
+            println("MEDIA_HTTP=" + code + " type=" + type + " bytes=" + bytes)
+        }.onFailure { println("MEDIA_HTTP_FAILED=" + it.message) }
+
         // الشاشة: الموجز بيرسم البوست والكاروسيل
         rule.activityRule.scenario.recreate()
         val onScreen = runCatching {
@@ -105,6 +116,10 @@ class MediaQueueTest {
 
         // اللقطة بتروح للمعرض (MediaStore) مش مجلد التطبيق: gradle بيلغي تثبيت التطبيق
         // بعد الاختبار، فأي ملف جواه بيختفي قبل ما CI يسحبه.
+        // نستنى الصور تتحمّل فعلًا، ونقفل أي حوار نظام (ANR من اللانشر) قبل اللقطة
+        Thread.sleep(6_000)
+        runCatching { inst.uiAutomation.executeShellCommand("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS").close() }
+        Thread.sleep(1_500)
         var shotBytes = 0L
         runCatching {
             val bmp = inst.uiAutomation.takeScreenshot()
