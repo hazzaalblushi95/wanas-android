@@ -8,6 +8,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.RandomAccessFile
 import java.util.concurrent.TimeUnit
 
 /** نفس مشروع WANAS اللي التطبيق الحالي بيستخدمه — القيم من app.config.ts. */
@@ -486,17 +488,120 @@ class SupabaseClient(context: Context) {
     }
 
     /** نشر بوست نصي — كتابة حقيقية في posts. */
-    fun createPost(body: String, sharedPostId: String? = null): Boolean {
+    /** حالة رفع قابل للاستكمال: رابط الرفع + اللي اترفع + اسم الكائن النهائي. */
+    data class TusState(val uploadUrl: String, val offset: Long, val objectName: String)
+
+    /** نتيجة محاولة رفع: إما مرجع جاهز، أو حالة تكمّل منها، أو خطأ. */
+    data class TusResult(val ref: String?, val state: TusState?, val error: String?)
+
+    /**
+     * رفع ميديا منشور بالبايت زي ما هي (من غير أي ضغط) عبر TUS القابل للاستكمال.
+     * الفيديو الكبير اللي اتقطع عند ٦٠٪ بيكمّل من ٦٠٪ في المحاولة اللي بعدها،
+     * لأن الحالة (رابط الرفع + اللي اترفع) بتتحفظ في الطابور.
+     */
+    fun uploadPostMedia(
+        file: File,
+        mime: String,
+        state: TusState?,
+        onProgress: ((TusState) -> Unit)? = null,
+    ): TusResult {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return TusResult(null, state, "مفيش جلسة")
+        val uid = prefs.getString(KEY_USER, null) ?: return TusResult(null, state, "مفيش مستخدم")
+        if (!file.exists() || file.length() <= 0L) return TusResult(null, state, "الملف مش موجود")
+        val size = file.length()
+        val ext = file.name.substringAfterLast('.', "bin").lowercase().filter { it.isLetterOrDigit() }.ifEmpty { "bin" }
+        val bucket = "chat-media"
+        var url = state?.uploadUrl
+        var offset = state?.offset ?: 0L
+        val objName = state?.objectName
+            ?: ("$uid/" + System.currentTimeMillis() + "-" + (100000..999999).random() + "." + ext)
+        try {
+            if (url == null) {
+                fun b64(v: String) = android.util.Base64.encodeToString(v.toByteArray(), android.util.Base64.NO_WRAP)
+                val meta = "bucketName " + b64(bucket) + ",objectName " + b64(objName) +
+                    ",contentType " + b64(mime) + ",cacheControl " + b64("31536000")
+                val req = Request.Builder()
+                    .url(WanasConfig.SUPABASE_URL + "/storage/v1/upload/resumable")
+                    .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                    .addHeader("Authorization", "Bearer " + token)
+                    .addHeader("Tus-Resumable", "1.0.0")
+                    .addHeader("Upload-Length", size.toString())
+                    .addHeader("Upload-Metadata", meta)
+                    .post(ByteArray(0).toRequestBody(null))
+                    .build()
+                http.newCall(req).execute().use { r ->
+                    if (r.code !in 200..299) {
+                        netLog("uploadPostMedia", "create http=" + r.code + " " + (r.body?.string() ?: "").take(200))
+                        return TusResult(null, null, "create " + r.code)
+                    }
+                    url = r.header("Location") ?: return TusResult(null, null, "no location")
+                }
+            } else {
+                val head = Request.Builder().url(url!!)
+                    .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                    .addHeader("Authorization", "Bearer " + token)
+                    .addHeader("Tus-Resumable", "1.0.0")
+                    .head().build()
+                http.newCall(head).execute().use { r ->
+                    if (r.isSuccessful) offset = r.header("Upload-Offset")?.toLongOrNull() ?: offset
+                }
+                android.util.Log.i("WanasUpload", "resume url ok offset=$offset size=$size")
+            }
+            val chunk = 6 * 1024 * 1024
+            RandomAccessFile(file, "r").use { raf ->
+                while (offset < size) {
+                    val len = minOf(chunk.toLong(), size - offset).toInt()
+                    val buf = ByteArray(len)
+                    raf.seek(offset)
+                    raf.readFully(buf)
+                    val at = offset
+                    val patch = Request.Builder().url(url!!)
+                        .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                        .addHeader("Authorization", "Bearer " + token)
+                        .addHeader("Tus-Resumable", "1.0.0")
+                        .addHeader("Upload-Offset", at.toString())
+                        .patch(buf.toRequestBody("application/offset+octet-stream".toMediaType()))
+                        .build()
+                    var failed = false
+                    http.newCall(patch).execute().use { r ->
+                        if (r.code !in 200..299) {
+                            netLog("uploadPostMedia", "patch http=" + r.code + " at=$at " + (r.body?.string() ?: "").take(200))
+                            failed = true
+                        } else {
+                            offset = r.header("Upload-Offset")?.toLongOrNull() ?: (at + len)
+                        }
+                    }
+                    if (failed) return TusResult(null, TusState(url!!, at, objName), "patch failed at $at")
+                    onProgress?.invoke(TusState(url!!, offset, objName))
+                }
+            }
+            android.util.Log.i("WanasUpload", "uploaded obj=$objName size=$size mime=$mime")
+            return TusResult(objName, null, null)
+        } catch (e: Exception) {
+            netLog("uploadPostMedia", "threw " + e.message)
+            return TusResult(null, if (url != null) TusState(url!!, offset, objName) else null, e.message ?: "رفع فشل")
+        }
+    }
+
+    fun createPost(body: String, sharedPostId: String? = null, media: List<PostMedia> = emptyList()): Boolean {
         if (!prefs.contains(KEY_TOKEN)) netLog("createPost", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
         if (!prefs.contains(KEY_USER)) netLog("createPost", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return false
-        if (body.isBlank() && sharedPostId == null) { netLog("createPost", "rejected locally: body.isBlank() && sharedPostId == null"); return false }
+        if (body.isBlank() && sharedPostId == null && media.isEmpty()) { netLog("createPost", "rejected locally: nothing to post"); return false }
         return try {
             val payload = JSONObject()
                 .put("author_id", uid)
                 .put("body", body)
                 .apply { if (sharedPostId != null) put("shared_post_id", sharedPostId) }
+                .apply {
+                    // نفس عقد RN: كل العناصر في media، وأول عنصر في media_url/media_type
+                    if (media.isNotEmpty()) {
+                        put("media_url", media.first().url)
+                        put("media_type", media.first().type)
+                        put("media", JSONArray(PostMedia.toJsonArray(media)))
+                    }
+                }
                 .toString()
             val request = Request.Builder()
                 .url("${WanasConfig.SUPABASE_URL}/rest/v1/posts")

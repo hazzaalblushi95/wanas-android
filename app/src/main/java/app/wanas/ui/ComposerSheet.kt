@@ -1,7 +1,14 @@
 package app.wanas.ui
 
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +16,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,16 +36,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.wanas.data.PostMedia
 import app.wanas.data.SupabaseClient
 import app.wanas.data.UploadQueue
+import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** كتابة بوست جديد — كتابة حقيقية في posts، وبعدها الموجز بيتحدّث. */
+/**
+ * كتابة بوست جديد — نص + ميديا (لغاية ٢٠ صورة/فيديو)، والنشر بيمشي على الطابور
+ * في الحالتين: نجح = البوست ظهر، فشل = البوست والميديا بيتحفظوا وينشروا لوحدهم.
+ *
+ * ممنوع أي ضغط أو تصغير: الملف بينتسخ بالبايت لمكان دائم جوه التطبيق، واللي بيترفع
+ * هو نفسه اللي المستخدم اختاره.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComposerSheet(
@@ -49,6 +69,14 @@ fun ComposerSheet(
     var text by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var picked by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var progress by remember { mutableIntStateOf(-1) }
+
+    val picker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(PostMedia.MAX),
+    ) { uris ->
+        if (uris.isNotEmpty()) picked = (picked + uris).take(PostMedia.MAX)
+    }
 
     ModalBottomSheet(onDismissRequest = onClose) {
         Column(
@@ -79,43 +107,120 @@ fun ComposerSheet(
                 ),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "نص البوست" },
             )
+            if (picked.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "ميديا مرفقة " + picked.size },
+                ) {
+                    itemsIndexed(picked) { idx, uri ->
+                        Box(modifier = Modifier.size(78.dp)) {
+                            AsyncImage(
+                                model = uri,
+                                contentDescription = "ميديا " + (idx + 1),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(78.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(c.surface2),
+                            )
+                            Text(
+                                "×",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = c.text,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(4.dp)
+                                    .background(c.surface2, RoundedCornerShape(999.dp))
+                                    .clickable { picked = picked.filterIndexed { i, _ -> i != idx } }
+                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                                    .semantics { contentDescription = "شيل ميديا " + (idx + 1) },
+                            )
+                        }
+                    }
+                }
+                Text(
+                    picked.size.toString() + "/" + PostMedia.MAX + " · بتترفع بجودتها الأصلية زي ما هي",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
             error?.let {
                 Spacer(Modifier.height(6.dp))
                 Text(it, style = MaterialTheme.typography.bodySmall, color = c.goldText)
             }
+            if (progress >= 0) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "بنرفع… " + progress + "%",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.goldText,
+                    modifier = Modifier.semantics { contentDescription = "نسبة الرفع " + progress },
+                )
+            }
             Spacer(Modifier.height(12.dp))
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1f))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(if (text.isBlank() || busy) c.surface2 else c.gold)
-                        .clickable(enabled = text.isNotBlank() && !busy) {
+                        .background(c.surface2)
+                        .clickable(enabled = !busy && picked.size < PostMedia.MAX) {
+                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                        }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .semantics { contentDescription = "أرفق ميديا" },
+                ) {
+                    Text("ميديا", style = MaterialTheme.typography.labelLarge, color = c.text)
+                }
+                Spacer(Modifier.weight(1f))
+                val canPost = text.isNotBlank() || picked.isNotEmpty() || sharedPost != null
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (!canPost || busy) c.surface2 else c.gold)
+                        .clickable(enabled = canPost && !busy) {
                             busy = true
                             error = null
+                            progress = -1
                             scope.launch {
-                                val ctx = context
-                                val offline = withContext(Dispatchers.IO) { !UploadQueue.isOnline(ctx) }
-                                if (offline) {
-                                    // مفيش نت: البوست بيتحفظ في الطابور وبيطلع لوحده لما النت يرجع
-                                    withContext(Dispatchers.IO) { UploadQueue.enqueue(ctx, text.trim(), sharedPost?.id) }
+                                val body = text.trim()
+                                val itemId = "up-" + System.currentTimeMillis()
+                                // الملفات بتنتسخ بالبايت لمكان دائم قبل أي محاولة رفع
+                                val inputs = withContext(Dispatchers.IO) {
+                                    picked.mapIndexedNotNull { i, uri ->
+                                        val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                                        val name = "media." + mime.substringAfterLast('/').replace("jpeg", "jpg")
+                                        UploadQueue.importUri(context, uri, itemId, i, mime, name)
+                                    }
+                                }
+                                if (inputs.size != picked.size) {
                                     busy = false
-                                    error = "النت واقف — البوست في الطابور وهينشر لوحده لما يرجع."
+                                    error = "فيه ملف مقدرتش أقراه — جرّب تختاره تاني."
                                     return@launch
                                 }
-                                val ok = withContext(Dispatchers.IO) { client.createPost(text.trim(), sharedPost?.id) }
-                                if (!ok) {
-                                    // أي فشل في النشر = البوست بيتحفظ في الطابور. الاعتماد على
-                                    // ConnectivityManager وحده بيضيّع البوست لما النت يبقى «ظاهر»
-                                    // لكن الطلبات نفسها فاشلة (بروكسي/DNS/سيرفر واقع).
-                                    withContext(Dispatchers.IO) { UploadQueue.enqueue(ctx, text.trim(), sharedPost?.id) }
-                                    busy = false
-                                    error = "النشر ماحصلش — البوست في الطابور وهينشر لوحده لما النت يرجع."
-                                    android.util.Log.i("WanasUpload", "publish failed -> queued")
-                                    return@launch
+                                withContext(Dispatchers.IO) {
+                                    UploadQueue.enqueue(context, body, sharedPost?.id, inputs, itemId)
+                                }
+                                // بنحاول على طول؛ لو فشل، البوست والميديا بيفضلوا في الطابور
+                                val drained = withContext(Dispatchers.IO) {
+                                    UploadQueue.drain(context, client) { p ->
+                                        Handler(Looper.getMainLooper()).post { progress = p }
+                                    }
                                 }
                                 busy = false
-                                onPosted()
+                                progress = -1
+                                if (drained >= 1) {
+                                    onPosted()
+                                } else {
+                                    error = if (picked.isEmpty()) {
+                                        "النشر ماحصلش — البوست في الطابور وهينشر لوحده لما النت يرجع."
+                                    } else {
+                                        "النشر ماحصلش — البوست وميدياه في الطابور وهيرفعوا لوحدهم لما النت يرجع."
+                                    }
+                                }
                             }
                         }
                         .padding(horizontal = 22.dp, vertical = 10.dp)
