@@ -240,6 +240,20 @@ jobs:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         run: python3 scripts/check_posts_rw.py
+      - name: Check gift end-to-end with two real sessions (item 298)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: python3 scripts/check_gift_e2e.py
+      - name: Check withdrawal rules with a real session
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/check_withdraw.py
       - name: Check table read/write/delete with a real session (items 298-311)
         if: always()
         env:
