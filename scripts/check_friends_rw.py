@@ -68,11 +68,24 @@ def main():
         print("FRIEND_REQUEST_SENT=%s" % ("ok" if mine else "missing"))
         print("FRIEND_REQUEST_VISIBLE=%s" % ("ok" if mine else "missing"))
 
+        # QA2 بيقبل الطلب → صف صداقة حقيقي في friends
         for r in mine:
-            call("/rest/v1/rpc/respond_friend_request", "POST", {"p_request_id": r["id"], "p_status": "declined"}, tok2)
-        left = call("/rest/v1/friend_requests?select=id&to_user=eq.%s&from_user=eq.%s&status=eq.pending" % (uid2, uid1), token=tok2)
-        print("FRIEND_REQUEST_CLEANED=%s" % ("ok" if not left else "leftover:%d" % len(left)))
-        if mine and not left:
+            call("/rest/v1/rpc/respond_friend_request", "POST", {"p_request_id": r["id"], "p_status": "accepted"}, tok2)
+
+        rows2 = call("/rest/v1/friends?select=user_a,user_b&or=(user_a.eq.%s,user_b.eq.%s)&limit=1000" % (uid1, uid1), token=tok1)
+        ids = [r["user_b"] if r["user_a"] == uid1 else r["user_a"] for r in rows2]
+        print("FRIENDS_AFTER_ACCEPT=%d" % len(ids))
+        print("FRIEND_VISIBLE=%s" % ("ok" if uid2 in ids else "missing"))
+
+        # تنظيف: نشيل صف الصداقة اللي الاختبار عمله (لو RLS سمح)
+        try:
+            call("/rest/v1/friends?or=(and(user_a.eq.%s,user_b.eq.%s),and(user_a.eq.%s,user_b.eq.%s))" % (uid1, uid2, uid2, uid1), "DELETE", token=tok1)
+        except Exception:  # noqa: BLE001
+            pass
+        rows3 = call("/rest/v1/friends?select=user_a,user_b&or=(user_a.eq.%s,user_b.eq.%s)&limit=1000" % (uid1, uid1), token=tok1)
+        ids3 = [r["user_b"] if r["user_a"] == uid1 else r["user_a"] for r in rows3]
+        print("FRIEND_REQUEST_CLEANED=%s" % ("ok" if uid2 not in ids3 else "leftover"))
+        if mine and uid2 in ids:
             print("FRIENDS_OK=1")
         return 0
     except urllib.error.HTTPError as e:
