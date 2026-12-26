@@ -111,4 +111,18 @@ class CreatorTest {
         )
         println("CREATOR_UI_DB=1 cards=6 balance=true withdraw_form=true")
     }
+
+    /** الاشتراكات والهدايا: قراءة حقيقية، وحارس المبالغ قبل أي نداء شبكة. */
+    @Test
+    fun subscriptionsReadAndGiftGuard() {
+        val client = SupabaseClient(ctx)
+        check(client.hasSession) { "no session — run the online suite first" }
+        val subs = client.subscriptions()
+        println("SUBSCRIPTIONS_READ count=" + subs.size)
+        val uid = client.myUserId()
+        assertNotNull("session user id", uid)
+        val bad = client.sendGift(uid!!, null, 3, null)
+        println("GIFT_GUARD bad_amount_rejected=" + (bad != null))
+        assertNotNull("a non-listed amount must be rejected locally", bad)
+    }
 }
