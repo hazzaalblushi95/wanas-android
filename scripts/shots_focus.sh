@@ -412,7 +412,7 @@ adb shell am start -a android.intent.action.VIEW -d "wanas://u/wanasskel062697" 
 sleep 14
 adb logcat -d | grep -a "WanasDeepLink" | tail -8 > shots/deeplink-profile-log.txt || true
 cat shots/deeplink-profile-log.txt
-if grep -q "DEEPLINK_PROFILE username=wanasskel062697 found=true" shots/deeplink-profile-log.txt; then echo "DEEPLINK_PROFILE_OK"; else echo "DEEPLINK_PROFILE_FAILED"; fi
+if grep -q "DEEPLINK_PROFILE username=wanasskel062697 .*found=true" shots/deeplink-profile-log.txt; then echo "DEEPLINK_PROFILE_OK"; else echo "DEEPLINK_PROFILE_FAILED"; fi
 adb shell uiautomator dump /sdcard/dl.xml >/dev/null 2>&1
 adb shell cat /sdcard/dl.xml > shots/deeplink-profile.xml 2>/dev/null || true
 grep -q "شاشة بروفايل من رابط" shots/deeplink-profile.xml && echo "DEEPLINK_PROFILE_UI_ON_SCREEN" || echo "DEEPLINK_PROFILE_UI_MISSING"
