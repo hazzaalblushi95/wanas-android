@@ -457,6 +457,19 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    /** بيوقّع مسار الميديا الواحد وكل عناصر الكاروسيل في نداء واحد. */
+    private fun withSignedMedia(token: String, posts: List<FeedPost>): List<FeedPost> {
+        val paths = posts.flatMap { p -> listOfNotNull(p.mediaPath) + p.media.map { it.url } }.distinct()
+        if (paths.isEmpty()) return posts
+        val signed = signMedia(token, paths)
+        return posts.map { p ->
+            p.copy(
+                mediaUrl = p.mediaPath?.let { signed[it] },
+                mediaUrls = p.media.mapNotNull { signed[it.url] },
+            )
+        }
+    }
+
     /** الموجز: ترتيب السيرفر (rank_posts) ولو رجع فاضي نرجع لآخر المنشورات. */
     fun feed(limit: Int = 30): List<FeedPost> {
         if (!prefs.contains(KEY_TOKEN)) netLog("feed", "no token in session")
@@ -465,12 +478,11 @@ class SupabaseClient(context: Context) {
         val posts = if (ids.isNotEmpty()) postsByIds(token, ids) else recentPosts(token, limit)
         android.util.Log.i("WanasPosts", "mine count=${posts.size} media=${posts.map { it.mediaType }}")
         if (posts.isEmpty()) return emptyList()
-        val signed = signMedia(token, posts.mapNotNull { it.mediaPath })
         val ordered = if (ids.isEmpty()) posts else {
             val byId = posts.associateBy { it.id }
             ids.mapNotNull { byId[it] }
         }
-        val withMedia = ordered.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
+        val withMedia = withSignedMedia(token, ordered)
         android.util.Log.i(
             "WanasFeed",
             "FEED_COUNT=" + withMedia.size + " RANKED=" + ids.size + " HAS_PUBLIC=" +
@@ -843,8 +855,7 @@ class SupabaseClient(context: Context) {
         )
         android.util.Log.i("WanasPosts", "mine count=${posts.size} media=${posts.map { it.mediaType }}")
         if (posts.isEmpty()) return emptyList()
-        val signed = signMedia(token, posts.mapNotNull { it.mediaPath })
-        return posts.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
+        return withSignedMedia(token, posts)
     }
 
     /** الونسة: آخر رسالة لكل محادثة + عدد غير المقروء — من direct_messages. */
@@ -947,8 +958,7 @@ class SupabaseClient(context: Context) {
         )
         android.util.Log.i("WanasPosts", "mine count=${posts.size} media=${posts.map { it.mediaType }}")
         if (posts.isEmpty()) return emptyList()
-        val signed = signMedia(token, posts.mapNotNull { it.mediaPath })
-        return posts.map { p -> p.copy(mediaUrl = p.mediaPath?.let { signed[it] }) }
+        return withSignedMedia(token, posts)
     }
 
     /** rank_posts_v2 — نفس فلترة rank_posts لكن الترتيب: متابعتك وانت الأول، وبعدها العام. */
@@ -1023,8 +1033,7 @@ class SupabaseClient(context: Context) {
         val post = rows.firstOrNull()
         android.util.Log.i("WanasDeepLink", "post id=$id found=${post != null} body=${post?.body?.take(30)}")
         if (post == null) return null
-        val signed = signMedia(token, listOfNotNull(post.mediaPath))
-        return post.copy(mediaUrl = post.mediaPath?.let { signed[it] })
+        return withSignedMedia(token, listOf(post)).first()
     }
 
     private fun recentPosts(token: String, limit: Int): List<FeedPost> {

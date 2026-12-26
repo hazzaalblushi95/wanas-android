@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -142,6 +145,10 @@ fun PostCard(
         }
 
         when {
+            post.media.size > 1 -> {
+                Spacer(Modifier.height(10.dp))
+                MediaCarousel(post)
+            }
             post.mediaType == "image" && post.mediaUrl != null -> {
                 Spacer(Modifier.height(10.dp))
                 AsyncImage(
@@ -364,5 +371,50 @@ fun PostCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * كاروسيل ميديا المنشور: كل عناصر `posts.media` بالترتيب، وعدّاد «٢/٣».
+ * الفيديو بيتشغّل في صفحته، والصور بعرضها الأصلي من غير أي تصغير.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MediaCarousel(post: FeedPost) {
+    val c = LocalWanasColors.current
+    val items = post.media
+    val pager = rememberPagerState(pageCount = { items.size })
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(4f / 3f)
+            .clip(RoundedCornerShape(16.dp))
+            .background(c.surface2)
+            .semantics { contentDescription = "كاروسيل ميديا " + items.size },
+    ) {
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+            val item = items[page]
+            val url = post.mediaUrls.getOrNull(page)
+            if (item.type == "video") {
+                VideoPost(url = url, modifier = Modifier.fillMaxSize())
+            } else {
+                AsyncImage(
+                    model = url,
+                    contentDescription = "ميديا " + (page + 1) + " من " + items.size,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        Text(
+            (pager.currentPage + 1).toString() + "/" + items.size,
+            style = MaterialTheme.typography.bodySmall,
+            color = c.text,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(8.dp)
+                .background(c.surface2, RoundedCornerShape(999.dp))
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        )
     }
 }

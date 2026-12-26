@@ -14,13 +14,16 @@ QA_ARGS=(
 )
 
 gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" \
-  -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.TypingTest,app.wanas.ComposerTest,app.wanas.UploadQueueTest,app.wanas.OfflineQueueUiTest,app.wanas.ThanksCardTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.TypingTest,app.wanas.ComposerTest,app.wanas.UploadQueueTest,app.wanas.OfflineQueueUiTest,app.wanas.ThanksCardTest,app.wanas.MediaQueueTest \
   "${QA_ARGS[@]}" > instrumentation-suite.log 2>&1
 RC=$?
 cat instrumentation-suite.log
 echo "===== INSTRUMENTATION_EXIT=$RC ====="
 
 # العلامات اللي الاختبارات بتطبعها بتظهر في اللوجكات مش في مخرجات gradle
+# لقطة الموجز من الاختبار: بتتكتب في مجلد التطبيق الخارجي وبتتسحب هنا
+mkdir -p shots
+adb pull /sdcard/Android/data/app.wanas/files/feed-media.png shots/07media-feed.png 2>/dev/null || echo "MEDIA_SHOT_PULL_FAILED"
 adb logcat -d -v time > logcat-instr.txt
 adb shell settings get global http_proxy >> logcat-instr.txt
 exit $RC
