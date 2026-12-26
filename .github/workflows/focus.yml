@@ -234,6 +234,12 @@ jobs:
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         run: python3 scripts/mod_admin_revoke.py
 
+      - name: Check profiles read/write with a real session (item 292)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/check_profiles_rw.py
       - name: Check app_releases is readable by a signed-in user (item 289)
         if: always()
         env:
