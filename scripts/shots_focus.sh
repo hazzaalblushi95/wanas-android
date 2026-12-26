@@ -49,9 +49,26 @@ for k in 1 2 3 4 5 6 7 8; do
   adb shell input swipe 540 1600 540 700 300
   sleep 3
 done
-sleep 4
+# البوست بيتلقط وهو نص الشاشة: من غير كده بيتقص تحت والصفحة 1/2 مش بتبان
+if [ "$MEDIA_OK" = "1" ]; then
+  adb shell input swipe 540 1500 540 950 300
+  sleep 3
+  adb shell uiautomator dump /sdcard/mc2.xml >/dev/null 2>&1
+  adb shell cat /sdcard/mc2.xml > shots/media-carousel.xml 2>/dev/null || true
+  grep -q "1/2" shots/media-carousel.xml && MEDIA_OK=1 || MEDIA_OK=2
+fi
+sleep 3
 adb exec-out screencap -p > shots/07media-carousel.png
 if [ "$MEDIA_OK" = "1" ]; then echo "MEDIA_CAROUSEL_ON_SCREEN"; else echo "MEDIA_CAROUSEL_MISSING ok=$MEDIA_OK"; fi
+# الصورة التانية في الكاروسيل: سحب أفقي على الپيدجر وتأكيد 2/2
+if [ "$MEDIA_OK" = "1" ]; then
+  adb shell input swipe 640 1250 180 1250 300
+  sleep 3
+  adb shell uiautomator dump /sdcard/mc3.xml >/dev/null 2>&1
+  adb shell cat /sdcard/mc3.xml > shots/media-carousel-2.xml 2>/dev/null || true
+  adb exec-out screencap -p > shots/07media-carousel-2.png
+  if grep -q "2/2" shots/media-carousel-2.xml; then echo "MEDIA_CAROUSEL_SECOND_ON_SCREEN"; else echo "MEDIA_CAROUSEL_SECOND_MISSING"; fi
+fi
 grep -o "بوست كاروسيل بصورتين[^\"]*" shots/media-carousel.xml | head -2 || true
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
 SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
