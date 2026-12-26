@@ -87,4 +87,26 @@ class AppUpdateTest {
         println("UPDATE_RELEASE version=${rel.version} size=${rel.sizeMb} notes_lines=${rel.notes?.lines()?.size}")
         println("UPDATE_OK=1")
     }
+
+    @Test
+    fun nativeSchemeIsSeparateFromRn() {
+        val rows = JSONArray(
+            """[
+              {"version":"1.0.21","platform":"rn","apk_url":"https://x/rn.apk","mandatory":false},
+              {"version":"2.0.0","platform":"native","apk_url":"https://x/native.apk","mandatory":false}
+            ]""",
+        )
+        val releases = (0 until rows.length()).mapNotNull { AppUpdate.parseRelease(rows.optJSONObject(it)) }
+        assertEquals("2.0.0", AppUpdate.latestForPlatform(releases, AppUpdate.PLATFORM_NATIVE)?.version)
+        assertEquals("1.0.21", AppUpdate.latestForPlatform(releases, AppUpdate.PLATFORM_RN)?.version)
+        val rnOnly = listOf(AppUpdate.parseRelease(JSONObject("""{"version":"9.9.9","platform":"rn"}"""))!!)
+        assertNull(AppUpdate.latestForPlatform(rnOnly, AppUpdate.PLATFORM_NATIVE))
+        val legacy = listOf(AppUpdate.parseRelease(JSONObject("""{"version":"9.9.9"}"""))!!)
+        assertEquals(AppUpdate.PLATFORM_RN, legacy[0].platform)
+        assertNull(AppUpdate.latestForPlatform(legacy, AppUpdate.PLATFORM_NATIVE))
+        assertFalse(AppUpdate.needsBlock("2.0.0", "1.0.0"))
+        assertTrue(AppUpdate.needsBlock("2.0.0", "2.1.0"))
+        println("UPDATE_PLATFORM native=" + AppUpdate.latestForPlatform(releases, AppUpdate.PLATFORM_NATIVE)?.version + " rn=" + AppUpdate.latestForPlatform(releases, AppUpdate.PLATFORM_RN)?.version)
+        println("UPDATE_NO_FALSE_BLOCK ok=true")
+    }
 }

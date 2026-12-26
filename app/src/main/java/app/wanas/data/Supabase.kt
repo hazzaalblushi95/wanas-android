@@ -296,31 +296,54 @@ class SupabaseClient(context: Context) {
     }
 
 
-    /** آخر إصدار منشور (بند ٢٨٩) — قراءة عامة بالـanon، بترجع null لو الجدول مش موجود أو النت واقع. */
-    fun latestRelease(): AppUpdate.Release? {
-        val url = "${WanasConfig.SUPABASE_URL}/rest/v1/app_releases" +
-            "?select=version,size_mb,notes,apk_url,mandatory&order=created_at.desc&limit=1"
-        val request = Request.Builder()
-            .url(url)
-            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
-            .addHeader("Authorization", "Bearer " + (prefs.getString(KEY_TOKEN, null) ?: WanasConfig.SUPABASE_ANON))
-            .get()
-            .build()
-        return try {
-            http.newCall(request).execute().use { response ->
-                val body = response.body?.string().orEmpty()
-                if (!response.isSuccessful) {
-                    netLog("appUpdate", "release http ${response.code}")
-                    null
-                } else {
-                    val arr = JSONArray(body)
-                    if (arr.length() == 0) null else AppUpdate.parseRelease(arr.optJSONObject(0))
-                }
-            }
+    /**
+     * آخر إصدار منشور لنفس المنصة (بند ٢٨٩). صفوف RN مبتتحسبش للنيتيف.
+     * لو عمود platform لسه مش موجود في الجدول، بنجيب آخر الصفوف ونفلترها عندنا —
+     * ولو مفيش صف نيتيف بنرجع null (يعني مفيش تحديث)، مش بنقفل التطبيق.
+     */
+    fun latestRelease(platform: String = AppUpdate.PLATFORM_NATIVE): AppUpdate.Release? {
+        val token = prefs.getString(KEY_TOKEN, null)
+        val auth = "Bearer " + (token ?: WanasConfig.SUPABASE_ANON)
+        val withPlatform = "${WanasConfig.SUPABASE_URL}/rest/v1/app_releases" +
+            "?select=version,size_mb,notes,apk_url,mandatory,platform&order=created_at.desc&limit=20"
+        val withoutPlatform = "${WanasConfig.SUPABASE_URL}/rest/v1/app_releases" +
+            "?select=version,size_mb,notes,apk_url,mandatory&order=created_at.desc&limit=20"
+
+        fun get(url: String): Pair<Int, String> = try {
+            val request = Request.Builder()
+                .url(url)
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", auth)
+                .get()
+                .build()
+            http.newCall(request).execute().use { r -> r.code to r.body?.string().orEmpty() }
         } catch (e: Exception) {
             netLog("appUpdate", "release threw ${e.message}")
-            null
+            0 to ""
         }
+
+        var (code, body) = get(withPlatform)
+        if (code == 400) {
+            // العمود مش موجود بعد — بنقرا من غيره
+            netLog("appUpdate", "release no platform column")
+            val fallback = get(withoutPlatform)
+            code = fallback.first
+            body = fallback.second
+        }
+        if (code != 200) {
+            netLog("appUpdate", "release http $code signedIn=${token != null}")
+            return null
+        }
+        val releases = try {
+            val arr = JSONArray(body)
+            (0 until arr.length()).mapNotNull { AppUpdate.parseRelease(arr.optJSONObject(it)) }
+        } catch (e: Exception) {
+            netLog("appUpdate", "release parse ${e.message}")
+            return null
+        }
+        val picked = AppUpdate.latestForPlatform(releases, platform)
+        netLog("appUpdate", "release signedIn=${token != null} rows=${releases.size} platform=$platform picked=${picked?.version}")
+        return picked
     }
 
     /** إعدادات التطبيق من app_config (بند ٢٨٩) — بتتغيّر من السيرفر بدون نسخة جديدة. */

@@ -8,12 +8,17 @@ package app.wanas.data
  */
 object AppUpdate {
 
+    /** منصة الإصدار: نسخة النيتيف ليها سكيم أرقام خاص بيها (2.x) ومينفعش تتقارن بصفوف RN (1.0.21). */
+    const val PLATFORM_NATIVE = "native"
+    const val PLATFORM_RN = "rn"
+
     data class Release(
         val version: String,
         val sizeMb: Double,
         val notes: String?,
         val apkUrl: String?,
         val mandatory: Boolean,
+        val platform: String = PLATFORM_RN,
     )
 
     data class Config(
@@ -51,6 +56,13 @@ object AppUpdate {
     fun needsBlock(installed: String, minVersion: String?): Boolean =
         !minVersion.isNullOrBlank() && versionLess(installed, minVersion)
 
+    /**
+     * آخر إصدار يخصّ نفس المنصة. صفوف RN (1.0.21) مبتعملش «تحديث» لنيتيف 2.0.0،
+     * والصفوف اللي مفيهاش platform بتتحسب RN — يعني النيتيف بيتجاهلها.
+     */
+    fun latestForPlatform(releases: List<Release>, platform: String = PLATFORM_NATIVE): Release? =
+        releases.firstOrNull { it.platform.equals(platform, ignoreCase = true) }
+
     /** هل فيه إصدار أحدث من اللي معاك؟ */
     fun isNewer(latest: String?, installed: String): Boolean =
         !latest.isNullOrBlank() && compareVersions(latest, installed) > 0
@@ -80,6 +92,7 @@ object AppUpdate {
             notes = notesText(row.optString("notes")),
             apkUrl = row.optString("apk_url").takeIf { it.isNotBlank() && it != "null" },
             mandatory = row.optBoolean("mandatory", false),
+            platform = row.optString("platform").takeIf { it.isNotBlank() && it != "null" } ?: PLATFORM_RN,
         )
     }
 

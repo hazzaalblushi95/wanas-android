@@ -13,7 +13,7 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = "2.0.0"
         // اختبار الكتابة (عربي/إنجليزي) على الجهاز — محتاج runner
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // عنوان الـAPI: افتراضيًا المشروع الحقيقي، وفي اختبار «النت واقف» بنبنيه بعنوان ميت
