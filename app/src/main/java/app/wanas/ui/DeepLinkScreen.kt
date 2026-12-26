@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.Image
 import app.wanas.data.FeedPost
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
@@ -250,13 +251,26 @@ fun PublicProfileScreenV2(
                 color = c.muted,
             )
             else -> {
+                // الغلاف: هوية ونس (تدرّج ذهبي/أسود) بدل مستطيل رمادي فاضي، والصورة فوقه لو موجودة
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(110.dp)
+                        .height(120.dp)
                         .clip(RoundedCornerShape(18.dp))
-                        .background(c.surface2),
+                        .background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                listOf(c.goldSoft, c.surface2, c.background),
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
                 ) {
+                    Image(
+                        painter = androidx.compose.ui.res.painterResource(app.wanas.R.drawable.wanas_logo),
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                        alpha = 0.22f,
+                        modifier = Modifier.size(64.dp),
+                    )
                     if (!p.coverUrl.isNullOrBlank()) {
                         coil.compose.AsyncImage(
                             model = p.coverUrl,
