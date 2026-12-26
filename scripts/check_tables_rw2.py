@@ -75,8 +75,18 @@ def main():
 
     st, posts = call("/rest/v1/posts?select=id&limit=1")
     post = posts[0]["id"] if st == 200 and isinstance(posts, list) and posts else None
-    st, profs = call("/rest/v1/profiles?select=id&id=neq." + uid + "&limit=1")
-    peer = profs[0]["id"] if st == 200 and isinstance(profs, list) and profs else None
+    # المستقبل لازم يكون مستخدم حقيقي (عنده صف في auth.users) — نختاره من كتّاب المنشورات
+    peer = None
+    st, authors = call("/rest/v1/posts?select=author_id&author_id=neq." + uid + "&limit=20")
+    if st == 200 and isinstance(authors, list):
+        for a in authors:
+            cand = a.get("author_id")
+            if not cand:
+                continue
+            st2, ok = call("/rest/v1/profiles?select=id&id=eq." + cand)
+            if st2 == 200 and isinstance(ok, list) and ok:
+                peer = cand
+                break
 
     steps = [
         ("SAVES", "saves", {"user_id": uid, "post_id": post, "kind": "save"},
