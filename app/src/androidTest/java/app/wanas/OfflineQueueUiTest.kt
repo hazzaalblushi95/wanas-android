@@ -52,7 +52,8 @@ class OfflineQueueUiTest {
 
     @Test
     fun publishWhileOfflineGoesToTheQueueAndPostsLater() {
-        shell("am force-stop app.wanas")
+        // ممنوع force-stop هنا: الاختبار شغال جوّه عملية التطبيق نفسها، فقتله بيقتل الاختبار
+        // (شوفناها: "Instrumentation run failed due to Process crashed" بعد 0.6 ثانية).
         shell("am start -n app.wanas/.MainActivity")
         Thread.sleep(8_000)
         signInIfNeeded()
