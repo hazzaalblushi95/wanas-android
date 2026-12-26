@@ -443,6 +443,8 @@ grep -q "min=2.1.0 block=true minSource=debug" shots/update-gate-log.txt && echo
 adb shell uiautomator dump /sdcard/ug.xml >/dev/null 2>&1
 adb shell cat /sdcard/ug.xml > shots/update-gate.xml 2>/dev/null || true
 grep -q "شاشة تحديث التطبيق" shots/update-gate.xml && echo "UPDATE_GATE_UI_ON_SCREEN" || echo "UPDATE_GATE_UI_MISSING"
+grep -q "تحديث الآن" shots/update-gate.xml && echo "UPDATE_BUTTON_ON_SCREEN" || echo "UPDATE_BUTTON_MISSING"
+grep -q "حاول تاني" shots/update-gate.xml && echo "UPDATE_RETRY_ON_SCREEN" || echo "UPDATE_RETRY_MISSING"
 adb exec-out screencap -p > shots/07ce-update-gate.png
 adb shell am force-stop $PKG
 
@@ -451,7 +453,7 @@ bash scripts/ensure_app.sh
 adb logcat -c >/dev/null 2>&1 || true
 adb shell am force-stop $PKG
 sleep 2
-adb shell am start -n $PKG/app.wanas.MainActivity --es wanasDebugGate maintenance --es wanasDebugMaintenanceMessage "بنرجع بعد ساعة" >/dev/null 2>&1 && echo "MAINTENANCE_LAUNCHED"
+adb shell am start -n $PKG/app.wanas.MainActivity --es wanasDebugGate maintenance --es wanasDebugMaintenanceMessage "بنرجع بعد ساعة" --es wanasDebugMaintenanceUntil "2026-12-27 02:00" >/dev/null 2>&1 && echo "MAINTENANCE_LAUNCHED"
 sleep 12
 adb logcat -d | grep -a "WanasMaintenance" | tail -5 > shots/maintenance-log.txt || true
 cat shots/maintenance-log.txt
@@ -459,6 +461,7 @@ grep -q "MAINTENANCE_FORCED debug=true" shots/maintenance-log.txt && echo "MAINT
 adb shell uiautomator dump /sdcard/mt.xml >/dev/null 2>&1
 adb shell cat /sdcard/mt.xml > shots/maintenance.xml 2>/dev/null || true
 grep -q "شاشة صيانة" shots/maintenance.xml && echo "MAINTENANCE_UI_ON_SCREEN" || echo "MAINTENANCE_UI_MISSING"
+grep -q "حاول تاني" shots/maintenance.xml && echo "MAINTENANCE_RETRY_ON_SCREEN" || echo "MAINTENANCE_RETRY_MISSING"
 adb exec-out screencap -p > shots/07cf-maintenance.png
 adb shell am force-stop $PKG
 

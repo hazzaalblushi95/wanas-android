@@ -31,6 +31,18 @@ object AppUpdate {
         }
     }
 
+    /** صفحة التحميل الرسمية — الزرار يروح عليها لو مفيش update_url ولا apk_url. */
+    const val FALLBACK_DOWNLOAD_URL = "https://wanas-download.surge.sh"
+
+    /** رابط زرار «تحديث الآن»: update_url ← apk_url ← صفحة التحميل. عمره ما بيرجع فاضي. */
+    fun actionUrl(updateUrl: String?, apkUrl: String?): String {
+        val u = updateUrl?.trim().orEmpty()
+        if (u.isNotBlank() && u != "null") return u
+        val a = apkUrl?.trim().orEmpty()
+        if (a.isNotBlank() && a != "null") return a
+        return FALLBACK_DOWNLOAD_URL
+    }
+
     /** مقارنة نسخ x.y.z — نفس compareVersions في RN (أي جزء ناقص = ٠). */
     fun compareVersions(a: String, b: String): Int {
         val pa = a.split(".").map { it.trim().toIntOrNull() ?: 0 }
@@ -129,4 +141,7 @@ object DebugGates {
 
     @Volatile
     var maintenanceMessage: String? = null
+
+    @Volatile
+    var maintenanceUntil: String? = null
 }

@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
             if (intent?.getStringExtra("wanasDebugGate") == "maintenance") {
                 app.wanas.data.DebugGates.forceMaintenance = true
                 app.wanas.data.DebugGates.maintenanceMessage = intent.getStringExtra("wanasDebugMaintenanceMessage")
+                app.wanas.data.DebugGates.maintenanceUntil = intent.getStringExtra("wanasDebugMaintenanceUntil")
                 android.util.Log.i("WanasMaintenance", "MAINTENANCE_DEBUG_INTENT")
             }
         }

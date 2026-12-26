@@ -109,4 +109,15 @@ class AppUpdateTest {
         println("UPDATE_PLATFORM native=" + AppUpdate.latestForPlatform(releases, AppUpdate.PLATFORM_NATIVE)?.version + " rn=" + AppUpdate.latestForPlatform(releases, AppUpdate.PLATFORM_RN)?.version)
         println("UPDATE_NO_FALSE_BLOCK ok=true")
     }
+
+    @Test
+    fun updateActionAlwaysHasATarget() {
+        assertEquals("https://x/app.apk", AppUpdate.actionUrl("https://x/app.apk", null))
+        assertEquals("https://x/native.apk", AppUpdate.actionUrl("", "https://x/native.apk"))
+        assertEquals(AppUpdate.FALLBACK_DOWNLOAD_URL, AppUpdate.actionUrl(null, null))
+        assertEquals(AppUpdate.FALLBACK_DOWNLOAD_URL, AppUpdate.actionUrl("   ", "null"))
+        assertTrue(AppUpdate.actionUrl("", "").startsWith("https://"))
+        println("UPDATE_ACTION_URL fallback=" + AppUpdate.FALLBACK_DOWNLOAD_URL)
+        println("UPDATE_ACTION_PRESENT=true")
+    }
 }
