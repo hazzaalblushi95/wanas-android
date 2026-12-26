@@ -1,91 +1,83 @@
 package app.wanas
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.BySelector
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
+import app.wanas.data.WanasConfig
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * النشر من الواجهة وقت انقطاع النت: لازم يروح الطابور، وبعد رجوع النت ينشر لوحده.
+ * بند ٢٨٢ — الفشل في النشر من الواجهة لازم يحوّل البوست للطابور.
  *
- * بنقطع النت ببروكسي ميت (`http_proxy 127.0.0.1:1`) مش بوضع الطيران — الطيران على
- * المحاكي مش بيقطع فعلًا، والبروكسي بيخلّي كل طلب HTTP يفشل فورًا والتطبيق يمشي
- * في مسار الفشل الصح.
+ * النت مقطوع **من جوه البيلد** مش بإعداد نظام: البيلد ده بيتعمل بـ
+ * `-PapiBaseUrl=https://127.0.0.1:1/` (شوف focus.yml)، فكل طلب HTTP بيفشل فورًا
+ * وده مش معتمد على `settings put global http_proxy` ولا على صلاحيات المحاكي.
+ *
+ * الطابور نفسه (حفظ · بقاء بعد قراءة جديدة · تصريف لما النت يرجع) بيتغطّى في
+ * `UploadQueueTest` على البيلد العادي — كل اختبار بيثبت حاجة واحدة.
+ *
+ * الترتيب مهم: السويت العادي بيشتغل الأول ويسجّل الدخول، وبعدين البيلد الميت
+ * بيتثبّت فوقه (البيانات بتفضل) فالجلسة موجودة. مفيش تسجيل دخول هنا لأن النت مقطوع.
  */
 @RunWith(AndroidJUnit4::class)
 class OfflineQueueUiTest {
 
-    private val inst = InstrumentationRegistry.getInstrumentation()
-    private val device: UiDevice = UiDevice.getInstance(inst)
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
 
-    private fun shell(cmd: String) {
-        inst.uiAutomation.executeShellCommand(cmd).close()
-    }
-
-    private fun arg(key: String): String =
-        InstrumentationRegistry.getArguments().getString(key) ?: ""
-
-    private fun waitFor(by: BySelector, timeout: Long): UiObject2? =
-        device.wait(Until.findObject(by), timeout)
-
-    private fun signInIfNeeded() {
-        val mail = waitFor(By.desc("البريد الإلكتروني"), 10_000)
-        if (mail == null) {
-            println("OFFLINE_ALREADY_SIGNED_IN")
-            return
+    private fun visible(desc: String, timeout: Long = 30_000): Boolean = runCatching {
+        rule.waitUntil(timeout) {
+            runCatching { rule.onNodeWithContentDescription(desc).assertIsDisplayed(); true }
+                .getOrDefault(false)
         }
-        val email = arg("QA_EMAIL")
-        val password = arg("QA_PASSWORD")
-        require(email.isNotBlank() && password.isNotBlank()) { "no credentials" }
-        mail.text = email
-        waitFor(By.desc("كلمة المرور"), 5_000)?.text = password
-        waitFor(By.text("دخول"), 5_000)?.click()
-        check(waitFor(By.desc("اكتب بوست"), 90_000) != null) { "sign-in failed" }
-        println("OFFLINE_SIGNED_IN")
-    }
+        true
+    }.getOrDefault(false)
+
+    private fun hasText(sub: String): Boolean =
+        rule.onAllNodesWithText(sub, substring = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun publishWhileOfflineGoesToTheQueueAndPostsLater() {
-        // ممنوع force-stop هنا: الاختبار شغال جوّه عملية التطبيق نفسها، فقتله بيقتل الاختبار
-        // (شوفناها: "Instrumentation run failed due to Process crashed" بعد 0.6 ثانية).
-        shell("am start -n app.wanas/.MainActivity")
-        Thread.sleep(8_000)
-        signInIfNeeded()
+    fun publishWhileOfflineGoesToTheQueue() {
+        println("OFFLINE_API=${WanasConfig.SUPABASE_URL}")
+        assertTrue(
+            "this test must run on the dead-URL build (-PapiBaseUrl=https://127.0.0.1:1/), got " +
+                WanasConfig.SUPABASE_URL,
+            WanasConfig.SUPABASE_URL.contains("127.0.0.1"),
+        )
+
+        // الجلسة جاية من السويت اللي قبله على نفس الحساب
+        check(visible("اكتب بوست", 60_000)) { "no session — run the online suite first" }
+        println("OFFLINE_SESSION_OK")
 
         val text = "offline queue " + System.currentTimeMillis()
+        rule.onNodeWithContentDescription("اكتب بوست").performClick()
+        check(visible("نص البوست", 30_000)) { "composer field missing" }
+        val field = rule.onNodeWithContentDescription("نص البوست")
+        field.performClick()
+        field.performTextInput(text)
+        rule.waitForIdle()
 
-        // بروكسي ميت: الشبكة شغالة لكن كل طلب HTTP بيفشل
-        shell("settings put global http_proxy 127.0.0.1:1")
-        Thread.sleep(2_000)
-        println("OFFLINE_PROXY_ON")
+        // قبل ما ندوس «انشر»: لازم نتأكد إن النص دخل الخانة فعلًا، وإلا الزرار معطّل
+        // والفشل هيبقى فشل كتابة مش فشل طابور.
+        val typed = hasText(text)
+        println("COMPOSER_TEXT_OK=$typed text=$text")
+        assertTrue("the composer field must actually contain the text before publishing", typed)
 
-        check(waitFor(By.desc("اكتب بوست"), 30_000) != null) { "composer button missing" }
-        waitFor(By.desc("اكتب بوست"), 5_000)?.click()
-        val field = waitFor(By.desc("نص البوست"), 20_000) ?: error("composer field missing")
-        field.click()
-        field.text = text
-        Thread.sleep(1_000)
-        waitFor(By.desc("نشر البوست"), 10_000)?.click()
+        rule.onNodeWithContentDescription("نشر البوست").performClick()
 
-        val queued = waitFor(By.textContains("في الطابور"), 60_000) != null
-        println("OFFLINE_QUEUED=$queued text=$text")
+        val queued = runCatching {
+            rule.waitUntil(90_000) { hasText("في الطابور") }
+            true
+        }.getOrDefault(false)
+        println("OFFLINE_QUEUED=$queued")
+        println("OFFLINE_POST_VISIBLE=" + hasText(text))
         assertTrue("the composer must put the post in the queue when publishing fails", queued)
-
-        // نقفل الشيت، نشيل البروكسي، ونستنى البوست ينشر لوحده
-        device.pressBack()
-        Thread.sleep(1_500)
-        shell("settings put global http_proxy :0")
-        Thread.sleep(5_000)
-        println("OFFLINE_PROXY_OFF")
-
-        val drained = device.wait(Until.hasObject(By.text(text)), 240_000)
-        println("OFFLINE_DRAINED=$drained text=$text")
-        assertTrue("the queued post must appear once the network is back", drained)
     }
 }

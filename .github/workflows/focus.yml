@@ -26,6 +26,9 @@ jobs:
         with:
           name: apk
           path: app/build/outputs/apk/debug/*.apk
+      # البيلد الميت (اختبار «النت واقف») بيتأكد إنه بيتعمل من غير ما يلمس الـAPK المرفوع
+      - name: Build the dead-URL variant (offline queue test)
+        run: gradle :app:assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" -PapiBaseUrl=https://127.0.0.1:1/
 
   screenshots:
     needs: build
@@ -156,7 +159,27 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" -Pandroid.testInstrumentationRunnerArguments.QA_EMAIL="$QA_EMAIL" -Pandroid.testInstrumentationRunnerArguments.QA_PASSWORD="$QA_PASSWORD"
+          script: |
+            set +e
+            # ١) السويت العادي على البيلد الحقيقي: بيسجّل الدخول وبيثبت الطابور والكتابة والنشر.
+            gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" \
+              -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.TypingTest,app.wanas.ComposerTest,app.wanas.UploadQueueTest \
+              -Pandroid.testInstrumentationRunnerArguments.QA_EMAIL="$QA_EMAIL" \
+              -Pandroid.testInstrumentationRunnerArguments.QA_PASSWORD="$QA_PASSWORD" > online-suite.log 2>&1
+            R1=$?
+            cat online-suite.log
+            # ٢) بيلد بعنوان API ميت: كل طلب بيفشل من جوه التطبيق، مش بإعداد نظام.
+            #    بيتثبّت فوق الأول فالجلسة بتفضل، واختبار الواجهة بيتأكد إن البوست راح الطابور.
+            gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" \
+              -PapiBaseUrl=https://127.0.0.1:1/ \
+              -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.OfflineQueueUiTest \
+              -Pandroid.testInstrumentationRunnerArguments.QA_EMAIL="$QA_EMAIL" \
+              -Pandroid.testInstrumentationRunnerArguments.QA_PASSWORD="$QA_PASSWORD" > offline-suite.log 2>&1
+            R2=$?
+            cat offline-suite.log
+            adb logcat -d -v time > logcat-instr.txt
+            adb shell settings get global http_proxy >> logcat-instr.txt
+            exit $((R1 + R2))
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
@@ -164,4 +187,9 @@ jobs:
         if: always()
         with:
           name: instrumentation-reports
-          path: app/build/reports/androidTests/
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            online-suite.log
+            offline-suite.log
+            logcat-instr.txt

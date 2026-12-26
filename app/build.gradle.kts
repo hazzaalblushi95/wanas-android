@@ -16,6 +16,10 @@ android {
         versionName = "0.1"
         // اختبار الكتابة (عربي/إنجليزي) على الجهاز — محتاج runner
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // عنوان الـAPI: افتراضيًا المشروع الحقيقي، وفي اختبار «النت واقف» بنبنيه بعنوان ميت
+        // (-PapiBaseUrl=https://127.0.0.1:1/) عشان الفشل يبقى من جوه التطبيق مش من إعداد نظام.
+        val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "https://jsahypfghttityckdkpu.supabase.co"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
     buildTypes {
         release { isMinifyEnabled = false }
