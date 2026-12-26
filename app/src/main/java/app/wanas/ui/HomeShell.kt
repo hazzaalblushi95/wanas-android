@@ -105,6 +105,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var showCreator by remember { mutableStateOf(false) }
     var showSubscription by remember { mutableStateOf(false) }
     var showMedals by remember { mutableStateOf(false) }
+    var showModeration by remember { mutableStateOf(false) }
     var showAdhkar by remember { mutableStateOf(false) }
     var showHadith by remember { mutableStateOf(false) }
     var showTasbih by remember { mutableStateOf(false) }
@@ -237,6 +238,9 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
         if (showMedals) {
             MedalsScreen(client = client, onBack = { showMedals = false })
         }
+        if (showModeration) {
+            ModerationScreen(client = client, onBack = { showModeration = false })
+        }
         if (showPages) {
             PagesScreen(client = client, onBack = { showPages = false })
             return@Column
@@ -315,7 +319,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             } else if (selected == 3) {
                 ChatsTab(client = client)
             } else if (selected == 4) {
-                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true }, onOpenAdhkar = { showAdhkar = true }, onOpenHadith = { showHadith = true }, onOpenTasbih = { showTasbih = true }, onOpenPrayer = { showPrayer = true }, onOpenRamadan = { showRamadan = true }, onOpenStarred = { showStarred = true }, onOpenVisitors = { showVisitors = true }, onOpenMemories = { showMemories = true }, onOpenAsma = { showAsma = true }, onOpenQuranDuas = { showQuranDuas = true }, onOpenCapsule = { showCapsule = true }, onOpenThanks = { showThanks = true }, onOpenRemix = { showRemix = true }, onOpenCreator = { showCreator = true }, onOpenSubscription = { showSubscription = true }, onOpenMedals = { showMedals = true }, onOpenSearch = { showSearch = true }, onOpenSettings = { showSettings = true })
+                ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true }, onOpenAdhkar = { showAdhkar = true }, onOpenHadith = { showHadith = true }, onOpenTasbih = { showTasbih = true }, onOpenPrayer = { showPrayer = true }, onOpenRamadan = { showRamadan = true }, onOpenStarred = { showStarred = true }, onOpenVisitors = { showVisitors = true }, onOpenMemories = { showMemories = true }, onOpenAsma = { showAsma = true }, onOpenQuranDuas = { showQuranDuas = true }, onOpenCapsule = { showCapsule = true }, onOpenThanks = { showThanks = true }, onOpenRemix = { showRemix = true }, onOpenCreator = { showCreator = true }, onOpenSubscription = { showSubscription = true }, onOpenMedals = { showMedals = true }, onOpenModeration = { showModeration = true }, onOpenSearch = { showSearch = true }, onOpenSettings = { showSettings = true })
             } else {
                 PlaceholderTab(TABS[selected].label)
             }

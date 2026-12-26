@@ -1034,6 +1034,192 @@ class SupabaseClient(context: Context) {
         return counts
     }
 
+    // ===================== الإشراف والبلاغات (بند ٢٨٦) =====================
+
+    /** هل الحساب الحالي أدمن؟ (جدول admins — نفس بوّابة moderation.tsx). */
+    fun isModerator(): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val body = authedGet("/rest/v1/admins?select=user_id,role&user_id=eq.$uid&limit=1") ?: return false
+        val admin = runCatching { JSONArray(body).length() > 0 }.getOrDefault(false)
+        android.util.Log.i("WanasMod", "MOD_GATE admin=" + admin)
+        return admin
+    }
+
+    fun contentReports(): List<ContentReport> {
+        val body = authedGet(
+            "/rest/v1/content_reports?select=id,reason,status,kind,created_at,reporter_id,reported_user_id,post_id,comment_id" +
+                "&order=created_at.desc&limit=80",
+        ) ?: return emptyList()
+        val out = ArrayList<ContentReport>()
+        runCatching {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += ContentReport(
+                    id = o.optString("id"),
+                    reason = o.optString("reason").takeIf { it.isNotEmpty() && it != "null" },
+                    status = o.optString("status").takeIf { it.isNotEmpty() && it != "null" },
+                    kind = o.optString("kind").takeIf { it.isNotEmpty() && it != "null" },
+                    createdAt = o.optString("created_at").takeIf { it.isNotEmpty() && it != "null" },
+                    reporterId = o.optString("reporter_id").takeIf { it.isNotEmpty() && it != "null" },
+                    reportedUserId = o.optString("reported_user_id").takeIf { it.isNotEmpty() && it != "null" },
+                    postId = o.optString("post_id").takeIf { it.isNotEmpty() && it != "null" },
+                    commentId = o.optString("comment_id").takeIf { it.isNotEmpty() && it != "null" },
+                )
+            }
+        }.onFailure { netLog("contentReports", "parse ${it.message}") }
+        android.util.Log.i("WanasMod", "MOD_REPORTS count=" + out.size)
+        return out
+    }
+
+    fun councilReports(): List<CouncilReport> {
+        val body = authedGet(
+            "/rest/v1/majlis_reports?select=id,reason,created_at,reporter_id,room_id&order=created_at.desc&limit=60",
+        ) ?: return emptyList()
+        val out = ArrayList<CouncilReport>()
+        runCatching {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += CouncilReport(
+                    id = o.optString("id"),
+                    reason = o.optString("reason").takeIf { it.isNotEmpty() && it != "null" },
+                    createdAt = o.optString("created_at").takeIf { it.isNotEmpty() && it != "null" },
+                    reporterId = o.optString("reporter_id").takeIf { it.isNotEmpty() && it != "null" },
+                    roomId = o.optString("room_id").takeIf { it.isNotEmpty() && it != "null" },
+                )
+            }
+        }.onFailure { netLog("councilReports", "parse ${it.message}") }
+        android.util.Log.i("WanasMod", "MOD_COUNCIL_REPORTS count=" + out.size)
+        return out
+    }
+
+    fun moderationActions(): List<ModerationAction> {
+        val body = authedGet(
+            "/rest/v1/moderation_actions?select=id,admin_id,action,target_type,target_id,reason,created_at" +
+                "&order=created_at.desc&limit=80",
+        ) ?: return emptyList()
+        val out = ArrayList<ModerationAction>()
+        runCatching {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += ModerationAction(
+                    id = o.optString("id"),
+                    adminId = o.optString("admin_id"),
+                    action = o.optString("action"),
+                    targetType = o.optString("target_type"),
+                    targetId = o.optString("target_id").takeIf { it.isNotEmpty() && it != "null" },
+                    reason = o.optString("reason").takeIf { it.isNotEmpty() && it != "null" },
+                    createdAt = o.optString("created_at").takeIf { it.isNotEmpty() && it != "null" },
+                )
+            }
+        }.onFailure { netLog("moderationActions", "parse ${it.message}") }
+        android.util.Log.i("WanasMod", "MOD_AUDIT count=" + out.size)
+        return out
+    }
+
+    /** الحالات المفتوحة في الإشراف التلقائي + اللي عليها اعتراض. */
+    fun modCases(): List<ModCase> {
+        val body = authedGet(
+            "/rest/v1/mod_cases?select=id,kind,content_id,author_id,state,category,appeal_state,appeal_text,created_at" +
+                "&or=(state.in.(hidden,banned,review,skipped),appeal_state.eq.pending)&order=created_at.desc&limit=60",
+        ) ?: return emptyList()
+        val out = ArrayList<ModCase>()
+        runCatching {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += ModCase(
+                    id = o.optString("id"),
+                    kind = o.optString("kind").takeIf { it.isNotEmpty() && it != "null" },
+                    contentId = o.optString("content_id").takeIf { it.isNotEmpty() && it != "null" },
+                    authorId = o.optString("author_id").takeIf { it.isNotEmpty() && it != "null" },
+                    state = o.optString("state").takeIf { it.isNotEmpty() && it != "null" },
+                    category = o.optString("category").takeIf { it.isNotEmpty() && it != "null" },
+                    appealState = o.optString("appeal_state").takeIf { it.isNotEmpty() && it != "null" },
+                    appealText = o.optString("appeal_text").takeIf { it.isNotEmpty() && it != "null" },
+                    createdAt = o.optString("created_at").takeIf { it.isNotEmpty() && it != "null" },
+                )
+            }
+        }.onFailure { netLog("modCases", "parse ${it.message}") }
+        android.util.Log.i("WanasMod", "MOD_CASES count=" + out.size)
+        return out
+    }
+
+    fun verificationRequests(): List<VerificationRequest> {
+        val body = authedGet(
+            "/rest/v1/verification_requests?select=id,user_id,reason,link_url,created_at&status=eq.pending" +
+                "&order=created_at.desc&limit=50",
+        ) ?: return emptyList()
+        val out = ArrayList<VerificationRequest>()
+        runCatching {
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += VerificationRequest(
+                    id = o.optString("id"),
+                    userId = o.optString("user_id"),
+                    reason = o.optString("reason").takeIf { it.isNotEmpty() && it != "null" },
+                    linkUrl = o.optString("link_url").takeIf { it.isNotEmpty() && it != "null" },
+                    createdAt = o.optString("created_at").takeIf { it.isNotEmpty() && it != "null" },
+                )
+            }
+        }.onFailure { netLog("verificationRequests", "parse ${it.message}") }
+        android.util.Log.i("WanasMod", "MOD_VERIFY count=" + out.size)
+        return out
+    }
+
+    /** تحديث حالة بلاغ — نفس تحديث RN على content_reports. */
+    fun setReportStatus(id: String, status: String): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return "مفيش جلسة"
+        val request = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + "/rest/v1/content_reports?id=eq.$id")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Content-Type", "application/json")
+            .patch(JSONObject().put("status", status).toString().toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { r -> if (r.isSuccessful) null else "مقدرتش أحدّث البلاغ." }
+        } catch (e: Exception) {
+            netLog("setReportStatus", "threw ${e.message}")
+            "جرّب تاني بعد شوية."
+        }
+    }
+
+    /** تسجيل إجراء إشراف في سجل التدقيق — نفس إدراج RN في moderation_actions. */
+    fun logModerationAction(action: String, targetType: String, targetId: String?, reportId: String?, reason: String?): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return "مفيش جلسة"
+        val uid = prefs.getString(KEY_USER, null) ?: return "مفيش مستخدم"
+        val payload = JSONObject()
+            .put("admin_id", uid)
+            .put("action", action)
+            .put("target_type", targetType)
+            .put("target_id", targetId ?: JSONObject.NULL)
+            .put("report_id", reportId ?: JSONObject.NULL)
+            .put("reason", reason ?: JSONObject.NULL)
+            .toString()
+        val request = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + "/rest/v1/moderation_actions")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Content-Type", "application/json")
+            .post(payload.toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { r ->
+                if (r.isSuccessful) {
+                    android.util.Log.i("WanasMod", "MOD_ACTION_LOGGED action=$action target=$targetType")
+                    null
+                } else "مقدرتش أسجّل الإجراء."
+            }
+        } catch (e: Exception) {
+            netLog("logModerationAction", "threw ${e.message}")
+            "جرّب تاني بعد شوية."
+        }
+    }
+
     /** رسائل محادثة واحدة مع شخص واحد — من direct_messages. */
     fun thread(peerId: String, limit: Int = 200): List<ChatMessage> {
         if (!prefs.contains(KEY_TOKEN)) netLog("thread", "no token in session")
