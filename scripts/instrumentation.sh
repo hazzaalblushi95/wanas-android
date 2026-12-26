@@ -48,12 +48,13 @@ adb shell am start -n app.wanas/.MainActivity >/dev/null 2>&1
 echo "BG_REOPENED"
 # بنسأل الداتا كل ١٠ ثواني بدل ما نحكم بميعاد ثابت — الرفع بياخد وقت على المحاكي
 BG_OK=0
-for i in $(seq 1 30); do
-  sleep 10
+# ١٢ دقيقة مراقبة: لو النظام قتل الشغل هيتوقف هنا وهبان
+for i in $(seq 1 24); do
+  sleep 30
   OUT=$(python3 scripts/check_post_once.py "$BG_BODY" 2>&1)
   echo "BG_POLL_$i $(echo "$OUT" | grep -o 'POST_COUNT=[0-9]*' | head -1)"
   if echo "$OUT" | grep -q '^POST_COUNT=1'; then
-    echo "BG_POST_READY_AFTER=$((i * 10))s"
+    echo "BG_POST_READY_AFTER=$((i * 30))s"
     echo "$OUT"
     BG_OK=1
     break

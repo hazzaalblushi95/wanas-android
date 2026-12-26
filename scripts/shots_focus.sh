@@ -33,6 +33,11 @@ python3 scripts/find_and_tap.py "دخول"
 sleep 16
 adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1; if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then echo "LOGIN_OK"; else echo "LOGIN_FAILED"; fi
 adb exec-out screencap -p > shots/03-home-dark.png
+# بند ٢٨٢: الموجز وفيه بوست الكاروسيل بالصور الحقيقية (اتزرع قبل المحاكي)
+echo "##### media carousel"
+adb exec-out screencap -p > shots/07media-carousel.png
+adb shell uiautomator dump /sdcard/mc.xml >/dev/null 2>&1; adb shell cat /sdcard/mc.xml > shots/media-carousel.xml 2>/dev/null || true
+grep -q "كاروسيل" shots/media-carousel.xml && echo "MEDIA_CAROUSEL_ON_SCREEN" || echo "MEDIA_CAROUSEL_MISSING"
 SW=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\1/')
 SH=$(adb shell wm size | sed -E 's/.* ([0-9]+)x([0-9]+).*/\2/')
 bash scripts/ensure_app.sh
