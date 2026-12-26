@@ -453,7 +453,7 @@ bash scripts/ensure_app.sh
 adb logcat -c >/dev/null 2>&1 || true
 adb shell am force-stop $PKG
 sleep 2
-adb shell am start -n $PKG/app.wanas.MainActivity --es wanasDebugGate maintenance --es wanasDebugMaintenanceMessage "بنرجع بعد ساعة" --es wanasDebugMaintenanceUntil "2026-12-27 02:00" >/dev/null 2>&1 && echo "MAINTENANCE_LAUNCHED"
+adb shell am start -n $PKG/app.wanas.MainActivity --es wanasDebugGate maintenance --es wanasDebugMaintenanceMessage "'بنرجع بعد ساعة'" --es wanasDebugMaintenanceUntil "'2026-12-27 02:00'" >/dev/null 2>&1 && echo "MAINTENANCE_LAUNCHED"
 sleep 12
 adb logcat -d | grep -a "WanasMaintenance" | tail -5 > shots/maintenance-log.txt || true
 cat shots/maintenance-log.txt
