@@ -23,7 +23,8 @@ echo "===== INSTRUMENTATION_EXIT=$RC ====="
 # العلامات اللي الاختبارات بتطبعها بتظهر في اللوجكات مش في مخرجات gradle
 # لقطة الموجز من الاختبار: بتتكتب في مجلد التطبيق الخارجي وبتتسحب هنا
 mkdir -p shots
-adb pull /sdcard/Android/data/app.wanas/files/feed-media.png shots/07media-feed.png 2>/dev/null || echo "MEDIA_SHOT_PULL_FAILED"
+adb exec-out run-as app.wanas cat files/feed-media.png > shots/07media-feed.png 2>/dev/null
+if [ -s shots/07media-feed.png ]; then echo "MEDIA_SHOT_PULLED bytes=$(wc -c < shots/07media-feed.png)"; else echo "MEDIA_SHOT_PULL_FAILED"; rm -f shots/07media-feed.png; fi
 adb logcat -d -v time > logcat-instr.txt
 adb shell settings get global http_proxy >> logcat-instr.txt
 exit $RC

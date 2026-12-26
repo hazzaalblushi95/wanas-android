@@ -104,7 +104,8 @@ class MediaQueueTest {
         assertTrue("the post must show up in the feed", onScreen)
         assertTrue("the feed must render the three-item carousel", carousel)
 
-        val shot = File(ctx.getExternalFilesDir(null), "feed-media.png")
+        // في filesDir الداخلي عشان CI يسحبه بـrun-as (المجلد الخارجي مقفول على adb في API ٣٠+)
+        val shot = File(ctx.filesDir, "feed-media.png")
         runCatching {
             val bmp = inst.uiAutomation.takeScreenshot()
             FileOutputStream(shot).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
