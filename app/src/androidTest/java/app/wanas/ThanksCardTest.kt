@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -70,7 +69,7 @@ class ThanksCardTest {
         println("THANKS_TYPED_OK=" + hasText(text) + " text=$text")
         assertTrue("the thanks message must be in the field before sending", hasText(text))
 
-        rule.onNodeWithContentDescription("ابعت البطاقة").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("ابعت البطاقة").performClick()
         val sent = runCatching {
             rule.waitUntil(60_000) { hasText("اتبعتت") }
             true

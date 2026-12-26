@@ -12,8 +12,10 @@ import java.util.concurrent.TimeUnit
 
 /** نفس مشروع WANAS اللي التطبيق الحالي بيستخدمه — القيم من app.config.ts. */
 object WanasConfig {
-    // من BuildConfig عشان اختبار «النت واقف» يبني نسخة بعنوان ميت (شوف app/build.gradle.kts)
-    val SUPABASE_URL: String = app.wanas.BuildConfig.API_BASE_URL
+    // العنوان الافتراضي من BuildConfig. `var` عشان اختبار «النشر فشل» (بند ٢٨٢) يوجّهه
+    // لعنوان ميت بعد تسجيل دخول حقيقي — كل طلب OkHttp بيفشل فعلًا، مش mock.
+    @Volatile
+    var SUPABASE_URL: String = app.wanas.BuildConfig.API_BASE_URL
     const val SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWh5cGZnaHR0aXR5Y2tka3B1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwOTkxNjcsImV4cCI6MjEwODY3NTE2N30.gtEkiOxG38KM0SKfzgvXEHRub77LoxkSGbFGsZCDHAU"
 }
 

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wanas.data.WanasConfig
+import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -43,18 +44,30 @@ class OfflineQueueUiTest {
     private fun hasText(sub: String): Boolean =
         rule.onAllNodesWithText(sub, substring = true).fetchSemanticsNodes().isNotEmpty()
 
+    private val realUrl = WanasConfig.SUPABASE_URL
+
+    @After
+    fun restoreUrl() {
+        WanasConfig.SUPABASE_URL = realUrl
+        println("OFFLINE_URL_RESTORED=$realUrl")
+    }
+
     @Test
     fun publishWhileOfflineGoesToTheQueue() {
-        println("OFFLINE_API=${WanasConfig.SUPABASE_URL}")
+        println("OFFLINE_API_BEFORE=" + WanasConfig.SUPABASE_URL)
         assertTrue(
-            "this test must run on the dead-URL build (-PapiBaseUrl=https://127.0.0.1:1/), got " +
-                WanasConfig.SUPABASE_URL,
-            WanasConfig.SUPABASE_URL.contains("127.0.0.1"),
+            "this test must start on the real build, got " + WanasConfig.SUPABASE_URL,
+            !WanasConfig.SUPABASE_URL.contains("127.0.0.1"),
         )
 
-        // الجلسة جاية من السويت اللي قبله على نفس الحساب
+        // الجلسة من السويت اللي قبله على نفس الحساب (نفس البيلد — مفيش إعادة تثبيت)
         check(visible("اكتب بوست", 60_000)) { "no session — run the online suite first" }
         println("OFFLINE_SESSION_OK")
+
+        // من هنا: كل طلب OkHttp بيروح لعنوان ميت. النت «ظاهر» للـConnectivityManager
+        // لكن الطلبات نفسها فاشلة — وده بالظبط السيناريو اللي ضيّع البوست قبل الإصلاح.
+        WanasConfig.SUPABASE_URL = "https://127.0.0.1:1"
+        println("OFFLINE_API=https://127.0.0.1:1")
 
         val text = "offline queue " + System.currentTimeMillis()
         rule.onNodeWithContentDescription("اكتب بوست").performClick()

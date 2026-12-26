@@ -26,9 +26,6 @@ jobs:
         with:
           name: apk
           path: app/build/outputs/apk/debug/*.apk
-      # البيلد الميت (اختبار «النت واقف») بيتأكد إنه بيتعمل من غير ما يلمس الـAPK المرفوع
-      - name: Build the dead-URL variant (offline queue test)
-        run: gradle :app:assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" -PapiBaseUrl=https://127.0.0.1:1/
 
   screenshots:
     needs: build
@@ -173,7 +170,8 @@ jobs:
           QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
         run: |
-          T=$(grep -ho 'THANKS_SENT_TEXT=[^ ]*' online-suite.log 2>/dev/null | tail -1 | cut -d= -f2-)
+          # العلامات بتطبع من الاختبار فبتظهر في logcat مش في مخرجات gradle
+          T=$(grep -ao 'THANKS_SENT_TEXT=[^ ]*' logcat-instr.txt 2>/dev/null | tail -1 | cut -d= -f2-)
           echo "THANKS_TEXT_FROM_LOG=$T"
           python3 scripts/qa2_pair.py thanks-ui "$T"
       - uses: actions/upload-artifact@v4
@@ -183,6 +181,5 @@ jobs:
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
-            online-suite.log
-            offline-suite.log
+            instrumentation-suite.log
             logcat-instr.txt
