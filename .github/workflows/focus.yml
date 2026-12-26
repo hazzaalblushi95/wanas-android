@@ -190,9 +190,6 @@ jobs:
             instrumentation-suite.log
             logcat-instr.txt
             logcat-suite.txt
-            bg-start-home.log
-            bg-start-kill.log
-            bg-log-home.log
-            bg-log-kill.log
+            bg-log-ui.txt
             install.log
             shots/
