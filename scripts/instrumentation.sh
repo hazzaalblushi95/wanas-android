@@ -19,6 +19,8 @@ gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" 
 RC=$?
 cat instrumentation-suite.log
 echo "===== INSTRUMENTATION_EXIT=$RC ====="
+# لوج السويت لازم يتسحب دلوقتي: الـbuffer بيتلف بعد مراحل الرفع الطويلة
+adb logcat -d -v time > logcat-suite.txt
 
 # العلامات اللي الاختبارات بتطبعها بتظهر في اللوجكات مش في مخرجات gradle
 # لقطة الموجز من الاختبار: بتتكتب في مجلد التطبيق الخارجي وبتتسحب هنا
@@ -33,6 +35,12 @@ tail -3 install.log
 run_bg_phase() {
   MODE="$1"
   echo "----- BG_PHASE $MODE -----"
+  # التطبيق لازم يتفتح مرة واحدة بعد التثبيت: الحزمة اللي متثبتة ولسه ماتفتحتش
+  # بتبقى في حالة stopped، وأندرويد بيمنع أي JobScheduler/WorkManager فيها.
+  adb shell am start -n app.wanas/.MainActivity >/dev/null 2>&1
+  sleep 8
+  adb shell input keyevent KEYCODE_HOME
+  sleep 3
   adb logcat -c
   adb shell am instrument -w -e class app.wanas.BackgroundUploadTest#startUpload \
     -e QA_EMAIL "$QA_EMAIL" -e QA_PASSWORD "$QA_PASSWORD" \
