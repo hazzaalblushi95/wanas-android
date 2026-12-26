@@ -3,7 +3,13 @@ package app.wanas
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.SupabaseClient
@@ -63,7 +69,23 @@ class CreatorTest {
             profileTab[0].performClick()
             rule.waitForIdle()
         }
+        // المدخل جوه قائمة الملف الشخصي — لازم نمرّر لحد ما يبان
+        val scrollables = rule.onAllNodes(hasScrollToNodeAction())
+        runCatching {
+            if (scrollables.fetchSemanticsNodes().isNotEmpty()) {
+                scrollables[0].performScrollToNode(hasContentDescription("لوحة المنشئ"))
+                rule.waitForIdle()
+            }
+        }
+        repeat(8) {
+            if (rule.onAllNodesWithContentDescription("لوحة المنشئ").fetchSemanticsNodes().isEmpty()) {
+                runCatching { scrollables[0].performTouchInput { swipeUp() } }
+                rule.waitForIdle()
+                Thread.sleep(400)
+            }
+        }
         val entry = rule.onAllNodesWithContentDescription("لوحة المنشئ")
+        println("CREATOR_ENTRY_FOUND=" + entry.fetchSemanticsNodes().size)
         assertTrue("the creator entry must be in the profile menu", entry.fetchSemanticsNodes().isNotEmpty())
         entry[0].performClick()
         rule.waitForIdle()
