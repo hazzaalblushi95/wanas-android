@@ -446,6 +446,22 @@ grep -q "شاشة تحديث التطبيق" shots/update-gate.xml && echo "UPDA
 adb exec-out screencap -p > shots/07ce-update-gate.png
 adb shell am force-stop $PKG
 
+echo "=== 4c36) maintenance screen preview (row 291) ==="
+bash scripts/ensure_app.sh
+adb logcat -c >/dev/null 2>&1 || true
+adb shell am force-stop $PKG
+sleep 2
+adb shell am start -n $PKG/app.wanas.MainActivity --es wanasDebugGate maintenance --es wanasDebugMaintenanceMessage "بنرجع بعد ساعة" >/dev/null 2>&1 && echo "MAINTENANCE_LAUNCHED"
+sleep 12
+adb logcat -d | grep -a "WanasMaintenance" | tail -5 > shots/maintenance-log.txt || true
+cat shots/maintenance-log.txt
+grep -q "MAINTENANCE_FORCED debug=true" shots/maintenance-log.txt && echo "MAINTENANCE_SHOWN" || echo "MAINTENANCE_NOT_SHOWN"
+adb shell uiautomator dump /sdcard/mt.xml >/dev/null 2>&1
+adb shell cat /sdcard/mt.xml > shots/maintenance.xml 2>/dev/null || true
+grep -q "شاشة صيانة" shots/maintenance.xml && echo "MAINTENANCE_UI_ON_SCREEN" || echo "MAINTENANCE_UI_MISSING"
+adb exec-out screencap -p > shots/07cf-maintenance.png
+adb shell am force-stop $PKG
+
 bash scripts/ensure_app.sh
 adb logcat -d > shots/logcat-end.txt 2>/dev/null || true
 echo "FOCUS_DONE"

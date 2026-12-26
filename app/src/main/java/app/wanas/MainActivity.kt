@@ -24,6 +24,11 @@ class MainActivity : ComponentActivity() {
                 app.wanas.data.DebugGates.minVersionOverride = it
                 android.util.Log.i("WanasUpdate", "UPDATE_MIN_OVERRIDE min=$it")
             }
+            if (intent?.getStringExtra("wanasDebugGate") == "maintenance") {
+                app.wanas.data.DebugGates.forceMaintenance = true
+                app.wanas.data.DebugGates.maintenanceMessage = intent.getStringExtra("wanasDebugMaintenanceMessage")
+                android.util.Log.i("WanasMaintenance", "MAINTENANCE_DEBUG_INTENT")
+            }
         }
         setContent { WanasApp() }
     }

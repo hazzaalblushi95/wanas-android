@@ -346,6 +346,26 @@ class SupabaseClient(context: Context) {
         return picked
     }
 
+    /** صفوف app_config الخام — بوابة الصيانة (بند ٢٩٠) بتقرا منها. */
+    fun appConfigRows(): org.json.JSONArray? {
+        val url = "${WanasConfig.SUPABASE_URL}/rest/v1/app_config?select=key,value"
+        val request = Request.Builder()
+            .url(url)
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer " + (prefs.getString(KEY_TOKEN, null) ?: WanasConfig.SUPABASE_ANON))
+            .get()
+            .build()
+        return try {
+            http.newCall(request).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                if (!r.isSuccessful) { netLog("appConfigRows", "http ${r.code}"); null } else org.json.JSONArray(body)
+            }
+        } catch (e: Exception) {
+            netLog("appConfigRows", "threw ${e.message}")
+            null
+        }
+    }
+
     /** إعدادات التطبيق من app_config (بند ٢٨٩) — بتتغيّر من السيرفر بدون نسخة جديدة. */
     fun appConfig(): AppUpdate.Config {
         val url = "${WanasConfig.SUPABASE_URL}/rest/v1/app_config?select=key,value"

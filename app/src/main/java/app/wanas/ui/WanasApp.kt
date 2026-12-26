@@ -56,10 +56,12 @@ fun WanasApp() {
         else -> systemDark
     }
     android.util.Log.i("WanasTheme", "mode=$themeMode dark=$dark")
+    SecureWindow(enabled = pin.hasPin())
     WanasTheme(darkTheme = dark) {
         CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
             Surface(modifier = Modifier.fillMaxSize(), color = LocalWanasColors.current.background) {
                 UpdateGate(client = client) {
+                MaintenanceGate(client = client) {
                 when {
                     !booted -> SplashScreen()
                     !unlocked -> AppLockScreen(pin = pin, onUnlocked = { unlocked = true })
@@ -68,6 +70,7 @@ fun WanasApp() {
                         client.signOut()
                         signedIn = false
                     })
+                }
                 }
                 }
             }

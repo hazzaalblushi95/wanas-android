@@ -122,4 +122,11 @@ object DebugGates {
     /** تجاوز الحد الأدنى في نسخة التصحيح بس — عشان نجرّب مسار القفل الحقيقي من غير ما نلمس app_config. */
     @Volatile
     var minVersionOverride: String? = null
+
+    /** معاينة شاشة الصيانة (بند ٢٩٠) من intent في نسخة التصحيح بس. */
+    @Volatile
+    var forceMaintenance: Boolean = false
+
+    @Volatile
+    var maintenanceMessage: String? = null
 }
