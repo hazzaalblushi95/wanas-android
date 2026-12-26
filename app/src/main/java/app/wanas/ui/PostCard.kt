@@ -86,10 +86,13 @@ fun PostCard(
     onToggleReaction: (String?) -> Unit = {},
     onShowReactors: () -> Unit = {},
     onShare: () -> Unit = {},
+    /** إرسال هدية ونس (١/٥/١٠/٢٥/٥٠/١٠٠ نقطة) — الرصيد بيتحقق على السيرفر. */
+    onSendGift: (Int) -> Unit = {},
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var pickerOpen by remember { mutableStateOf(false) }
     var downloadOpen by remember { mutableStateOf(false) }
+    var giftOpen by remember { mutableStateOf(false) }
     val c = LocalWanasColors.current
     if (downloadOpen) DownloadSheet(post = post, onClose = { downloadOpen = false })
     Column(
@@ -286,8 +289,74 @@ fun PostCard(
             }
         }
 
+        if (giftOpen) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { giftOpen = false },
+                title = { Text("ابعت هدية ونس", color = c.text) },
+                text = {
+                    Column {
+                        Text(
+                            "الهدية بتتخصم من نقاطك وتتحسب للمنشئ. الرصيد بيتحقق على السيرفر.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.muted,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            app.wanas.data.GIFT_AMOUNTS.take(3).forEach { amount ->
+                                Text(
+                                    amount.toString(),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = c.text,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(c.surface2)
+                                        .clickable { giftOpen = false; onSendGift(amount) }
+                                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                                        .semantics { contentDescription = "هدية " + amount },
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            app.wanas.data.GIFT_AMOUNTS.drop(3).forEach { amount ->
+                                Text(
+                                    amount.toString(),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = c.text,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(c.surface2)
+                                        .clickable { giftOpen = false; onSendGift(amount) }
+                                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                                        .semantics { contentDescription = "هدية " + amount },
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Text(
+                        "إلغاء",
+                        color = c.muted,
+                        modifier = Modifier.clickable { giftOpen = false }.padding(8.dp),
+                    )
+                },
+            )
+        }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable { giftOpen = true }
+                    .semantics { contentDescription = "هدية ونس" }
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("\uD83C\uDF81", fontSize = 13.sp, color = c.muted)
+                Spacer(Modifier.width(4.dp))
+                Text("هدية", style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
+            }
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))

@@ -517,6 +517,14 @@ private fun HomeTab(client: SupabaseClient, profile: Profile?, loading: Boolean)
                         shareTarget = post
                         composerOpen = true
                     },
+                    onSendGift = { amount ->
+                        scope.launch {
+                            val err = withContext(Dispatchers.IO) {
+                                client.sendGift(post.authorId, post.id, amount, "هدية ونس على منشور")
+                            }
+                            android.util.Log.i("WanasCreator", "GIFT_RESULT amount=$amount err=" + (err ?: "ok"))
+                        }
+                    },
                     onShowReactors = {
                         reactorSheetFor = post.id
                         reactorList = emptyList()

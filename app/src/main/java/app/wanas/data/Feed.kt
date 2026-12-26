@@ -9,6 +9,8 @@ data class FeedPost(
     val authorUsername: String?,
     val verified: Boolean,
     val tone: String? = null,
+    /** صاحب البوست — محتاجه للهدايا (recipient_id). */
+    val authorId: String = "",
     val body: String,
     val mediaType: String?,
     val mediaPath: String?,
@@ -49,6 +51,7 @@ internal fun parsePost(o: JSONObject): FeedPost {
         authorUsername = username.ifEmpty { null },
         verified = profile?.optBoolean("is_verified") == true,
         tone = profile?.optString("verification_tone")?.takeIf { it.isNotEmpty() && it != "null" },
+        authorId = o.optString("author_id"),
         body = o.optString("body"),
         mediaType = mediaType,
         mediaPath = mediaUrl,
