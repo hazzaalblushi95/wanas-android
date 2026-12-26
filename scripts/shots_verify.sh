@@ -33,6 +33,7 @@ sleep 14
 adb logcat -d | grep -a "WanasDeepLink" | tail -8 > shots/deeplink-profile-log.txt || true
 cat shots/deeplink-profile-log.txt
 grep -q "DEEPLINK_PROFILE username=wanasskel062697 .*found=true" shots/deeplink-profile-log.txt && echo "DEEPLINK_PROFILE_OK" || echo "DEEPLINK_PROFILE_FAILED"
+bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
 adb shell uiautomator dump /sdcard/dl.xml >/dev/null 2>&1
 adb shell cat /sdcard/dl.xml > shots/deeplink-profile.xml 2>/dev/null || true
 grep -q "شاشة بروفايل من رابط" shots/deeplink-profile.xml && echo "DEEPLINK_PROFILE_UI_ON_SCREEN" || echo "DEEPLINK_PROFILE_UI_MISSING"
@@ -57,6 +58,7 @@ sleep 12
 adb logcat -d | grep -a "WanasUpdate" | tail -6 > shots/update-gate-log.txt || true
 cat shots/update-gate-log.txt
 grep -q "min=2.1.0 block=true minSource=debug" shots/update-gate-log.txt && echo "UPDATE_GATE_BLOCKED_BY_MIN" || echo "UPDATE_GATE_BLOCK_NOT_PROVEN"
+bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
 adb shell uiautomator dump /sdcard/ug.xml >/dev/null 2>&1
 adb shell cat /sdcard/ug.xml > shots/update-gate.xml 2>/dev/null || true
 grep -q "شاشة تحديث التطبيق" shots/update-gate.xml && echo "UPDATE_GATE_UI_ON_SCREEN" || echo "UPDATE_GATE_UI_MISSING"
@@ -70,10 +72,12 @@ adb logcat -c >/dev/null 2>&1 || true
 adb shell am force-stop $PKG
 sleep 2
 adb shell am start -n $PKG/app.wanas.MainActivity --es wanasDebugGate maintenance --es wanasDebugMaintenanceMessage "'بنرجع بعد ساعة'" --es wanasDebugMaintenanceUntil "'2026-12-27 02:00'" >/dev/null 2>&1 && echo "MAINTENANCE_LAUNCHED"
-sleep 12
+sleep 16
+bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
 adb logcat -d | grep -a "WanasMaintenance" | tail -5 > shots/maintenance-log.txt || true
 cat shots/maintenance-log.txt
 grep -q "MAINTENANCE_FORCED debug=true" shots/maintenance-log.txt && echo "MAINTENANCE_SHOWN" || echo "MAINTENANCE_NOT_SHOWN"
+bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
 adb shell uiautomator dump /sdcard/mt.xml >/dev/null 2>&1
 adb shell cat /sdcard/mt.xml > shots/maintenance.xml 2>/dev/null || true
 grep -q "شاشة صيانة" shots/maintenance.xml && echo "MAINTENANCE_UI_ON_SCREEN" || echo "MAINTENANCE_UI_MISSING"
