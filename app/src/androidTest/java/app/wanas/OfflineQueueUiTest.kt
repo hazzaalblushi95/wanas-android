@@ -3,6 +3,7 @@ package app.wanas
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -29,7 +30,7 @@ class OfflineQueueUiTest {
     private fun arg(key: String): String =
         InstrumentationRegistry.getArguments().getString(key) ?: ""
 
-    private fun waitFor(by: By, timeout: Long): UiObject2? =
+    private fun waitFor(by: BySelector, timeout: Long): UiObject2? =
         device.wait(Until.findObject(by), timeout)
 
     private fun signInIfNeeded() {
