@@ -1641,6 +1641,71 @@ class SupabaseClient(context: Context) {
         return withSignedMedia(token, posts)
     }
 
+    // ===== الأصدقاء (بند ٢٩٣) =====
+
+    /** كل صداقاتي كمعرّفات — من `friends` (user_a/user_b). */
+    fun friendIds(): List<String> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val raw = authedGet("/rest/v1/friends?select=user_a,user_b&or=(user_a.eq.$uid,user_b.eq.$uid)&limit=1000")
+            ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            val ids = ArrayList<String>()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                Friends.otherUser(o.optString("user_a"), o.optString("user_b"), uid)?.let { ids += it }
+            }
+            Friends.cleanIds(ids, uid)
+        } catch (e: Exception) {
+            netLog("friendIds", "threw ${e.message}")
+            emptyList()
+        }
+    }
+
+    /** طلبات الصداقة الواردة المعلّقة. */
+    fun friendRequests(): List<Friends.Request> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val raw = authedGet(
+            "/rest/v1/friend_requests?select=id,from_user&to_user=eq.$uid&status=eq.pending&limit=100",
+        ) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            val out = ArrayList<Friends.Request>()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out += Friends.Request(
+                    id = o.optString("id"),
+                    fromUser = o.optString("from_user"),
+                    name = null,
+                    username = null,
+                )
+            }
+            android.util.Log.i("WanasFriends", "FRIEND_REQUESTS count=${out.size}")
+            out
+        } catch (e: Exception) {
+            netLog("friendRequests", "threw ${e.message}")
+            emptyList()
+        }
+    }
+
+    /** إرسال طلب صداقة (RPC زي RN). */
+    fun sendFriendRequest(toUser: String): Boolean {
+        val res = authedSend("POST", "/rest/v1/rpc/send_friend_request", JSONObject().put("p_to_user", toUser).toString())
+        android.util.Log.i("WanasFriends", "FRIEND_REQUEST_SENT to=$toUser http=${res.first}")
+        return res.first in 200..299
+    }
+
+    /** قبول/رفض طلب صداقة (RPC زي RN). */
+    fun respondFriendRequest(requestId: String, accept: Boolean): Boolean {
+        val payload = JSONObject()
+            .put("p_request_id", requestId)
+            .put("p_status", if (accept) "accepted" else "declined")
+            .toString()
+        val res = authedSend("POST", "/rest/v1/rpc/respond_friend_request", payload)
+        android.util.Log.i("WanasFriends", "FRIEND_REQUEST_RESPOND id=$requestId accept=$accept http=${res.first}")
+        return res.first in 200..299
+    }
+
     /** منشورات حساب تاني (بند ٢٨٨) — بروفايل من رابط لازم يورّي شغل صاحبه. */
     fun postsByAuthor(authorId: String, limit: Int = 30): List<FeedPost> {
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()

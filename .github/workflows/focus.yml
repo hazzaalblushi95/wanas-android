@@ -234,6 +234,14 @@ jobs:
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         run: python3 scripts/mod_admin_revoke.py
 
+      - name: Check friends read/write with two real sessions (item 293)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: python3 scripts/check_friends_rw.py
       - name: Check profiles read/write with a real session (item 292)
         if: always()
         env:
