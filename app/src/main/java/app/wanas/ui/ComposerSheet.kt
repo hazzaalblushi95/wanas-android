@@ -105,16 +105,13 @@ fun ComposerSheet(
                                 }
                                 val ok = withContext(Dispatchers.IO) { client.createPost(text.trim(), sharedPost?.id) }
                                 if (!ok) {
-                                    val queued = withContext(Dispatchers.IO) {
-                                        if (!UploadQueue.isOnline(ctx)) {
-                                            UploadQueue.enqueue(ctx, text.trim(), sharedPost?.id)
-                                            true
-                                        } else {
-                                            false
-                                        }
-                                    }
+                                    // أي فشل في النشر = البوست بيتحفظ في الطابور. الاعتماد على
+                                    // ConnectivityManager وحده بيضيّع البوست لما النت يبقى «ظاهر»
+                                    // لكن الطلبات نفسها فاشلة (بروكسي/DNS/سيرفر واقع).
+                                    withContext(Dispatchers.IO) { UploadQueue.enqueue(ctx, text.trim(), sharedPost?.id) }
                                     busy = false
-                                    if (queued) error = "النت قطع — البوست في الطابور وهينشر لوحده." else error = "النشر ماحصلش. جرّب تاني."
+                                    error = "النشر ماحصلش — البوست في الطابور وهينشر لوحده لما النت يرجع."
+                                    android.util.Log.i("WanasUpload", "publish failed -> queued")
                                     return@launch
                                 }
                                 busy = false
