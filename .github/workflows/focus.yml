@@ -189,7 +189,9 @@ jobs:
             app/build/outputs/androidTest-results/
             instrumentation-suite.log
             logcat-instr.txt
-            bg-start.log
-            bg-log.txt
+            bg-start-home.log
+            bg-start-kill.log
+            bg-log-home.log
+            bg-log-kill.log
             install.log
             shots/
