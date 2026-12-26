@@ -162,7 +162,8 @@ def main():
     # مجلس: غرفة خاصة live بمالكها QA
     st, room = call("/rest/v1/majlis_rooms", "POST",
                     {"host_id": uid, "title": "ci probe room", "visibility": "private",
-                     "is_live": True, "status": "live", "kind": "voice"}, TOKEN)
+                     "is_live": True, "status": "live", "kind": "voice",
+                     "settings": {"qa": True}}, TOKEN)
     room_id = room[0]["id"] if st in (200, 201) and isinstance(room, list) and room else None
     print("MAJLIS_ROOM=%s" % ("ok" if room_id else "http_%d %s" % (st, msg(room))))
     if room_id:
