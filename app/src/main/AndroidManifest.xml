@@ -35,6 +35,14 @@
                 <data android:scheme="wanas" android:host="post" />
                 <data android:scheme="wanas" android:host="u" />
             </intent-filter>
+            <!-- روابط المشاركة الحقيقية (نفس app.config.ts في RN): الدومين الحالي والقديم -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="wanas.surge.sh" android:pathPrefix="/" />
+                <data android:scheme="https" android:host="aiproaz2026-jpg.github.io" android:pathPrefix="/" />
+            </intent-filter>
             <!-- روابط الويب: https://wanas.app/p/<id> و /u/<username> -->
             <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />

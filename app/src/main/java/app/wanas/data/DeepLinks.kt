@@ -31,15 +31,23 @@ object DeepLinks {
             scheme == "wanas" && host == "post" && segments.isNotEmpty() -> "post:" + segments[0]
             // wanas://u/<username>
             scheme == "wanas" && host == "u" && segments.isNotEmpty() -> "profile:" + segments[0]
-            // https://wanas.app/p/<id> أو /post/<id>
-            (scheme == "https" || scheme == "http") && host.endsWith("wanas.app") &&
+            // روابط الويب: wanas.app (القديم) + دومينات المشاركة الحقيقية (wanas.surge.sh و github.io)
+            (scheme == "https" || scheme == "http") && isShareHost(host) &&
                 segments.size >= 2 && (segments[0] == "p" || segments[0] == "post") ->
                 "post:" + segments[1]
-            (scheme == "https" || scheme == "http") && host.endsWith("wanas.app") &&
+            (scheme == "https" || scheme == "http") && isShareHost(host) &&
                 segments.size >= 2 && segments[0] == "u" -> "profile:" + segments[1]
+            (scheme == "https" || scheme == "http") && isShareHost(host) &&
+                segments.size >= 2 && segments[0] == "user" -> "userid:" + segments[1]
             else -> null
         }
     }
+
+    /** كل الدومينات اللي بنشارك بيها فعليًا (نفس WEB_BASE و LEGACY_WEB_BASE في RN). */
+    fun isShareHost(host: String): Boolean =
+        host.endsWith("wanas.app") ||
+            host == "wanas.surge.sh" ||
+            host == "aiproaz2026-jpg.github.io"
 
     /** بيتنادى من MainActivity لما التطبيق يتفتح برابط. */
     fun handle(raw: String?): Boolean {

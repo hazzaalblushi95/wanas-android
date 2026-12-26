@@ -403,6 +403,21 @@ else
   echo "DEEPLINK_NO_POST_ID"
 fi
 
+echo "=== 4c34) deep link: open a profile from a link (row 288) ==="
+bash scripts/ensure_app.sh
+adb logcat -c >/dev/null 2>&1 || true
+adb shell am force-stop $PKG
+sleep 2
+adb shell am start -a android.intent.action.VIEW -d "wanas://u/wanasskel062697" $PKG >/dev/null 2>&1 && echo "DEEPLINK_PROFILE_LAUNCHED"
+sleep 14
+adb logcat -d | grep -a "WanasDeepLink" | tail -8 > shots/deeplink-profile-log.txt || true
+cat shots/deeplink-profile-log.txt
+if grep -q "DEEPLINK_PROFILE username=wanasskel062697 found=true" shots/deeplink-profile-log.txt; then echo "DEEPLINK_PROFILE_OK"; else echo "DEEPLINK_PROFILE_FAILED"; fi
+adb shell uiautomator dump /sdcard/dl.xml >/dev/null 2>&1
+adb shell cat /sdcard/dl.xml > shots/deeplink-profile.xml 2>/dev/null || true
+grep -q "شاشة بروفايل من رابط" shots/deeplink-profile.xml && echo "DEEPLINK_PROFILE_UI_ON_SCREEN" || echo "DEEPLINK_PROFILE_UI_MISSING"
+adb exec-out screencap -p > shots/07cd-deeplink-profile.png
+
 bash scripts/ensure_app.sh
 adb logcat -d > shots/logcat-end.txt 2>/dev/null || true
 echo "FOCUS_DONE"

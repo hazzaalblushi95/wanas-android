@@ -151,10 +151,9 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             val t = app.wanas.data.DeepLinks.take()
             if (t != null) {
                 android.util.Log.i("WanasDeepLink", "target=$t")
-                if (t.startsWith("post:")) {
+                if (t.startsWith("post:") || t.startsWith("profile:") || t.startsWith("userid:")) {
                     deepTarget = t
                 } else {
-                    // روابط البروفايل لسه مش مربوطة بشاشة — بنسجّلها بدل ما نكسر حاجة
                     android.util.Log.i("WanasDeepLink", "DEEPLINK_UNHANDLED target=$t")
                 }
             }
@@ -217,6 +216,24 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
         val target = deepTarget
         if (target != null && target.startsWith("post:")) {
             SinglePostScreen(client = client, postId = target.removePrefix("post:"), onBack = { deepTarget = null })
+            return@Column
+        }
+        if (target != null && target.startsWith("profile:")) {
+            PublicProfileScreen(
+                client = client,
+                username = target.removePrefix("profile:"),
+                userId = null,
+                onBack = { deepTarget = null },
+            )
+            return@Column
+        }
+        if (target != null && target.startsWith("userid:")) {
+            PublicProfileScreen(
+                client = client,
+                username = null,
+                userId = target.removePrefix("userid:"),
+                onBack = { deepTarget = null },
+            )
             return@Column
         }
         if (showNotifs) {

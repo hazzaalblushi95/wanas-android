@@ -73,3 +73,106 @@ fun SinglePostScreen(client: SupabaseClient, postId: String, onBack: () -> Unit)
         Spacer(Modifier.height(20.dp))
     }
 }
+
+/** مشاركة رابط بالشيت بتاع أندرويد (بند ٢٨٨) — نفس نص RN بالحرف. */
+fun shareWanasLink(context: android.content.Context, path: String, snippet: String? = null, username: String? = null) {
+    val text = app.wanas.data.Links.shareText(path, snippet, username)
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(android.content.Intent.EXTRA_TEXT, text)
+    }
+    android.util.Log.i("WanasDeepLink", "SHARE_SHEET path=$path len=${text.length}")
+    context.startActivity(android.content.Intent.createChooser(send, "مشاركة الرابط"))
+}
+
+/** بروفايل حد من رابط (wanas://u/<username> أو https://wanas.surge.sh/u/<username>) — بند ٢٨٨. */
+@Composable
+fun PublicProfileScreen(
+    client: SupabaseClient,
+    username: String?,
+    userId: String?,
+    onBack: () -> Unit,
+) {
+    val c = LocalWanasColors.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var profile by remember { mutableStateOf<app.wanas.data.Profile?>(null) }
+    var loaded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(username, userId) {
+        val found = withContext(Dispatchers.IO) {
+            if (!username.isNullOrBlank()) client.profileByUsername(username) else client.profileById(userId)
+        }
+        profile = found
+        loaded = true
+        android.util.Log.i(
+            "WanasDeepLink",
+            "DEEPLINK_PROFILE username=$username userId=$userId found=${found != null} name=${found?.username}",
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.background)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+            .semantics { contentDescription = "شاشة بروفايل من رابط" },
+    ) {
+        Text(
+            Lang.t("common.back"),
+            style = MaterialTheme.typography.labelLarge,
+            color = c.goldText,
+            modifier = Modifier
+                .clickable { onBack() }
+                .padding(vertical = 6.dp)
+                .semantics { contentDescription = "رجوع من رابط البروفايل" },
+        )
+        Spacer(Modifier.height(8.dp))
+        val p = profile
+        when {
+            !loaded -> Text("…", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            p == null -> Text(
+                "الحساب مش موجود — يمكن غيّر اسمه أو الرابط غلط",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+            )
+            else -> {
+                Text(
+                    p.displayName ?: p.username.orEmpty(),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = c.text,
+                )
+                if (!p.username.isNullOrBlank()) {
+                    Text("@" + p.username, style = MaterialTheme.typography.bodySmall, color = c.goldText)
+                }
+                if (!p.bio.isNullOrBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(p.bio, style = MaterialTheme.typography.bodyMedium, color = c.text)
+                }
+                val meta = listOfNotNull(p.city, p.work, p.education).filter { it.isNotBlank() }
+                if (meta.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = c.muted)
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    "مشاركة الرابط",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = c.goldText,
+                    modifier = Modifier
+                        .clickable {
+                            shareWanasLink(
+                                context,
+                                app.wanas.data.Links.profilePath(p.id, p.username),
+                                p.bio,
+                                p.username,
+                            )
+                        }
+                        .padding(vertical = 8.dp)
+                        .semantics { contentDescription = "مشاركة رابط البروفايل" },
+                )
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+    }
+}

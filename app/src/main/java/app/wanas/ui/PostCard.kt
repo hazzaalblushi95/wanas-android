@@ -374,6 +374,31 @@ fun PostCard(
                     fontSize = 11.sp,
                 )
             }
+            // رابط المنشور (بند ٢٨٨): شيت المشاركة بنص ونس الحقيقي
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable {
+                        shareWanasLink(
+                            ctx,
+                            app.wanas.data.Links.postPath(post.id),
+                            post.body,
+                            post.authorUsername,
+                        )
+                    }
+                    .semantics { contentDescription = "مشاركة رابط المنشور" }
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("\uD83D\uDD17", fontSize = 12.sp, color = c.muted)
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = "رابط",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                    fontSize = 11.sp,
+                )
+            }
             if (post.mediaType == "image" || post.mediaType == "video") {
                 Row(
                     modifier = Modifier

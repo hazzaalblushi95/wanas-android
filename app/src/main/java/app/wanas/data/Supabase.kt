@@ -296,6 +296,57 @@ class SupabaseClient(context: Context) {
     }
 
 
+    /** بروفايل أي حد من رابطه (بند ٢٨٨): بالـusername أو بالـid. */
+    fun profileByUsername(username: String?): Profile? =
+        profileBy("username=eq." + android.net.Uri.encode(username.orEmpty().trim().removePrefix("@")))
+
+    fun profileById(id: String?): Profile? =
+        profileBy("id=eq." + android.net.Uri.encode(id.orEmpty().trim()))
+
+    private fun profileBy(filter: String): Profile? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        if (filter.endsWith("eq.")) return null
+        val url = "${WanasConfig.SUPABASE_URL}/rest/v1/profiles" +
+            "?select=id,display_name,username,avatar_url,cover_url,bio,link_url,city,work,education,social_status,is_verified,verification_tone" +
+            "&$filter&limit=1"
+        val request = Request.Builder()
+            .url(url)
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .get()
+            .build()
+        return try {
+            http.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) null else {
+                    val array = JSONArray(body)
+                    if (array.length() == 0) null else {
+                        val row = array.getJSONObject(0)
+                        fun str(k: String): String? = row.optString(k).takeIf { it.isNotEmpty() && it != "null" }
+                        Profile(
+                            id = row.optString("id"),
+                            displayName = str("display_name"),
+                            username = str("username"),
+                            avatarUrl = str("avatar_url"),
+                            coverUrl = str("cover_url"),
+                            bio = str("bio"),
+                            linkUrl = str("link_url"),
+                            city = str("city"),
+                            work = str("work"),
+                            education = str("education"),
+                            socialStatus = str("social_status"),
+                            verified = row.optBoolean("is_verified", false),
+                            tone = str("verification_tone"),
+                        )
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            netLog("profileBy", "threw ${e.message}")
+            null
+        }
+    }
+
     /** أرقام ركنك: عدد المنشورات والمتابعين واللي بتتابعهم. */
     fun profileStats(): Triple<Int, Int, Int>? {
         val token = prefs.getString(KEY_TOKEN, null) ?: return null
