@@ -275,18 +275,18 @@ fun PublicProfileScreenV2(
                             .background(c.goldSoft),
                         contentAlignment = Alignment.Center,
                     ) {
+                        // الحرف دايمًا تحت — لو الصورة مش موجودة أو فشلت تحميلها يفضل ظاهر
+                        Text(
+                            (p.displayName ?: p.username ?: "و").trim().take(1),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = c.goldText,
+                        )
                         if (!p.avatarUrl.isNullOrBlank()) {
                             coil.compose.AsyncImage(
                                 model = p.avatarUrl,
                                 contentDescription = "صورة البروفايل",
                                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
-                            )
-                        } else {
-                            Text(
-                                (p.displayName ?: p.username ?: "و").trim().take(1),
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = c.goldText,
                             )
                         }
                     }
