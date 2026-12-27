@@ -111,6 +111,8 @@ internal class VoiceSession(val kind: String, val id: String, val mode: String? 
     var camOn by mutableStateOf(false)
     var remoteVideo by mutableStateOf<VideoTrack?>(null)
     var localVideo by mutableStateOf<VideoTrack?>(null)
+    /** اللي بيتكلموا دلوقتي (identity من LiveKit). */
+    var speakers by mutableStateOf<Set<String>>(emptySet())
 
     private var room: Room? = null
     private var job: Job? = null
@@ -143,12 +145,15 @@ internal class VoiceSession(val kind: String, val id: String, val mode: String? 
                                 if (t is VideoTrack) remoteVideo = t
                             }
                             is RoomEvent.TrackUnsubscribed -> remoteVideo = null
+                            is RoomEvent.ActiveSpeakersChanged ->
+                                speakers = event.speakers.mapNotNull { it.identity?.value }.toSet()
                             is RoomEvent.Disconnected -> {
                                 status = "idle"
                                 micOn = false
                                 camOn = false
                                 remoteVideo = null
                                 localVideo = null
+                                speakers = emptySet()
                             }
                             else -> {}
                         }
@@ -217,6 +222,7 @@ internal class VoiceSession(val kind: String, val id: String, val mode: String? 
         camOn = false
         remoteVideo = null
         localVideo = null
+        speakers = emptySet()
     }
 }
 

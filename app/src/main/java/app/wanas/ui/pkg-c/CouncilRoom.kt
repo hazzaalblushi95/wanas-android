@@ -207,15 +207,10 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
     val c = LocalWanasColors.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var note by remember { mutableStateOf<String?>(null) }
     val me = remember { api.myId() }
     val voice = rememberVoiceSession("council", roomId)
-    val askAudio = rememberMediaPermission(camera = false) { granted ->
-        if (granted) voice.connect(ctx.applicationContext, scope) else note = StringsC.t("voice.permission")
-    }
 
     var info by remember { mutableStateOf<CouncilInfo?>(null) }
-    val live = info?.live == true
     var members by remember { mutableStateOf<List<CouncilPerson>>(emptyList()) }
     var messages by remember { mutableStateOf<List<CouncilMessage>>(emptyList()) }
     var questions by remember { mutableStateOf<List<CouncilQuestion>>(emptyList()) }
@@ -225,6 +220,7 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
     var avatars by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var tab by remember { mutableStateOf("chat") }
     var draft by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<String?>(null) }
     var loaded by remember { mutableStateOf(false) }
@@ -275,10 +271,6 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
         }
     }
 
-    LaunchedEffect(isMember, live) {
-        if (isMember && live && voice.status == "idle") askAudio()
-    }
-
     // الحركة السريعة (رسائل/أسئلة/تصويت) كل ٦ ثواني، والأعضاء/حالة الإيد كل ٢٥ —
     // عشان الغرفة المفتوحة ما تعملش ٥ طلبات كل ٧ ثواني على بيانات الموبايل.
     LaunchedEffect(roomId) {
@@ -324,6 +316,17 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
         return avatars[path]
     }
 
+    val live = info?.live == true
+
+    // الصوت: بنطلبه بعد ما الأعضاء وحالة الغرفة يبقوا معروفين، عشان الإذن ما يتطلبش بدري.
+    val askAudio = rememberMediaPermission(camera = false) { granted ->
+        if (granted) voice.connect(ctx.applicationContext, scope) else note = StringsC.t("voice.permission")
+    }
+
+    // أول ما أبقى عضو في غرفة شغالة، اطلب إذن الصوت واتوصل.
+    LaunchedEffect(isMember, live) {
+        if (isMember && live && voice.status == "idle") askAudio()
+    }
 
     // الخروج من الشاشة وأنا عضو = خروج من الغرفة فعلًا، وإلا العدّاد بيكبر بمستمعين وهميين.
     fun exitRoom() {
@@ -427,6 +430,7 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
             members = members,
             me = me,
             picked = questions.firstOrNull { it.picked }?.body,
+            speakers = voice.speakers,
             avatarUrl = { avatarUrl(it) },
         )
 
@@ -811,6 +815,7 @@ private fun Stage(
     members: List<CouncilPerson>,
     me: String?,
     picked: String?,
+    speakers: Set<String>,
     avatarUrl: (String?) -> String?,
 ) {
     val c = LocalWanasColors.current
@@ -842,7 +847,7 @@ private fun Stage(
             shown.forEach { p ->
                 if (info == null || p.userId != info.hostId) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Avatar(name = p.name, url = avatarUrl(p.avatar), size = 44)
+                        Avatar(name = p.name, url = avatarUrl(p.avatar), size = 44, ring = p.userId in speakers)
                         Spacer(Modifier.height(4.dp))
                         Text(
                             if (me != null && p.userId == me) "انت" else p.name,
