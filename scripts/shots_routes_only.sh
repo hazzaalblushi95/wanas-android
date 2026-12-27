@@ -9,8 +9,25 @@ adb shell cmd uimode night yes || true
 bash scripts/ensure_app.sh || true
 
 mkdir -p shots
+# دايلوجات النظام (ANR) مش جزء من التطبيق وبتغطي الشاشة في اللقطات وفي الفحص
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
 : > shots/markers.txt
 mark () { echo "$1" | tee -a shots/markers.txt; }
+
+# دايلوج النظام ("Pixel Launcher isn't responding") بيقعد فوق التطبيق ويخلي كل فحص
+# يقرا الدايلوج بدل الشاشة. بنقفله ونعيد القراءة قبل أي حكم.
+dump_ui () {
+  local out="$1"
+  local t
+  for t in 1 2 3; do
+    bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+    adb shell cat /sdcard/ui.xml > "$out" 2>/dev/null || true
+    if ! grep -q "isn't responding" "$out" 2>/dev/null; then return 0; fi
+    sleep 3
+  done
+  return 0
+}
 
 echo "##### routes-only: login بالتوكن (مش بالكتابة) — الكتابة كانت بتتلخبط لما النظام يطلع دايلوج ANR"
 TOK=$(python3 scripts/get_token.py 2>/dev/null | head -1)
@@ -38,21 +55,24 @@ if [ -n "$TOK" ]; then
   # مفيش إعادة تشغيل هنا: التطبيق لازم يوجّه للرئيسية لوحده أول ما يحفظ الجلسة.
   # لو احتاج restart يبقى ده عطل في التطبيق، والماركر تحت هو اللي بيثبته.
   bash scripts/wait_home.sh >/dev/null 2>&1 || true
-  if adb shell uiautomator dump /sdcard/ah.xml >/dev/null 2>&1 && adb shell cat /sdcard/ah.xml 2>/dev/null | grep -q "الموجز"; then
+  dump_ui shots/after-link.xml
+  if grep -q "الموجز" shots/after-link.xml 2>/dev/null; then
     mark "HOME_AFTER_LINK ok=true"
   else
     mark "HOME_AFTER_LINK ok=false"
   fi
 fi
 
-if adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1 && adb shell cat /sdcard/chk.xml 2>/dev/null | grep -q "الموجز"; then
+dump_ui shots/login-check.xml
+if grep -q "الموجز" shots/login-check.xml 2>/dev/null; then
   mark "LOGIN_OK"
 else
   echo "LOGIN_FALLBACK — محاولة دخول بالكتابة"
   bash scripts/clear_dialog.sh || true
   login_with_typing
   bash scripts/wait_home.sh >/dev/null 2>&1 || true
-  if adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1 && adb shell cat /sdcard/chk.xml 2>/dev/null | grep -q "الموجز"; then
+  dump_ui shots/login-check2.xml
+  if grep -q "الموجز" shots/login-check2.xml 2>/dev/null; then
     mark "LOGIN_RETRY ok=true"
   else
     mark "LOGIN_RETRY ok=false"
@@ -96,8 +116,7 @@ sleep 12
 DL_OK=false
 for try in 1 2 3; do
   bash scripts/wait_home.sh >/dev/null 2>&1 || true
-  adb shell uiautomator dump /sdcard/home.xml >/dev/null 2>&1 || true
-  adb shell cat /sdcard/home.xml > shots/home-ui.xml 2>/dev/null || true
+  dump_ui shots/home-ui.xml
   if grep -q "تنزيل" shots/home-ui.xml; then DL_OK=true; break; fi
   sleep 5
 done
