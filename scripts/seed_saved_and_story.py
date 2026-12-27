@@ -46,7 +46,14 @@ if post_id:
     s, d = req("/rest/v1/saves", {"user_id": uid, "post_id": post_id}, headers={**auth, "Prefer": "resolution=merge-duplicates"})
     print("SAVE", s, str(d)[:120])
 
-# ٢) قصة: صورة حقيقية على نفس مسار الشات + صف في stories
+# ٢) قصة: نمسح أي قصة سييد قديمة الأول عشان ما تتكررش في اللقطات
+s, d = req("/rest/v1/stories?caption=eq.قصة تجريبية للاختبار&select=id", headers=auth)
+if s == 200:
+    old_rows = json.loads(d)
+    for row in old_rows:
+        c, _ = req("/rest/v1/stories?id=eq." + row["id"], headers={**auth, "Prefer": "return=minimal"}, method="DELETE")
+        print("STORY_CLEANED", row["id"], c)
+
 img = "scripts/assets/carousel-1.png"
 if os.path.exists(img):
     blob = open(img, "rb").read()

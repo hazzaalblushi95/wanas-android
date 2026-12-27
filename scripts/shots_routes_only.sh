@@ -59,7 +59,19 @@ shot_route () {
   echo "ROUTE_SHOT $route -> shots/route-${label}.png"
 }
 
-if [ -n "$ROOM" ]; then shot_route "/council/$ROOM" council; else echo "ROUTE_SKIP council (no room id)"; fi
+if [ -n "$ROOM" ]; then
+  # نلتقط لوج الصوت حوالين فتح غرفة المجلس — إثبات هل التطبيق بيحاول يتصل بـLiveKit
+  adb logcat -c >/dev/null 2>&1 || true
+  shot_route "/council/$ROOM" council
+  sleep 5
+  adb logcat -d > shots/voice.txt 2>/dev/null || true
+  VOICE_LINES=$(grep -ac "WanasVoice" shots/voice.txt || true)
+  echo "VOICE_CLIENT lines=$VOICE_LINES"
+  grep -a "WanasVoice" shots/voice.txt | tail -8 | cut -c1-180 || true
+  if grep -aq "WanasVoice: connected" shots/voice.txt; then echo "VOICE_CONNECTED ok=true"; else echo "VOICE_CONNECTED ok=false"; fi
+else
+  echo "ROUTE_SKIP council (no room id)"
+fi
 shot_route "/discover" discover
 shot_route "/saved" saved
 shot_route "/notifications" notifications
