@@ -156,7 +156,10 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: timeout 600 bash scripts/shots_routes_only.sh || echo "ROUTES_ONLY_NONFATAL=yes"
+          ram-size: 4096M
+          cores: 2
+          emulator-options: -no-snapshot -no-boot-anim -gpu swiftshader_indirect
+          script: timeout 900 bash scripts/shots_routes_only.sh || echo "ROUTES_ONLY_NONFATAL=yes"
       - name: Upload route shots
         if: always()
         uses: actions/upload-artifact@v4

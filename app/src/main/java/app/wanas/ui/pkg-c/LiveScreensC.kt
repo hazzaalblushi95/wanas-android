@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
-import app.wanas.ui.LtrText
+import app.wanas.ui.pkg_a.arNum
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -175,7 +175,7 @@ fun LiveIdContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = nul
                         Column(Modifier.weight(1f)) {
                             Text(s.title, style = MaterialTheme.typography.titleSmall, color = c.text)
                             Text(
-                                s.hostName + " · " + s.peakViewers + " " + StringsC.t("live.viewers"),
+                                s.hostName + " · " + arNum(s.peakViewers) + " " + StringsC.t("live.viewers"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = c.muted,
                             )
@@ -317,7 +317,7 @@ private fun LiveRoom(
                     }
                 }
                 Text(
-                    (session?.hostName ?: "…") + " · " + (session?.peakViewers ?: 0) + " " + StringsC.t("live.viewers"),
+                    (session?.hostName ?: "…") + " · " + arNum(session?.peakViewers ?: 0) + " " + StringsC.t("live.viewers"),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                 )

@@ -48,6 +48,7 @@ import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
 import app.wanas.ui.LtrText
+import app.wanas.ui.pkg_a.arDigits
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -182,7 +183,7 @@ private fun CallScreen(client: SupabaseClient, onBack: () -> Unit, peerId: Strin
             Text(
                 when (voice.status) {
                     "connecting" -> StringsC.t("call.connecting")
-                    "connected" -> formatSeconds(seconds)
+                    "connected" -> arDigits(formatSeconds(seconds))
                     "failed" -> voice.error ?: StringsC.t("call.failed")
                     else -> StringsC.t("call.idle")
                 },

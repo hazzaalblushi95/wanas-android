@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
+import app.wanas.ui.pkg_a.arNum
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -202,7 +203,7 @@ fun LoginCodeContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                 ) { verify() }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CInlineButton(
-                        label = if (wait > 0) StringsC.t("auth.resendIn") + " $wait" else StringsC.t("auth.resend"),
+                        label = if (wait > 0) StringsC.t("auth.resendIn") + " " + arNum(wait) else StringsC.t("auth.resend"),
                         enabled = wait == 0 && !busy,
                         desc = "ابعت الكود تاني",
                     ) { send() }
@@ -506,6 +507,49 @@ fun TwoFactorContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
             }
             note?.let { CNote(it) }
             error?.let { CNote(it, error = true) }
+        }
+    }
+}
+
+/**
+ * /auth-callback و /oauth/callback — نقطة رجوع الدخول الاجتماعي.
+ *
+ * لو الجلسة موجودة (يعني MainActivity مرّر التوكن وحفظه) بنرجع على طول.
+ * لو مفيش جلسة، بنقول للمستخدم الحقيقة بدل ما ندّعي إنه دخل.
+ */
+@Composable
+fun CallbackContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
+    val c = LocalWanasColors.current
+    var checked by remember { mutableStateOf(false) }
+    var signedIn by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        signedIn = client.hasSession
+        checked = true
+        if (signedIn) {
+            delay(400L)
+            onBack()
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(c.background).semantics { contentDescription = "شاشة رجوع الدخول" }) {
+        CBackHeader(StringsC.t("auth.callbackTitle"), null, onBack)
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (!checked) {
+                Text(StringsC.t("auth.loading"), style = MaterialTheme.typography.bodySmall, color = c.muted)
+                return@Column
+            }
+            if (signedIn) {
+                CCard {
+                    Text(StringsC.t("auth.done"), style = MaterialTheme.typography.titleSmall, color = c.goldText)
+                }
+            } else {
+                CNote(StringsC.t("auth.callbackNoSession"))
+                CButton(label = StringsC.t("auth.backToSignIn"), desc = "رجوع لتسجيل الدخول") { onBack() }
+            }
         }
     }
 }

@@ -26,7 +26,7 @@ fun AuthScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) 
 
 @Composable
 fun AuthCallbackScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/auth-callback", onBack = onBack)
+    CallbackContent(client = client, onBack = onBack, arg = arg)
 }
 
 @Composable
@@ -92,7 +92,7 @@ fun MorningScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = nul
 
 @Composable
 fun OauthCallbackScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/oauth/callback", onBack = onBack)
+    CallbackContent(client = client, onBack = onBack, arg = arg)
 }
 
 @Composable

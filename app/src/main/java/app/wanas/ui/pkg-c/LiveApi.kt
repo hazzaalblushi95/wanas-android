@@ -84,7 +84,7 @@ internal class LiveApi(private val ctx: Context) {
     private fun err(code: Int, text: String): String {
         if (code == 401 || code == 403) return StringsC.t("auth.sessionEnded")
         val msg = try { JSONObject(text).optString("message") } catch (e: Exception) { "" }
-        return msg.ifEmpty { StringsC.t("council.failed") }
+        return serverError(msg, StringsC.t("council.failed"))
     }
 
     private fun profiles(ids: List<String>): Map<String, Pair<String, String?>> {

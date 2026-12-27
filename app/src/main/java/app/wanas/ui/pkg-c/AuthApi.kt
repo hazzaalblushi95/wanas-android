@@ -93,8 +93,7 @@ internal class AuthApi(private val ctx: Context) {
             lower.contains("token has expired") || lower.contains("invalid") && lower.contains("token") ->
                 StringsC.t("auth.badCode")
             code == 401 || code == 403 -> StringsC.t("auth.sessionEnded")
-            raw.isNotEmpty() -> raw
-            else -> StringsC.t("auth.failed")
+            else -> serverError(raw, StringsC.t("auth.failed"))
         }
     }
 

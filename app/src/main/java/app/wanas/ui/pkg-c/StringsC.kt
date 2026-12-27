@@ -218,6 +218,16 @@ object StringsC {
         "call.settingsVideoHint" to "لو قافلها، مكالمة الفيديو بتبدأ صوت بس وتقدر تشغل الكاميرا في أي وقت.",
         "call.settingsMuted" to "ابدأ والمايك مقفول",
         "call.settingsMutedHint" to "مفيد لما تدخل مكالمة وإنت في مكان فيه ضوضاء.",
+        "auth.callbackTitle" to "رجوع الدخول",
+        "auth.callbackNoSession" to "مفيش جلسة وصلت من المتصفح. الدخول بجوجل بيتعمل من شاشة الدخول، ولو رجعت من غير جلسة جرّب تدخل بالإيميل أو بكود.",
+        "auth.backToSignIn" to "رجوع لتسجيل الدخول",
+        "err.staffOnly" to "ده للمضيف بس.",
+        "err.notAllowed" to "مش مسموح لك بالعملية دي.",
+        "err.roomEnded" to "الغرفة اتقفلت.",
+        "err.notFound" to "الحاجة دي مش موجودة دلوقتي.",
+        "err.already" to "اتعمل قبل كده.",
+        "ramadan.openLibrary" to "افتح مكتبة الأذكار والأدعية",
+        "account.openSettings" to "الإعدادات والخصوصية",
     )
 
     private val EN = mapOf(
@@ -428,6 +438,16 @@ object StringsC {
         "call.settingsVideoHint" to "If off, a video call starts audio-only and you can turn the camera on anytime.",
         "call.settingsMuted" to "Start muted",
         "call.settingsMutedHint" to "Useful when joining from a noisy place.",
+        "auth.callbackTitle" to "Sign-in return",
+        "auth.callbackNoSession" to "No session came back from the browser. Google sign-in starts from the sign-in screen; if you returned without a session, try email or a code.",
+        "auth.backToSignIn" to "Back to sign in",
+        "err.staffOnly" to "Host only.",
+        "err.notAllowed" to "You are not allowed to do that.",
+        "err.roomEnded" to "The room has ended.",
+        "err.notFound" to "That is not there right now.",
+        "err.already" to "Already done.",
+        "ramadan.openLibrary" to "Open the adhkar library",
+        "account.openSettings" to "Settings and privacy",
     )
 
     private val FR = mapOf(
@@ -638,6 +658,16 @@ object StringsC {
         "call.settingsVideoHint" to "Si désactivé, l'appel vidéo démarre en audio seul et vous pouvez activer la caméra à tout moment.",
         "call.settingsMuted" to "Démarrer en muet",
         "call.settingsMutedHint" to "Utile dans un endroit bruyant.",
+        "auth.callbackTitle" to "Retour de connexion",
+        "auth.callbackNoSession" to "Aucune session reçue du navigateur. La connexion Google part de l'écran de connexion ; si vous revenez sans session, essayez l'e-mail ou un code.",
+        "auth.backToSignIn" to "Retour à la connexion",
+        "err.staffOnly" to "Réservé à l'hôte.",
+        "err.notAllowed" to "Vous n'êtes pas autorisé à faire cela.",
+        "err.roomEnded" to "La salle est terminée.",
+        "err.notFound" to "Introuvable pour l'instant.",
+        "err.already" to "Déjà fait.",
+        "ramadan.openLibrary" to "Ouvrir la bibliothèque d'adhkar",
+        "account.openSettings" to "Réglages et confidentialité",
     )
 
     private val DE = mapOf(
@@ -848,6 +878,16 @@ object StringsC {
         "call.settingsVideoHint" to "Wenn aus, startet ein Videoanruf nur mit Audio und du kannst die Kamera jederzeit einschalten.",
         "call.settingsMuted" to "Stumm starten",
         "call.settingsMutedHint" to "Nützlich an lauten Orten.",
+        "auth.callbackTitle" to "Anmelde-Rückkehr",
+        "auth.callbackNoSession" to "Keine Sitzung aus dem Browser erhalten. Google-Anmeldung startet im Anmeldebildschirm; ohne Sitzung versuche E-Mail oder Code.",
+        "auth.backToSignIn" to "Zurück zur Anmeldung",
+        "err.staffOnly" to "Nur für den Gastgeber.",
+        "err.notAllowed" to "Das ist dir nicht erlaubt.",
+        "err.roomEnded" to "Der Raum ist beendet.",
+        "err.notFound" to "Gerade nicht vorhanden.",
+        "err.already" to "Bereits erledigt.",
+        "ramadan.openLibrary" to "Adhkar-Bibliothek öffnen",
+        "account.openSettings" to "Einstellungen und Privatsphäre",
     )
 
     private fun dict(code: String): Map<String, String> = when (code) {

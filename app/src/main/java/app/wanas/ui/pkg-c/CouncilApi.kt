@@ -77,6 +77,24 @@ internal data class CouncilPoll(
     val total: Int get() = counts.sum()
 }
 
+/** رسالة السيرفر الخام بتتحوّل جملة عربية — أي مفتاح إنجليزي مش بيوصل للمستخدم. */
+internal fun serverError(raw: String, generic: String): String {
+    val m = raw.lowercase()
+    if (m.isBlank()) return generic
+    Log.w("WanasServerErr", raw.take(200))
+    return when {
+        m.contains("staff only") || m.contains("only host") || m.contains("host only") ->
+            StringsC.t("err.staffOnly")
+        m.contains("not allowed") || m.contains("permission denied") || m.contains("violates row-level") ->
+            StringsC.t("err.notAllowed")
+        m.contains("room ended") || m.contains("ended") -> StringsC.t("err.roomEnded")
+        m.contains("not found") || m.contains("p0002") -> StringsC.t("err.notFound")
+        m.contains("already") || m.contains("duplicate") -> StringsC.t("err.already")
+        m.contains("not_authenticated") || m.contains("jwt") -> StringsC.t("auth.sessionEnded")
+        else -> generic
+    }
+}
+
 internal class CouncilApi(private val ctx: Context) {
 
     private val http = OkHttpClient.Builder()
@@ -145,7 +163,7 @@ internal class CouncilApi(private val ctx: Context) {
         if (code == 0) return StringsC.t("council.failed")
         val body = try { JSONObject(text) } catch (e: Exception) { null }
         val msg = body?.optString("message").orEmpty().ifEmpty { body?.optString("error").orEmpty() }
-        return msg.ifEmpty { StringsC.t("council.failed") }
+        return serverError(msg, StringsC.t("council.failed"))
     }
 
     private fun result(code: Int, text: String): CouncilResult =

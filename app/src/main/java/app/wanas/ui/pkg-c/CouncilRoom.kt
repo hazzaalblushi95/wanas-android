@@ -45,6 +45,7 @@ import androidx.compose.ui.window.Dialog
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
 import app.wanas.ui.LtrText
+import app.wanas.ui.pkg_a.arNum
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -171,7 +172,7 @@ private fun CouncilPicker(api: CouncilApi, onBack: () -> Unit, onPick: (String) 
                         }
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            "${room.listeners} ${StringsC.t("council.listeners")}",
+                            arNum(room.listeners) + " " + StringsC.t("council.listeners"),
                             style = MaterialTheme.typography.bodySmall,
                             color = c.muted,
                             fontSize = 11.sp,
@@ -400,7 +401,7 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
                 Spacer(Modifier.width(6.dp))
             }
             Text(
-                "${members.size}",
+                arNum(members.size),
                 style = MaterialTheme.typography.labelLarge,
                 color = c.text,
                 modifier = Modifier
@@ -412,14 +413,14 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
             if (isHost && requests.isNotEmpty()) {
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    "${requests.size}",
+                    arNum(requests.size),
                     style = MaterialTheme.typography.labelLarge,
                     color = c.background,
                     modifier = Modifier
                         .background(c.gold, RoundedCornerShape(999.dp))
                         .clickable { sheet = "requests" }
                         .padding(horizontal = 11.dp, vertical = 7.dp)
-                        .semantics { contentDescription = "طلبات الانضمام ${requests.size}" },
+                        .semantics { contentDescription = arNum(requests.size) + " طلبات انضمام" },
                 )
             }
         }
@@ -454,8 +455,8 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SegPill(StringsC.t("council.tabChat"), tab == "chat") { tab = "chat" }
-            SegPill(StringsC.t("council.tabQuestions") + if (questions.isNotEmpty()) " ${questions.size}" else "", tab == "qa") { tab = "qa" }
-            SegPill(StringsC.t("council.tabPolls") + if (polls.any { !it.closed }) " ${polls.count { !it.closed }}" else "", tab == "polls") { tab = "polls" }
+            SegPill(StringsC.t("council.tabQuestions") + if (questions.isNotEmpty()) " " + arNum(questions.size) else "", tab == "qa") { tab = "qa" }
+            SegPill(StringsC.t("council.tabPolls") + if (polls.any { !it.closed }) " " + arNum(polls.count { !it.closed }) else "", tab == "polls") { tab = "polls" }
         }
 
         // ---------------------------------------------------------- المحتوى
@@ -861,7 +862,7 @@ private fun Stage(
             }
             if (members.size > shown.size) {
                 Text(
-                    "+${members.size - shown.size}",
+                    "+" + arNum(members.size - shown.size),
                     style = MaterialTheme.typography.labelLarge,
                     color = c.muted,
                 )
@@ -988,7 +989,7 @@ private fun QuestionsTab(
                     Text(q.authorName, style = MaterialTheme.typography.bodySmall, color = c.muted)
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "${q.votes} ${StringsC.t("council.votes")}",
+                        arNum(q.votes) + " " + StringsC.t("council.votes"),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                     )
@@ -1068,7 +1069,7 @@ private fun PollsTab(
                                 modifier = Modifier.weight(1f),
                             )
                             Text(
-                                "$count · $pct%",
+                                arNum(count) + " · " + arNum(pct) + "%",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (mine) c.goldText else c.muted,
                             )
@@ -1077,7 +1078,7 @@ private fun PollsTab(
                     Spacer(Modifier.height(6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            if (p.closed) StringsC.t("council.pollClosed") else "${p.total} ${StringsC.t("council.votes")}",
+                            if (p.closed) StringsC.t("council.pollClosed") else arNum(p.total) + " " + StringsC.t("council.votes"),
                             style = MaterialTheme.typography.bodySmall,
                             color = c.muted,
                         )

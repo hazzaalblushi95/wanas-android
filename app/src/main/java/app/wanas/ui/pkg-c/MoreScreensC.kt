@@ -41,6 +41,7 @@ import app.wanas.data.WanasConfig
 import app.wanas.ui.Lang
 import app.wanas.ui.LangMode
 import app.wanas.ui.LocalWanasColors
+import app.wanas.ui.pkg_a.arNum
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -129,7 +130,7 @@ private class MorningApi(private val ctx: Context) {
         }
         if (res.first in 200..299) return true to null
         val msg = try { JSONObject(res.second).optString("message") } catch (e: Exception) { "" }
-        return false to msg.ifEmpty { StringsC.t("council.failed") }
+        return false to serverError(msg, StringsC.t("council.failed"))
     }
 
     /** سؤال الصباح النشط — `morning_questions` للقراءة العامة (سياسة SELECT true). */
@@ -484,6 +485,9 @@ fun AccountContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = nu
                 }
             }
 
+            CButton(label = StringsC.t("account.openSettings"), desc = "افتح الإعدادات") {
+                app.wanas.ui.Nav.to("/settings")
+            }
             Text(StringsC.t("account.export"), style = MaterialTheme.typography.titleSmall, color = c.text)
             CButton(
                 label = StringsC.t("account.exportAction"),
@@ -523,7 +527,7 @@ fun AccountContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = nu
 private fun Stat(label: String, value: Int) {
     val c = LocalWanasColors.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value.toString(), style = MaterialTheme.typography.titleSmall, color = c.text)
+        Text(arNum(value), style = MaterialTheme.typography.titleSmall, color = c.text)
         Text(label, style = MaterialTheme.typography.bodySmall, color = c.muted)
     }
 }
@@ -768,6 +772,9 @@ fun RamadanContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = nu
             CNote(city.name + " · " + method.label)
             Text(StringsC.t("ramadan.library"), style = MaterialTheme.typography.titleSmall, color = c.text)
             CNote(StringsC.t("ramadan.libraryHint"))
+            CButton(label = StringsC.t("ramadan.openLibrary"), desc = "افتح مكتبة الأذكار") {
+                app.wanas.ui.Nav.to("/adhkar")
+            }
         }
     }
 }
