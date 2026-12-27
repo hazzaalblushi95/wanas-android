@@ -324,7 +324,6 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
         return avatars[path]
     }
 
-    val live = info?.live == true
 
     // الخروج من الشاشة وأنا عضو = خروج من الغرفة فعلًا، وإلا العدّاد بيكبر بمستمعين وهميين.
     fun exitRoom() {
