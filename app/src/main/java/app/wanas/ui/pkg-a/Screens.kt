@@ -11,26 +11,32 @@ import app.wanas.ui.PlaceholderScreen
  */
 
 @Composable
-fun PublicStoriesScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit, arg: String? = null) {
+fun PublicStoriesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/public-stories", arg = arg, onBack = onBack)
 }
+
 @Composable
-fun PublicStoryNewScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit, arg: String? = null) {
+fun PublicStoryNewScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/public-story/new", arg = arg, onBack = onBack)
 }
+
 @Composable
-fun SavedScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit, arg: String? = null) {
+fun SavedScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/saved", arg = arg, onBack = onBack)
 }
+
 @Composable
-fun StoriesScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit, arg: String? = null) {
+fun StoriesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/stories", arg = arg, onBack = onBack)
 }
+
 @Composable
-fun StoryNewScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit, arg: String? = null) {
+fun StoryNewScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/story/new", arg = arg, onBack = onBack)
 }
+
 @Composable
-fun TaggedPostsScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit, arg: String? = null) {
+fun TaggedPostsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/tagged-posts", arg = arg, onBack = onBack)
 }
+

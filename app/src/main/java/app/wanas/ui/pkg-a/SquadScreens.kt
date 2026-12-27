@@ -49,7 +49,7 @@ import kotlinx.coroutines.withContext
  * الإنشاء بـcreateSquad، والدخول بكود عبر joinSquad.
  */
 @Composable
-fun SquadScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun SquadScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     var squads by remember { mutableStateOf<List<Squad>?>(null) }
@@ -256,7 +256,7 @@ private fun roleLabel(role: String?): String = when (role) {
  * كود الدعوة، والخروج بـleaveSquad. من غير معرّف بيعرض أحزابك تختار منها.
  */
 @Composable
-fun SquadIdScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit, arg: String? = null) {
+fun SquadIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

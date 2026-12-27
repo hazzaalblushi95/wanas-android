@@ -53,7 +53,7 @@ import kotlinx.coroutines.withContext
  * الأسماء في MedalAward جاهزة من الداتا بيز — مفيش أي حساب على العميل.
  */
 @Composable
-fun MedalsScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun MedalsScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     var awards by remember { mutableStateOf<List<MedalAward>?>(null) }
     var mine by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
@@ -139,7 +139,7 @@ fun MedalsScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit
  * وطابور المالك لو المستخدم أدمن. مفيش دفع ولا بطاقة جوه التطبيق.
  */
 @Composable
-fun SubscriptionScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun SubscriptionScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     var plan by remember { mutableStateOf("monthly") }
@@ -301,7 +301,7 @@ private fun statusLabel(s: String): String = when (s) {
  * والإرسال من sendThank (بيتسجل من غير اسم المرسل).
  */
 @Composable
-fun ThankCardScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun ThankCardScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     var cards by remember { mutableStateOf<List<ThankCard>?>(null) }
@@ -461,7 +461,7 @@ fun ThankCardScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> U
  * البيانات: profiles (is_verified · verification_tone) + verification_requests (طلبي لو موجود).
  */
 @Composable
-fun VerificationScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun VerificationScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     var verified by remember { mutableStateOf(false) }
     var tone by remember { mutableStateOf<String?>(null) }

@@ -49,7 +49,7 @@ import kotlinx.coroutines.withContext
 fun PkgHeader(
     title: String,
     backDesc: String,
-    onBack: (, arg: String? = null) -> Unit,
+    onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val c = LocalWanasColors.current
@@ -78,7 +78,7 @@ fun PkgHeader(
 }
 
 @Composable
-fun PkgLoading(text: String = StringsA.Common.loading, arg: String? = null) {
+fun PkgLoading(text: String = StringsA.Common.loading) {
     val c = LocalWanasColors.current
     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
         Text(text, style = MaterialTheme.typography.bodySmall, color = c.muted)
@@ -86,7 +86,7 @@ fun PkgLoading(text: String = StringsA.Common.loading, arg: String? = null) {
 }
 
 @Composable
-fun PkgEmpty(text: String, arg: String? = null) {
+fun PkgEmpty(text: String) {
     val c = LocalWanasColors.current
     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
         Text(text, style = MaterialTheme.typography.bodySmall, color = c.muted, textAlign = TextAlign.Center)
@@ -94,7 +94,7 @@ fun PkgEmpty(text: String, arg: String? = null) {
 }
 
 @Composable
-fun PkgError(text: String = StringsA.Common.error, onRetry: ((, arg: String? = null) -> Unit)? = null) {
+fun PkgError(text: String = StringsA.Common.error, onRetry: (() -> Unit)? = null) {
     val c = LocalWanasColors.current
     Column(
         Modifier.fillMaxWidth().padding(24.dp),
@@ -118,7 +118,7 @@ fun PkgError(text: String = StringsA.Common.error, onRetry: ((, arg: String? = n
 }
 
 @Composable
-fun PkgAvatar(url: String?, name: String?, size: Dp = 44.dp, arg: String? = null) {
+fun PkgAvatar(url: String?, name: String?, size: Dp = 44.dp) {
     val c = LocalWanasColors.current
     Box(
         modifier = Modifier.size(size).clip(CircleShape).background(c.goldSoft),
@@ -144,7 +144,7 @@ fun PkgAvatar(url: String?, name: String?, size: Dp = 44.dp, arg: String? = null
 @Composable
 fun PkgCard(
     modifier: Modifier = Modifier,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.(, arg: String? = null) -> Unit,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val c = LocalWanasColors.current
     Column(
@@ -157,7 +157,7 @@ fun PkgCard(
 }
 
 @Composable
-fun PkgSectionTitle(text: String, arg: String? = null) {
+fun PkgSectionTitle(text: String) {
     val c = LocalWanasColors.current
     Text(
         text,
@@ -172,7 +172,7 @@ fun PkgSectionTitle(text: String, arg: String? = null) {
 fun PkgField(
     label: String,
     value: String,
-    onChange: (String, arg: String? = null) -> Unit,
+    onChange: (String) -> Unit,
     desc: String,
     singleLine: Boolean = true,
 ) {
@@ -208,7 +208,7 @@ fun PkgButton(
     text: String,
     enabled: Boolean = true,
     desc: String = text,
-    onClick: (, arg: String? = null) -> Unit,
+    onClick: () -> Unit,
 ) {
     val c = LocalWanasColors.current
     Text(
@@ -230,7 +230,7 @@ fun PkgOutlineButton(
     text: String,
     enabled: Boolean = true,
     desc: String = text,
-    onClick: (, arg: String? = null) -> Unit,
+    onClick: () -> Unit,
 ) {
     val c = LocalWanasColors.current
     Text(
@@ -248,7 +248,7 @@ fun PkgOutlineButton(
 }
 
 @Composable
-fun PkgStat(value: String, label: String, arg: String? = null) {
+fun PkgStat(value: String, label: String) {
     val c = LocalWanasColors.current
     Column(
         Modifier
@@ -263,7 +263,7 @@ fun PkgStat(value: String, label: String, arg: String? = null) {
 }
 
 @Composable
-fun PkgChip(text: String, selected: Boolean, desc: String = text, onClick: (, arg: String? = null) -> Unit) {
+fun PkgChip(text: String, selected: Boolean, desc: String = text, onClick: () -> Unit) {
     val c = LocalWanasColors.current
     Text(
         text,
@@ -279,7 +279,7 @@ fun PkgChip(text: String, selected: Boolean, desc: String = text, onClick: (, ar
 
 /** صف مفتاح/قيمة — القيمة اللاتينية بتتلف في LtrText. */
 @Composable
-fun PkgKeyValue(key: String, value: String, ltr: Boolean = false, arg: String? = null) {
+fun PkgKeyValue(key: String, value: String, ltr: Boolean = false) {
     val c = LocalWanasColors.current
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(key, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.weight(1f))
@@ -293,7 +293,7 @@ fun PkgKeyValue(key: String, value: String, ltr: Boolean = false, arg: String? =
 
 /** صف بتبديل: بيوريك الحالة الحالية وبيقلبها لما تتضغط. */
 @Composable
-fun PkgToggleRow(label: String, on: Boolean, desc: String, onToggle: (Boolean, arg: String? = null) -> Unit) {
+fun PkgToggleRow(label: String, on: Boolean, desc: String, onToggle: (Boolean) -> Unit) {
     val c = LocalWanasColors.current
     Row(
         Modifier
@@ -323,7 +323,7 @@ suspend fun signPaths(client: SupabaseClient, paths: List<String?>): Map<String,
 }
 
 /** رابط جاهز للعرض: لو أصلاً http نرجّعه، ولو مسار نرجّع نسخته الموقّعة. */
-fun mediaUrl(path: String?, signed: Map<String, String>, arg: String? = null): String? {
+fun mediaUrl(path: String?, signed: Map<String, String>): String? {
     if (path.isNullOrBlank()) return null
     if (path.startsWith("http")) return path
     return signed[path]
@@ -335,7 +335,7 @@ private val AR_MONTHS = listOf(
 )
 
 /** تاريخ ISO من السيرفر → «٢٧ ديسمبر ٢٠٢٦» بالأرقام اللاتينية (بيتلف في LtrText عند العرض). */
-fun arDate(iso: String?, arg: String? = null): String? {
+fun arDate(iso: String?): String? {
     if (iso.isNullOrBlank()) return null
     return try {
         val clean = iso.take(19).replace("T", " ")
@@ -360,7 +360,7 @@ fun PkgStateBox(
     error: Boolean,
     empty: Boolean,
     emptyText: String,
-    onRetry: ((, arg: String? = null) -> Unit)? = null,
+    onRetry: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     when {

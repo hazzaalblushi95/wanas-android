@@ -57,7 +57,7 @@ private val PAGE_CATEGORIES_A = listOf("عام", "أعمال", "فن", "رياض
  * صفحاتك وصفحات الناس عشان تختار واحدة (لحد ما Routes.kt يبعت الـid).
  */
 @Composable
-fun PageIdScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit, arg: String? = null) {
+fun PageIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     var openId by remember { mutableStateOf(arg) }
 
     if (openId == null) {
@@ -398,7 +398,7 @@ private fun PageDetailA(client: SupabaseClient, pageId: String, onBack: () -> Un
  * الهاندل لاتيني/أرقام، ٣ حروف على الأقل، والتصنيف من قايمة ونس.
  */
 @Composable
-fun PageNewScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun PageNewScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }

@@ -206,7 +206,7 @@ private fun UserProfileBody(
 
 /** /user/[id] — ركن مستخدم بمعرّفه. من غير معرّف بيعرض ركنك انت. */
 @Composable
-fun UserIdScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit, arg: String? = null) {
+fun UserIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     var profile by remember { mutableStateOf<Profile?>(null) }
@@ -239,7 +239,7 @@ fun UserIdScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit
 
 /** /u/[username] — ركن مستخدم باسم المستخدم (لينكات المشاركة). */
 @Composable
-fun UUsernameScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit, arg: String? = null) {
+fun UUsernameScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     var profile by remember { mutableStateOf<Profile?>(null) }
@@ -275,7 +275,7 @@ fun UUsernameScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> U
 
 /** /visitors — زوار ركنك من profile_visits (الاسم من profiles). */
 @Composable
-fun VisitorsScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun VisitorsScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     var rows by remember { mutableStateOf<List<ProfileVisitor>?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -335,7 +335,7 @@ fun VisitorsScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Un
 
 /** /starred — الرسائل المميزة من starred_messages. */
 @Composable
-fun StarredScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun StarredScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     var rows by remember { mutableStateOf<List<StarredMessage>?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -389,7 +389,7 @@ fun StarredScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Uni
  * شاشة بيانات حقيقية (profiles + profileStats)، مش قايمة تنقّل.
  */
 @Composable
-fun ProfileExtrasScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun ProfileExtrasScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     var me by remember { mutableStateOf<Profile?>(null) }
     var stats by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
@@ -490,7 +490,7 @@ fun ProfileExtrasScreen(client: SupabaseClient, onBack: (, arg: String? = null) 
  * اللينك من Links.webLink (نفس بناء روابط RN: wanas.surge.sh/u/<username>).
  */
 @Composable
-fun MyCardScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun MyCardScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
     var me by remember { mutableStateOf<Profile?>(null) }

@@ -52,6 +52,8 @@ android {
 }
 
 dependencies {
+    implementation("io.livekit:livekit-android:2.32.0")
+    implementation("io.coil-kt:coil-svg:2.6.0")
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.13.1")

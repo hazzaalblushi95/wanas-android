@@ -47,7 +47,7 @@ private fun money(v: Double): String = String.format(Locale.US, "%.2f", v)
  * · comments · story_views · follows · creator_earnings) والرصيد من RPC withdraw_available.
  */
 @Composable
-fun CreatorScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun CreatorScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     var stats by remember { mutableStateOf<CreatorStats?>(null) }
@@ -164,7 +164,7 @@ fun CreatorScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Uni
  * والرصيد من RPC withdraw_available، والطلب من RPC request_withdrawal.
  */
 @Composable
-fun EarningsScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun EarningsScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     var available by remember { mutableStateOf<Double?>(null) }

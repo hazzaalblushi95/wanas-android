@@ -59,7 +59,7 @@ import kotlinx.coroutines.withContext
  * (uploadProfileImage على chat-media) + الخصوصية (profiles عبر savePrivacy).
  */
 @Composable
-fun ProfileSettingsScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun ProfileSettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -364,7 +364,7 @@ fun ProfileSettingsScreen(client: SupabaseClient, onBack: (, arg: String? = null
  * المتابعة من follows، والأصدقاء من friends (user_a/user_b) مع بياناتهم من profiles.
  */
 @Composable
-fun PeopleListScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun PeopleListScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf("followers") }
@@ -507,7 +507,7 @@ fun PeopleListScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> 
  * كل الكتابة عن طريق RPC: send_friend_request · respond_friend_request.
  */
 @Composable
-fun FriendsScreen(client: SupabaseClient, onBack: (, arg: String? = null) -> Unit) {
+fun FriendsScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
 
