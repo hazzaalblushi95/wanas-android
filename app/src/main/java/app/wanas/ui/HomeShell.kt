@@ -214,6 +214,11 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
         }
         if (selected == 0) WanasHeader(unread = unread, onBell = { showNotifs = true }, onAssistant = { showAssistant = true })
         val target = deepTarget
+        // المصدر الموحّد للتنقل: أي راوت مسجّل في Routes بيتفتح من هنا.
+        if (target != null && Routes.isRoute(target)) {
+            Routes.resolve(target, client) { deepTarget = null }
+            return@Column
+        }
         if (target != null && target.startsWith("post:")) {
             SinglePostScreen(client = client, postId = target.removePrefix("post:"), onBack = { deepTarget = null })
             return@Column
