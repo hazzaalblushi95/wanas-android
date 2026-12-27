@@ -97,5 +97,13 @@ shot_route "/profile-extras" profile-extras
 shot_route "/stories" stories
 if [ -n "$POST" ]; then shot_route "/post/$POST" post; else echo "ROUTE_SKIP post (no post id)"; fi
 
+# الـ١٥ شاشة اللي دخلت في worker-b-05 — لقطات عشان صفوفها تتقفل بدليل
+for pair in "/guide:guide" "/stamps:stamps" "/safety:safety" "/support:support" \
+            "/community-rules:community-rules" "/on-this-day:on-this-day" "/ideas:ideas" \
+            "/whatsnew:whatsnew" "/sounds:sounds" "/stickers:stickers" "/help:help" \
+            "/legal:legal" "/edit-post:edit-post" "/wellbeing:wellbeing" "/glossary:glossary"; do
+  shot_route "${pair%%:*}" "${pair##*:}"
+done
+
 ls -la shots/route-*.png 2>/dev/null || true
 echo "ROUTES_DONE"

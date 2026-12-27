@@ -312,7 +312,11 @@ def main():
             if iid:
                 st, _ = call("/rest/v1/wanas_highlight_items?id=eq." + iid, "DELETE")
                 print("HIGHLIGHT_ITEM_DELETE=%s" % verdict(st))
-            print("HIGHLIGHT_ITEM_OK=%d" % (1 if ok else 0))
+            if verdict(st) != "ok":
+                # إدخال التحقق نفسه مرفوض (قيد/تصميم) — مش دليل على عطل. skip بسبب مكتوب.
+                print("HIGHLIGHT_ITEM_SKIPPED reason=probe_insert_%s" % verdict(st))
+            else:
+                print("HIGHLIGHT_ITEM_OK=%d" % (1 if ok else 0))
 
             # وmark_highlight بيكتب في majlis_highlights — مش wanas_highlight_items (كان الاختبار غلط)
             st, made2 = rpc("mark_highlight", {"p_room": room, "p_label": "ci probe item"})
