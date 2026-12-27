@@ -55,11 +55,18 @@ private val voiceHttp = OkHttpClient.Builder()
     .build()
 private val voiceJson = "application/json; charset=utf-8".toMediaType()
 
-internal fun fetchVoiceToken(ctx: Context, kind: String, id: String, action: String? = null): VoiceToken? {
+internal fun fetchVoiceToken(
+    ctx: Context,
+    kind: String,
+    id: String,
+    action: String? = null,
+    mode: String? = null,
+): VoiceToken? {
     val access = ctx.getSharedPreferences("wanas.session", Context.MODE_PRIVATE)
         .getString("access_token", null) ?: return null
     val body = JSONObject().put("kind", kind).put("id", id)
     if (action != null) body.put("action", action)
+    if (mode != null) body.put("mode", mode)
     val request = Request.Builder()
         .url(WanasConfig.SUPABASE_URL + "/functions/v1/voice-token")
         .addHeader("apikey", WanasConfig.SUPABASE_ANON)
@@ -96,7 +103,7 @@ internal fun fetchVoiceToken(ctx: Context, kind: String, id: String, action: Str
 }
 
 /** حالة غرفة صوت/فيديو واحدة — بتعيش مع الشاشة وبتتقفل معاها. */
-internal class VoiceSession(val kind: String, val id: String) {
+internal class VoiceSession(val kind: String, val id: String, val mode: String? = null) {
 
     var status by mutableStateOf("idle")          // idle · connecting · connected · failed
     var error by mutableStateOf<String?>(null)
@@ -108,13 +115,18 @@ internal class VoiceSession(val kind: String, val id: String) {
     private var room: Room? = null
     private var job: Job? = null
 
-    fun connect(ctx: Context, scope: CoroutineScope, withCamera: Boolean = false) {
+    fun connect(
+        ctx: Context,
+        scope: CoroutineScope,
+        withCamera: Boolean = false,
+        publishMic: Boolean = true,
+    ) {
         if (job != null || status == "connected") return
         status = "connecting"
         error = null
         job = scope.launch {
             try {
-                val v = withContext(Dispatchers.IO) { fetchVoiceToken(ctx, kind, id) }
+                val v = withContext(Dispatchers.IO) { fetchVoiceToken(ctx, kind, id, mode = mode) }
                 if (v == null) {
                     status = "failed"
                     error = StringsC.t("voice.noToken")
@@ -144,8 +156,11 @@ internal class VoiceSession(val kind: String, val id: String) {
                 }
                 r.connect(v.url, v.token)
                 status = "connected"
-                r.localParticipant.setMicrophoneEnabled(true)
-                micOn = true
+                // المشاهد في اللايف مابينشرش مايك — بس المضيف/المتحدث.
+                if (publishMic) {
+                    r.localParticipant.setMicrophoneEnabled(true)
+                    micOn = true
+                }
                 if (withCamera) {
                     r.localParticipant.setCameraEnabled(true)
                     camOn = true
@@ -206,8 +221,8 @@ internal class VoiceSession(val kind: String, val id: String) {
 }
 
 @Composable
-internal fun rememberVoiceSession(kind: String, id: String): VoiceSession =
-    remember(kind, id) { VoiceSession(kind, id) }
+internal fun rememberVoiceSession(kind: String, id: String, mode: String? = null): VoiceSession =
+    remember(kind, id, mode) { VoiceSession(kind, id, mode) }
 
 /**
  * طلب أذونات المايك/الكاميرا وقت التشغيل. بترجّع دالة بتناديها قبل الاتصال،

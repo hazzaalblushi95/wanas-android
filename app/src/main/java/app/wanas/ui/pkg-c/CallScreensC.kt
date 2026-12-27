@@ -56,16 +56,21 @@ import kotlinx.coroutines.withContext
 /**
  * المكالمات — `/call/[id]` (فيديو) و `/voice-call` (صوت) و `/call-settings`.
  *
- * الصوت/الفيديو من LiveKit بنفس دالة التوكن: `kind: "call"` و`id` = معرّف الطرف التاني.
- * ⚠️ الافتراض ده (إن الغرفة = معرّف الطرف التاني) متسجل في الملاحظات — لو RN بيستخدم
- * معرّف مكالمة أو محادثة، التغيير سطر واحد (`callRoomId` تحت).
+ * الصوت/الفيديو من LiveKit بنفس دالة التوكن: `kind: "call"`، و`id` = اسم الغرفة،
+ * و`mode` = `audio`/`video`. اسم الغرفة نفسه عقد RN: معرّف الطرفين مرتبين أبجورديًا
+ * ومفصولين بـ`-` (`lib/calls.ts:4`) — عشان الطرفين يقعوا في نفس الغرفة.
  */
 
 private const val CALL_PREFS = "wanas_calls"
 
 private fun callPrefs(ctx: Context) = ctx.getSharedPreferences(CALL_PREFS, Context.MODE_PRIVATE)
 
-private fun callRoomId(peerId: String): String = peerId
+/** نفس عقد RN بالحرف: معرّف الغرفة = معرّف الطرفين مرتبين أبجورديًا ومفصولين بـ`-`. */
+private fun callRoomId(me: String?, peerId: String): String {
+    val a = me.orEmpty()
+    if (a.isEmpty()) return peerId
+    return listOf(a, peerId).sorted().joinToString("-")
+}
 
 @Composable
 fun CallIdContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
@@ -91,7 +96,12 @@ private fun CallScreen(client: SupabaseClient, onBack: () -> Unit, peerId: Strin
     var note by remember { mutableStateOf<String?>(null) }
 
     val withCamera = video && prefs.getBoolean("video_on", true)
-    val voice = rememberVoiceSession("call", peerId?.let { callRoomId(it) } ?: "")
+    val me = remember { client.myUserId() }
+    val voice = rememberVoiceSession(
+        kind = "call",
+        id = peerId?.let { callRoomId(me, it) } ?: "",
+        mode = if (video) "video" else "audio",
+    )
     val askPermission = rememberMediaPermission(camera = withCamera) { granted ->
         if (granted && peerId != null) {
             voice.connect(ctx.applicationContext, scope, withCamera = withCamera)

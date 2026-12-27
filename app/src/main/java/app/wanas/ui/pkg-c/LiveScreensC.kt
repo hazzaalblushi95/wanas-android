@@ -211,7 +211,7 @@ private fun LiveRoom(
 
     val isHost = (session?.hostId != null && session?.hostId == me) || isHostFresh
     val askCam = rememberMediaPermission(camera = isHost) { granted ->
-        if (granted) voice.connect(ctx.applicationContext, scope, withCamera = isHost)
+        if (granted) voice.connect(ctx.applicationContext, scope, withCamera = isHost, publishMic = isHost)
         else note = StringsC.t("voice.permission")
     }
 
@@ -241,7 +241,15 @@ private fun LiveRoom(
         }
     }
 
-    LaunchedEffect(Unit) { askCam() }
+    // المضيف بس هو اللي محتاج إذن الكاميرا/المايك؛ المشاهد بيدخل من غير أي إذن.
+    LaunchedEffect(loaded, isHost) {
+        if (!loaded) return@LaunchedEffect
+        if (isHost) {
+            askCam()
+        } else {
+            voice.connect(ctx.applicationContext, scope, withCamera = false, publishMic = false)
+        }
+    }
 
     val hostAvatarPath = session?.hostAvatar
     LaunchedEffect(hostAvatarPath) {

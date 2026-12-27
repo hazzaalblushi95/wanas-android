@@ -207,6 +207,7 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
     val c = LocalWanasColors.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    var note by remember { mutableStateOf<String?>(null) }
     val me = remember { api.myId() }
     val voice = rememberVoiceSession("council", roomId)
     val askAudio = rememberMediaPermission(camera = false) { granted ->
@@ -214,6 +215,7 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
     }
 
     var info by remember { mutableStateOf<CouncilInfo?>(null) }
+    val live = info?.live == true
     var members by remember { mutableStateOf<List<CouncilPerson>>(emptyList()) }
     var messages by remember { mutableStateOf<List<CouncilMessage>>(emptyList()) }
     var questions by remember { mutableStateOf<List<CouncilQuestion>>(emptyList()) }
@@ -223,7 +225,6 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
     var avatars by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var tab by remember { mutableStateOf("chat") }
     var draft by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<String?>(null) }
     var loaded by remember { mutableStateOf(false) }
@@ -323,7 +324,6 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
         return avatars[path]
     }
 
-    val live = info?.live == true
 
     // الخروج من الشاشة وأنا عضو = خروج من الغرفة فعلًا، وإلا العدّاد بيكبر بمستمعين وهميين.
     fun exitRoom() {

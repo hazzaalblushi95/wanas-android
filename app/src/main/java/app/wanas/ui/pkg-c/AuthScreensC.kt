@@ -445,7 +445,7 @@ fun TwoFactorContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
             } else {
                 CCard {
                     if (current.qr.isNotEmpty()) {
-                        Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                             coil.compose.AsyncImage(
                                 model = current.qr,
                                 contentDescription = "QR للتحقق بخطوتين",
