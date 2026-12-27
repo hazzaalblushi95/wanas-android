@@ -351,14 +351,14 @@ fun PostCard(
             )
         }
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                     .clickable { giftOpen = true }
                     .semantics { contentDescription = "هدية ونس" }
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("\uD83C\uDF81", fontSize = 13.sp, color = c.muted)
@@ -371,7 +371,7 @@ fun PostCard(
                     .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                     .clickable { onShare() }
                     .semantics { contentDescription = "مشاركة" }
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("\u21AA", fontSize = 14.sp, color = c.muted)
@@ -397,7 +397,7 @@ fun PostCard(
                         )
                     }
                     .semantics { contentDescription = "مشاركة رابط المنشور" }
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("\uD83D\uDD17", fontSize = 12.sp, color = c.muted)
@@ -416,7 +416,7 @@ fun PostCard(
                         .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                         .clickable { downloadOpen = true }
                         .semantics { contentDescription = if (post.mediaType == "video") "تنزيل فيديو" else "تنزيل صورة" }
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("\u2B07", fontSize = 14.sp, color = c.muted)
@@ -438,7 +438,7 @@ fun PostCard(
                         onLongClick = { pickerOpen = !pickerOpen },
                     )
                     .semantics { contentDescription = "زر التفاعل" }
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(if (mine == "أحببته") "\u2764\uFE0F" else "\uD83E\uDD0D", fontSize = 14.sp)
@@ -458,7 +458,7 @@ fun PostCard(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .semantics { contentDescription = "تعليقات" }
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = c.muted, modifier = Modifier.size(16.dp))
