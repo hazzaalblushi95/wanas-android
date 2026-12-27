@@ -68,8 +68,9 @@ print("SEED_STAMP ok=%s http=%s %s" % (str(s in (200, 201)).lower(), s, str(d)[:
 
 # ---------- ملصق ----------
 req("/rest/v1/stickers?owner_id=eq." + uid + "&label=eq." + urllib.parse.quote("ملصق تجريبي"), headers=auth_min, method="DELETE")
+# الملصق بيتخزن بمسار تخزين (الشاشة بتوقّعه) — الـURL العام مش متاح للـbucket ده
 s, d = req("/rest/v1/stickers", {
-    "owner_id": uid, "label": "ملصق تجريبي", "image_path": url or "seed://sticker",
+    "owner_id": uid, "label": "ملصق تجريبي", "image_path": (path if url else "seed://sticker"),
 }, headers=auth)
 print("SEED_STICKER ok=%s http=%s %s" % (str(s in (200, 201)).lower(), s, str(d)[:120]))
 

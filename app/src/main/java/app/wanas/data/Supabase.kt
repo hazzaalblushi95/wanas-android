@@ -212,6 +212,17 @@ data class StickerRow(val id: String, val label: String?, val imagePath: String,
 
 data class StampRow(val id: String, val name: String, val imageUrl: String, val soundUrl: String?)
 
+data class HighlightRow(
+    val id: String,
+    val title: String,
+    val coverUrl: String?,
+    val firstMedia: String?,
+    val mediaType: String?,
+    val caption: String?,
+    val count: Int,
+    val createdAt: String,
+)
+
 class SupabaseClient(context: Context) {
 
     /** أي فشل شبكة بيتسجل بمسمّاه — مفيش فشل صامت في الطبقة دي. */
@@ -3883,5 +3894,81 @@ class SupabaseClient(context: Context) {
         val res = authedSend("PATCH", "/rest/v1/profiles?id=eq.$uid", JSONObject().put("lang", code).toString())
         android.util.Log.i("WanasLang", "save http=${res.first} code=$code body=${res.second.take(120)}")
         return res.first in 200..299
+    }
+
+    // ===== دوال فريق ب: إشعارات الإشراف والهايلايتس =====
+
+    /** إشعارات الإشراف بس (`notifications.kind = 'moderation'`) — النص من `payload.body` زي RN. */
+    fun modNotices(limit: Int = 50): List<AppNotification> {
+        val uid = prefs.getString(KEY_USER, null) ?: run { netLog("modNotices", "no uid in session"); return emptyList() }
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/notifications?select=id,kind,payload,read_at,created_at" +
+                "&recipient_id=eq.$uid&kind=eq.moderation&hidden_at=is.null&order=created_at.desc&limit=$limit",
+            null,
+        )
+        if (code !in 200..299) {
+            netLog("modNotices", "http $code ${body.take(160)}")
+            return emptyList()
+        }
+        return try {
+            val arr = JSONArray(body)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val payload = o.optJSONObject("payload")
+                val text = payload?.optString("body").orEmpty()
+                    .takeUnless { it.isEmpty() || it == "null" }
+                    ?: payload?.optString("text").orEmpty().takeUnless { it.isEmpty() || it == "null" }
+                    ?: "مراجعة المحتوى"
+                AppNotification(
+                    id = o.optString("id"),
+                    kind = o.optString("kind"),
+                    text = text,
+                    actorName = payload?.optString("actor")?.takeUnless { it.isEmpty() || it == "null" },
+                    createdAt = o.optString("created_at"),
+                    read = o.optString("read_at").let { it.isNotEmpty() && it != "null" },
+                )
+            }
+        } catch (e: Exception) {
+            netLog("modNotices", "parse ${e.message}")
+            emptyList()
+        }
+    }
+
+    /** هايلايتس مستخدم: `wanas_highlights` + أول عنصر من `wanas_highlight_items`. */
+    fun highlights(userId: String, limit: Int = 50): List<HighlightRow> {
+        if (userId.isBlank()) return emptyList()
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/wanas_highlights?select=id,title,cover_url,created_at," +
+                "wanas_highlight_items(media_url,media_type,caption)" +
+                "&owner_id=eq.$userId&order=created_at.desc&limit=$limit",
+            null,
+        )
+        if (code !in 200..299) {
+            netLog("highlights", "http $code ${body.take(160)}")
+            return emptyList()
+        }
+        return try {
+            val arr = JSONArray(body)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val items = o.optJSONArray("wanas_highlight_items")
+                val first = if (items != null && items.length() > 0) items.optJSONObject(0) else null
+                HighlightRow(
+                    id = o.optString("id"),
+                    title = o.optString("title").ifEmpty { "هايلايت" },
+                    coverUrl = o.optString("cover_url").takeUnless { it.isEmpty() || it == "null" },
+                    firstMedia = first?.optString("media_url")?.takeUnless { it.isEmpty() || it == "null" },
+                    mediaType = first?.optString("media_type")?.takeUnless { it.isEmpty() || it == "null" },
+                    caption = first?.optString("caption")?.takeUnless { it.isEmpty() || it == "null" },
+                    count = items?.length() ?: 0,
+                    createdAt = o.optString("created_at"),
+                )
+            }
+        } catch (e: Exception) {
+            netLog("highlights", "parse ${e.message}")
+            emptyList()
+        }
     }
 }
