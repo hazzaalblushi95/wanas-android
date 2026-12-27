@@ -188,6 +188,25 @@ data class Capsule(
 
 data class MemoryItem(val id: String, val body: String, val yearsAgo: Int, val date: String)
 
+data class StoryItem(
+    val id: String,
+    val userId: String,
+    val mediaUrl: String,
+    val mediaType: String?,
+    val caption: String?,
+    val audience: String?,
+    val createdAt: String,
+)
+
+data class PublicStoryItem(
+    val id: String,
+    val userId: String,
+    val mediaUrl: String,
+    val mediaType: String?,
+    val caption: String?,
+    val createdAt: String,
+)
+
 class SupabaseClient(context: Context) {
 
     /** أي فشل شبكة بيتسجل بمسمّاه — مفيش فشل صامت في الطبقة دي. */
@@ -3436,6 +3455,157 @@ class SupabaseClient(context: Context) {
      * لغة الواجهة بتتحفظ على الجهاز وبالمرة على profiles.lang — لو العمود مش موجود
      * على السيرفر بنكمّل باللغة المحلية ومش بنفشل الشاشة.
      */
+    // ===== دوال شاشات الحزم (saves · tagged · stories · verification) =====
+
+    fun savedPostIds(): List<String> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/saves?select=post_id&user_id=eq." + uid + "&order=created_at.desc&limit=100",
+            null,
+        )
+        if (code !in 200..299) return emptyList()
+        return try {
+            val arr = JSONArray(body)
+            (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.optString("post_id")?.ifEmpty { null } }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun savedPosts(limit: Int = 30): List<FeedPost> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        val ids = savedPostIds().take(limit)
+        if (ids.isEmpty()) return emptyList()
+        return withSignedMedia(token, postsByIds(token, ids))
+    }
+
+    fun setSaved(postId: String, saved: Boolean): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        return if (saved) {
+            val payload = JSONObject().put("user_id", uid).put("post_id", postId).toString()
+            val (code, body) = authedSend("POST", "/rest/v1/saves", payload, "return=minimal")
+            android.util.Log.i("WanasSaves", "save http=$code ${body.take(100)}")
+            code in 200..299 || code == 409
+        } else {
+            val (code, body) = authedSend("DELETE", "/rest/v1/saves?user_id=eq." + uid + "&post_id=eq." + postId, null)
+            android.util.Log.i("WanasSaves", "unsave http=$code ${body.take(100)}")
+            code in 200..299
+        }
+    }
+
+    fun taggedPosts(username: String, limit: Int = 30): List<FeedPost> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        val handle = username.trim().removePrefix("@")
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/posts?select=id&body=ilike.*%40" + handle + "*&deleted_at=is.null&order=created_at.desc&limit=" + limit,
+            null,
+        )
+        if (code !in 200..299) return emptyList()
+        val ids = try {
+            val arr = JSONArray(body)
+            (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.optString("id")?.ifEmpty { null } }
+        } catch (e: Exception) {
+            emptyList()
+        }
+        if (ids.isEmpty()) return emptyList()
+        return withSignedMedia(token, postsByIds(token, ids))
+    }
+
+    fun storiesOf(userId: String): List<StoryItem> {
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/stories?select=id,user_id,media_url,media_type,caption,audience,created_at,expires_at,deleted_at" +
+                "&user_id=eq." + userId + "&deleted_at=is.null&order=created_at.desc&limit=60",
+            null,
+        )
+        if (code !in 200..299) return emptyList()
+        return try {
+            val arr = JSONArray(body)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                StoryItem(
+                    id = o.optString("id"),
+                    userId = o.optString("user_id"),
+                    mediaUrl = o.optString("media_url"),
+                    mediaType = o.optString("media_type").ifEmpty { null },
+                    caption = o.optString("caption").ifEmpty { null },
+                    audience = o.optString("audience").ifEmpty { null },
+                    createdAt = o.optString("created_at"),
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun publicStories(limit: Int = 30): List<PublicStoryItem> {
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/public_stories?select=id,user_id,media_url,media_type,caption,created_at" +
+                "&deleted_at=is.null&order=created_at.desc&limit=" + limit,
+            null,
+        )
+        if (code !in 200..299) return emptyList()
+        return try {
+            val arr = JSONArray(body)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                PublicStoryItem(
+                    id = o.optString("id"),
+                    userId = o.optString("user_id"),
+                    mediaUrl = o.optString("media_url"),
+                    mediaType = o.optString("media_type").ifEmpty { null },
+                    caption = o.optString("caption").ifEmpty { null },
+                    createdAt = o.optString("created_at"),
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun createStory(mediaUrl: String, mediaType: String, caption: String?, audience: String = "public"): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val payload = JSONObject()
+            .put("user_id", uid)
+            .put("media_url", mediaUrl)
+            .put("media_type", mediaType)
+            .put("audience", audience)
+            .put("caption", caption)
+            .toString()
+        val (code, body) = authedSend("POST", "/rest/v1/stories", payload, "return=minimal")
+        android.util.Log.i("WanasStory", "create http=$code ${body.take(120)}")
+        return code in 200..299
+    }
+
+    /** حالة طلب التوثيق: null لو مفيش طلب، وإلا "pending"/"approved"/"rejected". */
+    fun myVerificationRequest(): String? {
+        val uid = prefs.getString(KEY_USER, null) ?: return null
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/verification_requests?select=id,status&user_id=eq." + uid + "&order=created_at.desc&limit=1",
+            null,
+        )
+        if (code !in 200..299) return null
+        return try {
+            val arr = JSONArray(body)
+            arr.optJSONObject(0)?.optString("status")?.ifEmpty { null }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun requestVerification(reason: String, linkUrl: String?): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val payload = JSONObject().put("user_id", uid).put("reason", reason.trim())
+        if (!linkUrl.isNullOrBlank()) payload.put("link_url", linkUrl.trim())
+        val (code, body) = authedSend("POST", "/rest/v1/verification_requests", payload.toString(), "return=minimal")
+        android.util.Log.i("WanasVerify", "request http=$code ${body.take(120)}")
+        return code in 200..299
+    }
+
     fun saveLang(code: String): Boolean {
         val uid = prefs.getString(KEY_USER, null) ?: return false
         val res = authedSend("PATCH", "/rest/v1/profiles?id=eq.$uid", JSONObject().put("lang", code).toString())

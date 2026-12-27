@@ -99,8 +99,10 @@ import app.wanas.ui.pkg_c.VerifyEmailScreen
 import app.wanas.ui.pkg_c.VoiceCallScreen
 
 /**
- * المصدر الوحيد للتنقل — أساس التوزيع المتوازي.
- * أي شاشة بتتفتح من هنا بالراوت، ومفيش أعلام showX جديدة في HomeShell.
+ * المصدر الوحيد للتنقل.
+ * - الراوت الثابت بيتطابق بالاسم.
+ * - الراوت اللي فيه [id] أو [username] بيتمرّر الجزء المتغير في `arg`.
+ * مفيش showX جديدة في HomeShell: أي شاشة بتتفتح بـ deepTarget = "/route/…".
  */
 object Routes {
     val ALL: Set<String> = setOf(
@@ -191,7 +193,10 @@ object Routes {
         "/voice-call"
     )
 
-    fun isRoute(route: String): Boolean = route in ALL
+    fun isRoute(route: String): Boolean {
+        if (route in ALL) return true
+        return ALL.any { it.contains('[') && route.startsWith(it.substringBefore('[')) && route != it.substringBefore('[') }
+    }
 
     @Composable
     fun resolve(route: String, client: SupabaseClient, onBack: () -> Unit) {
@@ -201,7 +206,6 @@ object Routes {
         "/friends" -> FriendsScreen(client, onBack)
         "/medals" -> MedalsScreen(client, onBack)
         "/my-card" -> MyCardScreen(client, onBack)
-        "/page/[id]" -> PageIdScreen(client, onBack)
         "/page/new" -> PageNewScreen(client, onBack)
         "/people-list" -> PeopleListScreen(client, onBack)
         "/profile-extras" -> ProfileExtrasScreen(client, onBack)
@@ -210,22 +214,17 @@ object Routes {
         "/public-story/new" -> PublicStoryNewScreen(client, onBack)
         "/saved" -> SavedScreen(client, onBack)
         "/squad" -> SquadScreen(client, onBack)
-        "/squad/[id]" -> SquadIdScreen(client, onBack)
         "/starred" -> StarredScreen(client, onBack)
         "/stories" -> StoriesScreen(client, onBack)
         "/story/new" -> StoryNewScreen(client, onBack)
         "/subscription" -> SubscriptionScreen(client, onBack)
         "/tagged-posts" -> TaggedPostsScreen(client, onBack)
         "/thank-card" -> ThankCardScreen(client, onBack)
-        "/u/[username]" -> UUsernameScreen(client, onBack)
-        "/user/[id]" -> UserIdScreen(client, onBack)
         "/verification" -> VerificationScreen(client, onBack)
         "/visitors" -> VisitorsScreen(client, onBack)
         "/ai-chat" -> AiChatScreen(client, onBack)
         "/capsule" -> CapsuleScreen(client, onBack)
         "/chat-theme" -> ChatThemeScreen(client, onBack)
-        "/chat/[id]" -> ChatIdScreen(client, onBack)
-        "/chat/info/[id]" -> ChatInfoIdScreen(client, onBack)
         "/community-rules" -> CommunityRulesScreen(client, onBack)
         "/content-settings" -> ContentSettingsScreen(client, onBack)
         "/discover" -> DiscoverScreen(client, onBack)
@@ -233,7 +232,6 @@ object Routes {
         "/glossary" -> GlossaryScreen(client, onBack)
         "/guide" -> GuideScreen(client, onBack)
         "/help" -> HelpScreen(client, onBack)
-        "/highlight/[id]" -> HighlightIdScreen(client, onBack)
         "/ideas" -> IdeasScreen(client, onBack)
         "/legal" -> LegalScreen(client, onBack)
         "/memories" -> MemoriesScreen(client, onBack)
@@ -243,7 +241,6 @@ object Routes {
         "/names" -> NamesScreen(client, onBack)
         "/notifications" -> NotificationsScreen(client, onBack)
         "/on-this-day" -> OnThisDayScreen(client, onBack)
-        "/post/[id]" -> PostIdScreen(client, onBack)
         "/post/new" -> PostNewScreen(client, onBack)
         "/quiet-mode" -> QuietModeScreen(client, onBack)
         "/safety" -> SafetyScreen(client, onBack)
@@ -258,13 +255,10 @@ object Routes {
         "/auth" -> AuthScreen(client, onBack)
         "/auth-callback" -> AuthCallbackScreen(client, onBack)
         "/call-settings" -> CallSettingsScreen(client, onBack)
-        "/call/[id]" -> CallIdScreen(client, onBack)
-        "/council/[id]" -> CouncilIdScreen(client, onBack)
         "/dialect" -> DialectScreen(client, onBack)
         "/forgot-password" -> ForgotPasswordScreen(client, onBack)
         "/ism" -> IsmScreen(client, onBack)
         "/language" -> LanguageScreen(client, onBack)
-        "/live/[id]" -> LiveIdScreen(client, onBack)
         "/live/new" -> LiveNewScreen(client, onBack)
         "/login-code" -> LoginCodeScreen(client, onBack)
         "/majlis-settings" -> MajlisSettingsScreen(client, onBack)
@@ -281,14 +275,27 @@ object Routes {
         "/two-factor" -> TwoFactorScreen(client, onBack)
         "/verify-email" -> VerifyEmailScreen(client, onBack)
         "/voice-call" -> VoiceCallScreen(client, onBack)
-            else -> PlaceholderScreen(route = route, onBack = onBack)
+            else -> {
+        if (route.startsWith("/chat/info/")) return ChatInfoIdScreen(client, onBack, route.removePrefix("/chat/info/").trim('/').ifEmpty { null })
+        if (route.startsWith("/highlight/")) return HighlightIdScreen(client, onBack, route.removePrefix("/highlight/").trim('/').ifEmpty { null })
+        if (route.startsWith("/council/")) return CouncilIdScreen(client, onBack, route.removePrefix("/council/").trim('/').ifEmpty { null })
+        if (route.startsWith("/squad/")) return SquadIdScreen(client, onBack, route.removePrefix("/squad/").trim('/').ifEmpty { null })
+        if (route.startsWith("/page/")) return PageIdScreen(client, onBack, route.removePrefix("/page/").trim('/').ifEmpty { null })
+        if (route.startsWith("/user/")) return UserIdScreen(client, onBack, route.removePrefix("/user/").trim('/').ifEmpty { null })
+        if (route.startsWith("/chat/")) return ChatIdScreen(client, onBack, route.removePrefix("/chat/").trim('/').ifEmpty { null })
+        if (route.startsWith("/post/")) return PostIdScreen(client, onBack, route.removePrefix("/post/").trim('/').ifEmpty { null })
+        if (route.startsWith("/call/")) return CallIdScreen(client, onBack, route.removePrefix("/call/").trim('/').ifEmpty { null })
+        if (route.startsWith("/live/")) return LiveIdScreen(client, onBack, route.removePrefix("/live/").trim('/').ifEmpty { null })
+        if (route.startsWith("/u/")) return UUsernameScreen(client, onBack, route.removePrefix("/u/").trim('/').ifEmpty { null })
+                PlaceholderScreen(route = route, onBack = onBack)
+            }
         }
     }
 }
 
 /** شاشة مؤقتة بتحافظ على البيلد أخضر لحد ما الشاشة الحقيقية تتكتب. */
 @Composable
-fun PlaceholderScreen(route: String, onBack: () -> Unit) {
+fun PlaceholderScreen(route: String, arg: String? = null, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -296,6 +303,7 @@ fun PlaceholderScreen(route: String, onBack: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(text = route, style = MaterialTheme.typography.titleMedium, color = c.text)
+        if (arg != null) Text(text = arg, style = MaterialTheme.typography.bodySmall, color = c.muted)
         Text(text = "قيد التنفيذ", style = MaterialTheme.typography.bodySmall, color = c.muted)
         TextButton(onClick = onBack) { Text("رجوع") }
     }
