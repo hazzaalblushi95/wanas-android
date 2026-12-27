@@ -137,6 +137,7 @@ private fun ChatsBody(chats: List<Conversation>?, onOpen: (Conversation) -> Unit
             modifier = Modifier
                 .fillMaxSize()
                 .semantics { contentDescription = "قائمة المحادثات" },
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 24.dp),
         ) {
             items(list, key = { it.peerId }) { chat -> ChatRow(chat, onOpen, onLongPress) }
         }

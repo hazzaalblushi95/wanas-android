@@ -71,6 +71,7 @@ fun MajlisTab(client: SupabaseClient) {
                 modifier = Modifier
                     .fillMaxSize()
                     .semantics { contentDescription = "قائمة المجالس" },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 24.dp),
             ) {
                 items(list, key = { it.id }) { room -> MajlisRow(room) }
             }

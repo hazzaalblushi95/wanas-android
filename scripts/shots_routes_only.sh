@@ -46,6 +46,15 @@ else
 fi
 adb exec-out screencap -p > shots/route-00-home.png
 
+# آخر القايمة: الفاب (زر النشر) مش لازم يغطي أي زرار في آخر منشور
+for i in 1 2 3 4 5 6 7 8; do
+  adb shell input swipe 540 1700 540 500 250
+  sleep 1
+done
+sleep 2
+adb exec-out screencap -p > shots/route-00-home-end.png
+echo "ROUTE_SHOT / (end of feed) -> shots/route-00-home-end.png"
+
 # رجوع الدخول: التطبيق يتفتح برابط فيه توكن حقيقي، ولازم يحفظ الجلسة ويفتح /auth-callback
 TOK=$(python3 scripts/get_token.py 2>/dev/null | head -1)
 if [ -n "$TOK" ]; then

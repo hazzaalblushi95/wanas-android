@@ -160,11 +160,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Emulator — route shots (fast, uploaded on its own)
-        env:
-          SHOTS_ALL: ${{ inputs.shots_all && '1' || '0' }}
         uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
         env:
+          # مفتاح env مكرر في نفس الخطوة بيلغي الـworkflow كله — خليهم في بلوك واحد
+          SHOTS_ALL: ${{ inputs.shots_all && '1' || '0' }}
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
           QA2_EMAIL: ${{ secrets.QA2_EMAIL }}

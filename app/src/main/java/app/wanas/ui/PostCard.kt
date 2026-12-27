@@ -344,7 +344,7 @@ fun PostCard(
             )
         }
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
@@ -430,18 +430,24 @@ fun PostCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(if (mine == "أحببته") "\u2764\uFE0F" else "\uD83E\uDD0D", fontSize = 14.sp)
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(2.dp))
                 Text(
                     text = arDigits((counts["أحببته"] ?: 0).toString()),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (mine == "أحببته") c.goldText else c.muted,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = "تعليقات", tint = c.muted, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(arDigits(post.comments.toString()), style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .semantics { contentDescription = "تعليقات" }
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = c.muted, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(2.dp))
+                Text(arDigits(post.comments.toString()), style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 12.sp)
             }
             Row(
                 modifier = Modifier
