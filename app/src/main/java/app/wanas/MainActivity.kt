@@ -16,6 +16,12 @@ class MainActivity : ComponentActivity() {
         app.wanas.data.CrashReporter.install(this)
         app.wanas.data.CrashReporter.reportPreviousBoot(this)
         app.wanas.data.CrashReporter.markBoot(this, "render")
+        if (BuildConfig.DEBUG) {
+            intent?.getStringExtra("wanasDebugRoute")?.let {
+                app.wanas.data.DebugRoutes.target = it
+                android.util.Log.i("WanasRoutes", "DEBUG_ROUTE=$it")
+            }
+        }
         // رابط عميق: wanas://post/<id> أو wanas://u/<username>
         DeepLinks.handle(intent?.dataString)
         // معاينة بوابة التحديث (بند ٢٨٩) — نسخة التصحيح بس

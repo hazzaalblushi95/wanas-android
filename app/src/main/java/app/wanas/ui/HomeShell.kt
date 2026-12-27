@@ -127,7 +127,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var showRemix by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
-    var deepTarget by remember { mutableStateOf<String?>(null) }
+    var deepTarget by remember { mutableStateOf(app.wanas.data.DebugRoutes.target.also { app.wanas.data.DebugRoutes.target = null }) }
     androidx.compose.runtime.SideEffect { Nav.open = { deepTarget = it } }
     var pendingUploads by remember { mutableIntStateOf(0) }
     var unread by remember { mutableIntStateOf(0) }

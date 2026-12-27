@@ -468,3 +468,24 @@ adb shell am force-stop $PKG
 bash scripts/ensure_app.sh
 adb logcat -d > shots/logcat-end.txt 2>/dev/null || true
 echo "FOCUS_DONE"
+
+echo "##### new routes (parallel packages)"
+eval "$(python3 scripts/pick_route_ids.py)"
+echo "ROUTE_IDS ROOM=$ROOM POST=$POST"
+shot_route () {
+  local route="$1"; local label="$2"
+  adb shell am force-stop $PKG
+  adb shell am start -n $PKG/.MainActivity --es wanasDebugRoute "$route" >/dev/null 2>&1
+  sleep 15
+  bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
+  adb exec-out screencap -p > "shots/route-${label}.png"
+  echo "ROUTE_SHOT $route -> shots/route-${label}.png"
+}
+if [ -n "$ROOM" ]; then shot_route "/council/$ROOM" council; else echo "ROUTE_SKIP council (no room)"; fi
+shot_route "/discover" discover
+shot_route "/notifications" notifications
+shot_route "/saved" saved
+shot_route "/account" account
+shot_route "/settings" settings
+if [ -n "$POST" ]; then shot_route "/post/$POST" post; else echo "ROUTE_SKIP post (no post)"; fi
+ls -la shots/route-*.png 2>/dev/null || true
