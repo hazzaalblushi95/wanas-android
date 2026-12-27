@@ -120,15 +120,16 @@ def main():
            "/rest/v1/close_circle?select=id&user_id=eq." + uid, "/rest/v1/close_circle?select=id")
 
         # profile_visits: الزيارة بتتقرا لصاحب البروفايل بس
-        st, made = call("/rest/v1/profile_visits", "POST", {"visitor_id": uid, "profile_id": peer}, prefer="return=minimal")
-        ok = st in (200, 201) and isinstance(made, list) and made
+        st, made = call("/rest/v1/profile_visits", "POST", {"visitor_id": uid, "profile_id": peer},
+                        prefer="return=minimal")
+        ok = st in (200, 201)
         print("RW_PROFILE_VISITS_CREATE=%s" % ("ok" if ok else "http_%d %s" % (st, msg(made))))
         if ok:
-            vid = made[0]["id"]
-            st2, back = call("/rest/v1/profile_visits?select=id&id=eq." + vid)
-            print("RW_PROFILE_VISITS_READBACK=%s" % ("ok" if st2 == 200 and isinstance(back, list) and back else "hidden_by_policy"))
+            st2, back = call("/rest/v1/profile_visits?select=id&visitor_id=eq." + uid)
+            hidden = st2 == 200 and isinstance(back, list) and not back
+            print("RW_PROFILE_VISITS_READBACK=%s" % ("hidden_by_policy" if hidden else "visible"))
             print("RW_PROFILE_VISITS_DELETE=no_policy")
-            CLEANUP.append("profile_visits:" + vid)
+            print("RW_PROFILE_VISITS_CLEANUP=visitor=%s profile=%s" % (uid, peer))
             print("RW_PROFILE_VISITS_OK=1")
 
     # public_stories: مفيش DELETE — التنظيف بـUPDATE deleted_at
@@ -141,8 +142,8 @@ def main():
         st, back = call("/rest/v1/public_stories?select=id&id=eq." + ps_id)
         print("RW_PUBLIC_STORIES_READBACK=%s" % ("ok" if st == 200 and isinstance(back, list) and back else "missing"))
         st, _ = call("/rest/v1/public_stories?id=eq." + ps_id, "PATCH", {"deleted_at": "2020-01-01T00:00:00Z"})
-        st2, gone = call("/rest/v1/public_stories?select=id&id=eq." + ps_id)
-        soft = st in (200, 204) and st2 == 200 and isinstance(gone, list) and not gone
+        st2, gone = call("/rest/v1/public_stories?select=id,deleted_at&id=eq." + ps_id)
+        soft = st in (200, 204) and st2 == 200 and isinstance(gone, list) and gone and gone[0].get("deleted_at")
         print("RW_PUBLIC_STORIES_DELETE=%s" % ("soft_ok" if soft else "failed"))
         print("RW_PUBLIC_STORIES_OK=%d" % (1 if soft else 0))
 
