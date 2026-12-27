@@ -22,6 +22,15 @@ class MainActivity : ComponentActivity() {
                 android.util.Log.i("WanasRoutes", "DEBUG_ROUTE=$it")
             }
         }
+        // رجوع الدخول الاجتماعي: نحفظ الجلسة قبل أي حاجة، وبعدها نفتح /auth-callback
+        DeepLinks.authTokens(intent?.dataString)?.let { pair ->
+            val saved = app.wanas.data.SupabaseClient(this)
+                .saveSessionFromTokens(pair.first, pair.second)
+            if (saved) {
+                app.wanas.data.DebugRoutes.target = "/auth-callback"
+                android.util.Log.i("WanasAuth", "AUTH_CALLBACK_ROUTE /auth-callback")
+            }
+        }
         // رابط عميق: wanas://post/<id> أو wanas://u/<username>
         DeepLinks.handle(intent?.dataString)
         // معاينة بوابة التحديث (بند ٢٨٩) — نسخة التصحيح بس
@@ -47,6 +56,14 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        DeepLinks.authTokens(intent.dataString)?.let { pair ->
+            val saved = app.wanas.data.SupabaseClient(this)
+                .saveSessionFromTokens(pair.first, pair.second)
+            if (saved) {
+                app.wanas.data.DebugRoutes.target = "/auth-callback"
+                android.util.Log.i("WanasAuth", "AUTH_CALLBACK_ROUTE_NEW_INTENT /auth-callback")
+            }
+        }
         DeepLinks.handle(intent.dataString)
     }
 }

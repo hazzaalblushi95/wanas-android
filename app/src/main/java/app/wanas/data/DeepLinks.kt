@@ -49,6 +49,45 @@ object DeepLinks {
             host == "wanas.surge.sh" ||
             host == "aiproaz2026-jpg.github.io"
 
+    /**
+     * رجوع الدخول الاجتماعي: `wanas://auth-callback#access_token=…&refresh_token=…`
+     * أو `https://<share host>/auth-callback?access_token=…` (وكذلك `/oauth/callback`).
+     *
+     * بيرجّع (access, refresh) — أو null لو الرابط مش رجوع دخول أو مفيش توكن فيه.
+     */
+    fun authTokens(raw: String?): Pair<String, String?>? {
+        if (raw.isNullOrBlank()) return null
+        val uri = try {
+            Uri.parse(raw)
+        } catch (t: Throwable) {
+            return null
+        }
+        val scheme = uri.scheme?.lowercase().orEmpty()
+        val host = uri.host?.lowercase().orEmpty()
+        val path = uri.path.orEmpty().trim('/').lowercase()
+        val isCallback = when {
+            scheme == "wanas" -> host == "auth-callback" || host == "oauth-callback" ||
+                path == "auth-callback" || path == "oauth/callback"
+            scheme == "https" || scheme == "http" -> isShareHost(host) &&
+                (path == "auth-callback" || path == "oauth/callback")
+            else -> false
+        }
+        if (!isCallback) return null
+        fun pick(key: String): String? {
+            uri.getQueryParameter(key)?.takeIf { it.isNotEmpty() }?.let { return it }
+            val frag = uri.fragment.orEmpty()
+            if (frag.isEmpty()) return null
+            for (part in frag.split("&")) {
+                val kv = part.split("=", limit = 2)
+                if (kv.size == 2 && kv[0] == key && kv[1].isNotEmpty()) return kv[1]
+            }
+            return null
+        }
+        val access = pick("access_token") ?: return null
+        android.util.Log.i(TAG, "AUTH_CALLBACK_TOKENS found=true token_len=" + access.length)
+        return access to pick("refresh_token")
+    }
+
     /** بيتنادى من MainActivity لما التطبيق يتفتح برابط. */
     fun handle(raw: String?): Boolean {
         val target = parse(raw) ?: return false

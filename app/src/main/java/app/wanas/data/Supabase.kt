@@ -281,6 +281,41 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    /**
+     * حفظ جلسة جاية من رجوع الدخول (`/auth-callback`) — التوكن + الـrefresh + معرّف المستخدم.
+     * المعرّف بيتقرا من `sub` جوّه الـJWT نفسه (مفيش نداء شبكة زيادة).
+     */
+    fun saveSessionFromTokens(access: String, refresh: String?): Boolean {
+        val uid = jwtSubject(access)
+        if (uid.isNullOrBlank()) {
+            android.util.Log.w("WanasAuth", "AUTH_CALLBACK_SAVED ok=false reason=no_sub")
+            return false
+        }
+        val ok = prefs.edit()
+            .putString(KEY_TOKEN, access)
+            .putString(KEY_REFRESH, refresh.orEmpty())
+            .putString(KEY_USER, uid)
+            .commit()
+        android.util.Log.i("WanasAuth", "AUTH_CALLBACK_SAVED ok=$ok uid=$uid token_len=" + access.length)
+        return ok
+    }
+
+    /** `sub` من حمولة الـJWT (base64url) — null لو مش JWT سليم. */
+    private fun jwtSubject(jwt: String): String? = try {
+        val parts = jwt.split(".")
+        if (parts.size < 2) null else {
+            val raw = android.util.Base64.decode(
+                parts[1],
+                android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
+            )
+            JSONObject(String(raw, Charsets.UTF_8)).optString("sub")
+                .takeUnless { it.isEmpty() || it == "null" }
+        }
+    } catch (e: Exception) {
+        android.util.Log.w("WanasAuth", "AUTH_CALLBACK_JWT " + e.message)
+        null
+    }
+
     /** الملف الشخصي من جدول profiles — قراءة حقيقية. */
     fun profile(): Profile? {
         if (!prefs.contains(KEY_TOKEN)) netLog("profile", "no token in session")

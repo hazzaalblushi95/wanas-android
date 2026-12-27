@@ -46,6 +46,21 @@ else
 fi
 adb exec-out screencap -p > shots/route-00-home.png
 
+# رجوع الدخول: التطبيق يتفتح برابط فيه توكن حقيقي، ولازم يحفظ الجلسة ويفتح /auth-callback
+TOK=$(python3 scripts/get_token.py 2>/dev/null | head -1)
+if [ -n "$TOK" ]; then
+  adb logcat -c >/dev/null 2>&1 || true
+  adb shell am force-stop $PKG
+  adb shell am start -a android.intent.action.VIEW -d "wanas://auth-callback#access_token=$TOK&refresh_token=ci-probe" $PKG >/dev/null 2>&1 || true
+  sleep 9
+  adb logcat -d > shots/auth.txt 2>/dev/null || true
+  grep -a "WanasAuth\|AUTH_CALLBACK" shots/auth.txt | tail -6 | cut -c1-160 || true
+  if grep -aq "AUTH_CALLBACK_SAVED ok=true" shots/auth.txt; then echo "AUTH_CALLBACK ok=true"; else echo "AUTH_CALLBACK ok=false"; fi
+else
+  echo "AUTH_CALLBACK ok=skip (no token)"
+fi
+
+
 eval "$(python3 scripts/pick_route_ids.py)"
 echo "ROUTE_IDS ROOM=$ROOM POST=$POST"
 
