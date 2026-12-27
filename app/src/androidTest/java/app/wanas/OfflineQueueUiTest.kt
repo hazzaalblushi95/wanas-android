@@ -61,6 +61,7 @@ class OfflineQueueUiTest {
         )
 
         // الجلسة من السويت اللي قبله على نفس الحساب (نفس البيلد — مفيش إعادة تثبيت)
+        rule.passRulesGateIfShown()
         check(visible("اكتب بوست", 60_000)) { "no session — run the online suite first" }
         println("OFFLINE_SESSION_OK")
 

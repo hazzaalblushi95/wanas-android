@@ -29,6 +29,24 @@ dump_ui () {
   return 0
 }
 
+# بند ٢٢٩: بوابة قواعد المجتمع أول دخول — بنمر منها زي المستخدم (بنضغط أوافق)
+pass_rules_gate () {
+  dump_ui /tmp/gate-check.xml
+  if grep -q "أوافق على القواعد" /tmp/gate-check.xml 2>/dev/null; then
+    mark "RULES_GATE_FIRST_OPEN ok=true"
+    python3 scripts/find_and_tap.py "أوافق على القواعد" >/dev/null 2>&1 || true
+    sleep 5
+    dump_ui /tmp/gate-after.xml
+    if grep -q "أوافق على القواعد" /tmp/gate-after.xml 2>/dev/null; then
+      mark "RULES_GATE_PASSED ok=false"
+    else
+      mark "RULES_GATE_PASSED ok=true"
+    fi
+  else
+    mark "RULES_GATE_FIRST_OPEN ok=false"
+  fi
+}
+
 echo "##### routes-only: login بالتوكن (مش بالكتابة) — الكتابة كانت بتتلخبط لما النظام يطلع دايلوج ANR"
 TOK=$(python3 scripts/get_token.py 2>/dev/null | head -1)
 adb shell am force-stop $PKG
@@ -63,6 +81,7 @@ if [ -n "$TOK" ]; then
   fi
 fi
 
+pass_rules_gate
 dump_ui shots/login-check.xml
 if grep -q "الموجز" shots/login-check.xml 2>/dev/null; then
   mark "LOGIN_OK"
@@ -81,6 +100,7 @@ else
 fi
 
 # الرئيسية مش بتتصور غير لما تكون الرئيسية فعلًا (مش شاشة دخول ولا دايلوج نظام)
+pass_rules_gate
 if grep -q "LOGIN_OK\|LOGIN_RETRY ok=true" shots/markers.txt; then
   adb exec-out screencap -p > shots/route-00-home.png
   mark "HOME_REAL ok=true"

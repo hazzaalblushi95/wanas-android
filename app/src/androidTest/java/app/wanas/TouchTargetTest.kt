@@ -66,6 +66,7 @@ class TouchTargetTest {
     @Test
     fun everyClickableInTheFeedIsAtLeast44dp() {
         signInIfNeeded()
+        rule.passRulesGateIfShown()
         // لازم منشور حقيقي على الشاشة، وإلا بنقيس ترويسة وتبويبات بس ونفتكر إننا قيسنا الشريط
         runCatching {
             rule.waitUntil(60_000) {

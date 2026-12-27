@@ -69,6 +69,7 @@ class ComposerTest {
     @Test
     fun postFromTheComposerShowsUpInTheFeed() {
         signInIfNeeded()
+        rule.passRulesGateIfShown()
         val text = "composer test " + System.currentTimeMillis()
         rule.onNodeWithContentDescription("اكتب بوست").performClick()
         waitFor("نص البوست", 30_000)

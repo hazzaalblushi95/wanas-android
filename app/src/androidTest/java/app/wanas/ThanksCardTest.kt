@@ -42,6 +42,7 @@ class ThanksCardTest {
 
     @Test
     fun sendAThankCardFromTheUi() {
+        rule.passRulesGateIfShown()
         check(visible("اكتب بوست", 60_000)) { "no session" }
 
         // تبويب الملف الشخصي (أيقونة التبويب الوحيدة اللي شايلة الوصف ده قبل ما نفتحه)
