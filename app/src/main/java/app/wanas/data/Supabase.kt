@@ -3550,11 +3550,13 @@ class SupabaseClient(context: Context) {
 
     /** عدد المشاهدات لكل قصة من جدول story_views (زي RN). */
     fun storyViewCounts(ids: List<String>): Map<String, Int> {
-        if (ids.isEmpty()) return emptyMap()
+        // سقف ٢٠ قصة: استعلام واحد بس، عشان الداتابيز خرجت من تكدّس أقفال وميزانية الـIO محدودة
+        val capped = ids.filter { it.isNotBlank() }.distinct().take(20)
+        if (capped.isEmpty()) return emptyMap()
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyMap()
         val (code, body) = authedSend(
             "GET",
-            "/rest/v1/story_views?select=story_id&story_id=in.(" + ids.joinToString(",") + ")",
+            "/rest/v1/story_views?select=story_id&story_id=in.(" + capped.joinToString(",") + ")",
             null,
         )
         if (code !in 200..299) return emptyMap()

@@ -136,6 +136,9 @@ fun TaggedPostsScreen(client: SupabaseClient, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var posts by remember { mutableStateOf<List<FeedPost>?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var confirmId by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var note by remember { mutableStateOf<String?>(null) }
 
     var refreshing by remember { mutableStateOf(false) }
     var reloadKey by remember { mutableStateOf(0) }
@@ -168,8 +171,68 @@ fun TaggedPostsScreen(client: SupabaseClient, onBack: () -> Unit) {
             ) {
                 LazyColumn(Modifier.fillMaxSize()) {
                                 items(list, key = { it.id }) { p ->
-                                    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)) {
+                                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)) {
                                         PostCard(post = p)
+                                        Spacer(Modifier.height(4.dp))
+                                        if (confirmId == p.id) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text(
+                                                    StringsA.Stories.removeTagConfirm,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = c.text,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                Text(
+                                                    if (busy == p.id) StringsA.Common.saving else StringsA.Stories.remove,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = Color(0xFF000000),
+                                                    modifier = Modifier
+                                                        .background(c.gold, RoundedCornerShape(999.dp))
+                                                        .clickable(enabled = busy != p.id) {
+                                                            busy = p.id
+                                                            note = null
+                                                            scope.launch {
+                                                                val ok = withContext(Dispatchers.IO) { client.removeMyTag(p.id) }
+                                                                if (ok) {
+                                                                    posts = posts?.filterNot { it.id == p.id }
+                                                                    note = StringsA.Stories.removed
+                                                                } else {
+                                                                    note = StringsA.Stories.removeFailed
+                                                                }
+                                                                confirmId = null
+                                                                busy = null
+                                                            }
+                                                        }
+                                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                                        .semantics { contentDescription = StringsA.Stories.remove },
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(
+                                                    StringsA.Common.cancel,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = c.muted,
+                                                    modifier = Modifier
+                                                        .background(c.surface2, RoundedCornerShape(999.dp))
+                                                        .clickable(enabled = busy != p.id) { confirmId = null }
+                                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                                )
+                                            }
+                                        } else {
+                                            Text(
+                                                StringsA.Stories.removeTag,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = c.muted,
+                                                modifier = Modifier
+                                                    .background(c.surface2, RoundedCornerShape(999.dp))
+                                                    .clickable { confirmId = p.id; note = null }
+                                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                                    .semantics { contentDescription = StringsA.Stories.removeTag },
+                                            )
+                                        }
+                                        note?.let {
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(it, style = MaterialTheme.typography.labelSmall, color = c.goldText)
+                                        }
                                     }
                                 }
                                 item { Spacer(Modifier.height(24.dp)) }

@@ -74,6 +74,7 @@ private fun StoryCard(
     authorName: String? = null,
     authorUsername: String? = null,
     authorAvatar: String? = null,
+    views: Int? = null,
 ) {
     val c = LocalWanasColors.current
     Column(
@@ -126,6 +127,14 @@ private fun StoryCard(
         }
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (views != null) {
+                Text(
+                    if (views > 0) views.toString() + " " + StringsA.Stories.views else StringsA.Stories.noViews,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (views > 0) c.goldText else c.muted,
+                )
+                Spacer(Modifier.width(8.dp))
+            }
             Text(
                 audienceLabel(audience),
                 style = MaterialTheme.typography.labelSmall,
@@ -188,6 +197,7 @@ fun StoriesScreen(client: SupabaseClient, onBack: () -> Unit) {
                                         createdAt = s.createdAt,
                                         audience = s.audience,
                                         signed = signed,
+                                        views = s.views,
                                     )
                                 }
                                 item { Spacer(Modifier.height(24.dp)) }
