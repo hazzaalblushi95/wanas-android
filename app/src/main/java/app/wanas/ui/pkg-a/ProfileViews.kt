@@ -215,12 +215,17 @@ fun UserIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null
     LaunchedEffect(arg) {
         loading = true
         failed = false
-        val me = withContext(Dispatchers.IO) { client.myUserId() }
-        val target = arg ?: me
-        val p = if (target.isNullOrBlank()) null else withContext(Dispatchers.IO) { client.profileById(target) }
-        profile = p
-        isSelf = target != null && target == me
-        failed = p == null
+        runCatching {
+            val me = withContext(Dispatchers.IO) { client.myUserId() }
+            val target = arg ?: me
+            val p = if (target.isNullOrBlank()) null else withContext(Dispatchers.IO) { client.profileById(target) }
+            profile = p
+            isSelf = target != null && target == me
+            failed = p == null
+        }.onFailure {
+            android.util.Log.e("WanasPkgA", "user screen ${it.message}")
+            failed = true
+        }
         loading = false
     }
 
@@ -248,15 +253,20 @@ fun UUsernameScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = n
     LaunchedEffect(arg) {
         loading = true
         failed = false
-        val me = withContext(Dispatchers.IO) { client.myUserId() }
-        val p = if (arg.isNullOrBlank()) {
-            withContext(Dispatchers.IO) { client.profile() }
-        } else {
-            withContext(Dispatchers.IO) { client.profileByUsername(arg) }
+        runCatching {
+            val me = withContext(Dispatchers.IO) { client.myUserId() }
+            val p = if (arg.isNullOrBlank()) {
+                withContext(Dispatchers.IO) { client.profile() }
+            } else {
+                withContext(Dispatchers.IO) { client.profileByUsername(arg) }
+            }
+            profile = p
+            isSelf = p != null && p.id == me
+            failed = p == null
+        }.onFailure {
+            android.util.Log.e("WanasPkgA", "username screen ${it.message}")
+            failed = true
         }
-        profile = p
-        isSelf = p != null && p.id == me
-        failed = p == null
         loading = false
     }
 
@@ -277,13 +287,18 @@ fun UUsernameScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = n
 @Composable
 fun VisitorsScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
+    val scope = rememberCoroutineScope()
     var rows by remember { mutableStateOf<List<ProfileVisitor>?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
+    var reloadKey by remember { mutableStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reloadKey) {
         runCatching { withContext(Dispatchers.IO) { client.visitors() } }
             .onSuccess { rows = it }
             .onFailure { failed = true }
+    
+        refreshing = false
     }
 
     Column(Modifier.fillMaxSize().background(c.background)) {
@@ -301,33 +316,41 @@ fun VisitorsScreen(client: SupabaseClient, onBack: () -> Unit) {
                     color = c.goldText,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
-                LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                    items(list) { v ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                                .background(c.surface, RoundedCornerShape(14.dp))
-                                .padding(12.dp)
-                                .semantics { contentDescription = "زائر " + v.name },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            PkgAvatar(url = null, name = v.name, size = 36.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                v.name,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = c.text,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                            )
-                            arDate(v.at)?.let {
-                                LtrText(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
-                            }
-                        }
-                    }
-                    item { Spacer(Modifier.height(24.dp)) }
-                }
+                PkgRefresh(
+                refreshing = refreshing,
+                onRefresh = {
+                    refreshing = true
+                    reloadKey += 1
+                },
+            ) {
+                LazyColumn(Modifier.fillMaxSize()) {
+                                    items(list) { v ->
+                                        Row(
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                                .background(c.surface, RoundedCornerShape(14.dp))
+                                                .padding(12.dp)
+                                                .semantics { contentDescription = "زائر " + v.name },
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            PkgAvatar(url = null, name = v.name, size = 36.dp)
+                                            Spacer(Modifier.width(10.dp))
+                                            Text(
+                                                v.name,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = c.text,
+                                                modifier = Modifier.weight(1f),
+                                                maxLines = 1,
+                                            )
+                                            arDate(v.at)?.let {
+                                                LtrText(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
+                                            }
+                                        }
+                                    }
+                                    item { Spacer(Modifier.height(24.dp)) }
+                                }
+            }
             }
         }
     }
@@ -337,13 +360,18 @@ fun VisitorsScreen(client: SupabaseClient, onBack: () -> Unit) {
 @Composable
 fun StarredScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
+    val scope = rememberCoroutineScope()
     var rows by remember { mutableStateOf<List<StarredMessage>?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
+    var reloadKey by remember { mutableStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reloadKey) {
         runCatching { withContext(Dispatchers.IO) { client.starred() } }
             .onSuccess { rows = it }
             .onFailure { failed = true }
+    
+        refreshing = false
     }
 
     Column(Modifier.fillMaxSize().background(c.background)) {
@@ -353,32 +381,40 @@ fun StarredScreen(client: SupabaseClient, onBack: () -> Unit) {
             failed -> PkgError()
             list == null -> PkgLoading()
             list.isEmpty() -> PkgEmpty(StringsA.Starred.empty)
-            else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(list, key = { it.id }) { m ->
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .background(c.surface, RoundedCornerShape(14.dp))
-                            .padding(14.dp)
-                            .semantics { contentDescription = "رسالة مميزة " + m.peerName },
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                m.peerName,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = c.goldText,
-                                modifier = Modifier.weight(1f),
-                            )
-                            arDate(m.at)?.let {
-                                LtrText(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
+            else -> PkgRefresh(
+                refreshing = refreshing,
+                onRefresh = {
+                    refreshing = true
+                    reloadKey += 1
+                },
+            ) {
+                LazyColumn(Modifier.fillMaxSize()) {
+                                items(list, key = { it.id }) { m ->
+                                    Column(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                                            .background(c.surface, RoundedCornerShape(14.dp))
+                                            .padding(14.dp)
+                                            .semantics { contentDescription = "رسالة مميزة " + m.peerName },
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                m.peerName,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = c.goldText,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            arDate(m.at)?.let {
+                                                LtrText(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
+                                            }
+                                        }
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(m.body, style = MaterialTheme.typography.bodyMedium, color = c.text)
+                                    }
+                                }
+                                item { Spacer(Modifier.height(24.dp)) }
                             }
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(m.body, style = MaterialTheme.typography.bodyMedium, color = c.text)
-                    }
-                }
-                item { Spacer(Modifier.height(24.dp)) }
             }
         }
     }
@@ -397,11 +433,16 @@ fun ProfileExtrasScreen(client: SupabaseClient, onBack: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        val p = withContext(Dispatchers.IO) { client.profile() }
-        val s = withContext(Dispatchers.IO) { client.profileStats() }
-        me = p
-        stats = s
-        failed = p == null
+        runCatching {
+            val p = withContext(Dispatchers.IO) { client.profile() }
+            val s = withContext(Dispatchers.IO) { client.profileStats() }
+            me = p
+            stats = s
+            failed = p == null
+        }.onFailure {
+            android.util.Log.e("WanasPkgA", "profile extras ${it.message}")
+            failed = true
+        }
         loading = false
     }
 
@@ -531,12 +572,17 @@ fun MyCardScreen(client: SupabaseClient, onBack: () -> Unit) {
     var note by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        val p = withContext(Dispatchers.IO) { client.profile() }
-        me = p
-        failed = p == null
-        if (p != null) {
-            val signed = signPaths(client, listOf(p.avatarUrl))
-            avatarUrl = mediaUrl(p.avatarUrl, signed)
+        runCatching {
+            val p = withContext(Dispatchers.IO) { client.profile() }
+            me = p
+            failed = p == null
+            if (p != null) {
+                val signed = signPaths(client, listOf(p.avatarUrl))
+                avatarUrl = mediaUrl(p.avatarUrl, signed)
+            }
+        }.onFailure {
+            android.util.Log.e("WanasPkgA", "my card ${it.message}")
+            failed = true
         }
         loading = false
     }

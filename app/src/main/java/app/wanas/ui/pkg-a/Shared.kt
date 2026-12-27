@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -17,8 +18,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -350,6 +353,36 @@ fun arDate(iso: String?): String? {
         "$day $month $year"
     } catch (e: Exception) {
         null
+    }
+}
+
+/** سحب لتحت للتحديث — نفس سلوك باقي التطبيق. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PkgRefresh(
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize(),
+        content = content,
+    )
+}
+
+/** قصة لسه في الـ٢٤ ساعة؟ (السيرفر بيعتبر القصة منتهية بعد ٢٤ ساعة) */
+fun isFreshStory(iso: String?): Boolean {
+    if (iso.isNullOrBlank()) return true
+    return try {
+        val clean = iso.take(19).replace("T", " ")
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+        fmt.timeZone = java.util.TimeZone.getTimeZone("UTC")
+        val d = fmt.parse(clean) ?: return true
+        System.currentTimeMillis() - d.time < 24L * 60 * 60 * 1000
+    } catch (e: Exception) {
+        true
     }
 }
 

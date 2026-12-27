@@ -55,7 +55,12 @@ fun SavedScreen(client: SupabaseClient, onBack: () -> Unit) {
         posts = withContext(Dispatchers.IO) { client.savedPosts() }
     }
 
-    LaunchedEffect(Unit) { runCatching { load() }.onFailure { failed = true } }
+    var refreshing by remember { mutableStateOf(false) }
+    var reloadKey by remember { mutableStateOf(0) }
+
+    LaunchedEffect(reloadKey) { runCatching { load() }.onFailure { failed = true } 
+        refreshing = false
+    }
 
     Column(Modifier.fillMaxSize().background(c.background)) {
         PkgHeader(StringsA.Stories.savedTitle, StringsA.Stories.savedTitle, onBack)
@@ -64,53 +69,61 @@ fun SavedScreen(client: SupabaseClient, onBack: () -> Unit) {
             failed -> PkgError(onRetry = { scope.launch { runCatching { load() } } })
             list == null -> PkgLoading()
             list.isEmpty() -> PkgEmpty(StringsA.Stories.savedEmpty)
-            else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(list, key = { it.id }) { p ->
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)) {
-                        PostCard(post = p)
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                StringsA.Stories.unsave,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = c.muted,
-                                modifier = Modifier
-                                    .background(c.surface2, RoundedCornerShape(999.dp))
-                                    .clickable(enabled = busy != p.id) {
-                                        busy = p.id
-                                        note = null
-                                        scope.launch {
-                                            val ok = withContext(Dispatchers.IO) { client.setSaved(p.id, false) }
-                                            if (ok) {
-                                                posts = posts?.filterNot { it.id == p.id }
-                                            } else {
-                                                note = StringsA.Stories.unsaveFailed
-                                            }
-                                            busy = null
+            else -> PkgRefresh(
+                refreshing = refreshing,
+                onRefresh = {
+                    refreshing = true
+                    reloadKey += 1
+                },
+            ) {
+                LazyColumn(Modifier.fillMaxSize()) {
+                                items(list, key = { it.id }) { p ->
+                                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)) {
+                                        PostCard(post = p)
+                                        Row(
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(top = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(
+                                                StringsA.Stories.unsave,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = c.muted,
+                                                modifier = Modifier
+                                                    .background(c.surface2, RoundedCornerShape(999.dp))
+                                                    .clickable(enabled = busy != p.id) {
+                                                        busy = p.id
+                                                        note = null
+                                                        scope.launch {
+                                                            val ok = withContext(Dispatchers.IO) { client.setSaved(p.id, false) }
+                                                            if (ok) {
+                                                                posts = posts?.filterNot { it.id == p.id }
+                                                            } else {
+                                                                note = StringsA.Stories.unsaveFailed
+                                                            }
+                                                            busy = null
+                                                        }
+                                                    }
+                                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                                    .semantics { contentDescription = StringsA.Stories.unsave },
+                                            )
                                         }
                                     }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                                    .semantics { contentDescription = StringsA.Stories.unsave },
-                            )
-                        }
-                    }
-                }
-                item {
-                    note?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = c.goldText,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(24.dp))
-                }
+                                }
+                                item {
+                                    note?.let {
+                                        Text(
+                                            it,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = c.goldText,
+                                            modifier = Modifier.padding(16.dp),
+                                        )
+                                    }
+                                    Spacer(Modifier.height(24.dp))
+                                }
+                            }
             }
         }
     }
@@ -120,10 +133,14 @@ fun SavedScreen(client: SupabaseClient, onBack: () -> Unit) {
 @Composable
 fun TaggedPostsScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
+    val scope = rememberCoroutineScope()
     var posts by remember { mutableStateOf<List<FeedPost>?>(null) }
     var failed by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    var refreshing by remember { mutableStateOf(false) }
+    var reloadKey by remember { mutableStateOf(0) }
+
+    LaunchedEffect(reloadKey) {
         runCatching {
             val handle = withContext(Dispatchers.IO) { client.profile() }?.username
             posts = if (handle.isNullOrBlank()) emptyList() else withContext(Dispatchers.IO) { client.taggedPosts(handle) }
@@ -131,6 +148,8 @@ fun TaggedPostsScreen(client: SupabaseClient, onBack: () -> Unit) {
             android.util.Log.e("WanasPkgA", "tagged ${it.message}")
             failed = true
         }
+    
+        refreshing = false
     }
 
     Column(Modifier.fillMaxSize().background(c.background)) {
@@ -140,13 +159,21 @@ fun TaggedPostsScreen(client: SupabaseClient, onBack: () -> Unit) {
             failed -> PkgError()
             list == null -> PkgLoading()
             list.isEmpty() -> PkgEmpty(StringsA.Stories.taggedEmpty)
-            else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(list, key = { it.id }) { p ->
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)) {
-                        PostCard(post = p)
-                    }
-                }
-                item { Spacer(Modifier.height(24.dp)) }
+            else -> PkgRefresh(
+                refreshing = refreshing,
+                onRefresh = {
+                    refreshing = true
+                    reloadKey += 1
+                },
+            ) {
+                LazyColumn(Modifier.fillMaxSize()) {
+                                items(list, key = { it.id }) { p ->
+                                    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)) {
+                                        PostCard(post = p)
+                                    }
+                                }
+                                item { Spacer(Modifier.height(24.dp)) }
+                            }
             }
         }
     }

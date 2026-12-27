@@ -158,7 +158,13 @@ fun ProfileSettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
         if (uri != null) upload("cover", uri)
     }
 
-    LaunchedEffect(Unit) { reload() }
+    LaunchedEffect(Unit) {
+        runCatching { reload() }.onFailure {
+            android.util.Log.e("WanasPkgA", "profile settings ${it.message}")
+            failed = true
+            loading = false
+        }
+    }
 
     fun saveBasics() {
         val cleanUser = username.trim().lowercase()
@@ -548,7 +554,13 @@ fun FriendsScreen(client: SupabaseClient, onBack: () -> Unit) {
         loading = false
     }
 
-    LaunchedEffect(Unit) { reload() }
+    LaunchedEffect(Unit) {
+        runCatching { reload() }.onFailure {
+            android.util.Log.e("WanasPkgA", "friends ${it.message}")
+            failed = true
+            loading = false
+        }
+    }
 
     fun respond(r: Friends.Request, accept: Boolean) {
         busy = r.id

@@ -12,12 +12,12 @@ import app.wanas.ui.PlaceholderScreen
 
 @Composable
 fun AiChatScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/ai-chat", arg = arg, onBack = onBack)
+    app.wanas.ui.AssistantScreen(client, onBack)
 }
 
 @Composable
 fun CapsuleScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/capsule", arg = arg, onBack = onBack)
+    app.wanas.ui.CapsuleScreen(client, onBack)
 }
 
 @Composable
@@ -28,11 +28,6 @@ fun CommunityRulesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String
 @Composable
 fun ContentSettingsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/content-settings", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun EditPostScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/edit-post", arg = arg, onBack = onBack)
 }
 
 @Composable
@@ -67,7 +62,7 @@ fun LegalScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null)
 
 @Composable
 fun MemoriesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/memories", arg = arg, onBack = onBack)
+    app.wanas.ui.MemoriesScreen(client, onBack)
 }
 
 @Composable
@@ -77,12 +72,12 @@ fun ModNoticeScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = n
 
 @Composable
 fun ModerationScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/moderation", arg = arg, onBack = onBack)
+    app.wanas.ui.ModerationScreen(client, onBack)
 }
 
 @Composable
 fun MutedWordsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/muted-words", arg = arg, onBack = onBack)
+    app.wanas.ui.MutedWordsScreen(onBack)
 }
 
 @Composable

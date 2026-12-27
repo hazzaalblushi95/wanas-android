@@ -59,7 +59,7 @@ import kotlinx.coroutines.withContext
  * قبل ما يكتب: آخر بحثاته + مجالس مفتوحة + صفحات ونس. كل صف بيفتح راوته عبر `onOpen`.
  */
 @Composable
-fun DiscoverScreen(client: SupabaseClient, onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
+fun DiscoverScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     var q by remember { mutableStateOf("") }
@@ -170,17 +170,17 @@ fun DiscoverScreen(client: SupabaseClient, onBack: () -> Unit, onOpen: (String) 
                     BState(StringsB.s("discover.noResults"), "مفيش نتايج")
                 searched && tab == "people" -> LazyColumn(Modifier.fillMaxSize()) {
                     items(people, key = { it.id }) { p ->
-                        PersonRow(p) { onOpen("/user/" + p.id) }
+                        PersonRow(p) { app.wanas.ui.Nav.to("/user/" + p.id) }
                     }
                 }
                 searched && tab == "posts" -> LazyColumn(Modifier.fillMaxSize()) {
                     items(posts, key = { it.id }) { h ->
-                        HitRow(h) { onOpen("/post/" + h.id) }
+                        HitRow(h) { app.wanas.ui.Nav.to("/post/" + h.id) }
                     }
                 }
                 searched && tab == "rooms" -> LazyColumn(Modifier.fillMaxSize()) {
                     items(rooms, key = { it.id }) { h ->
-                        HitRow(h) { onOpen("/council/" + h.id) }
+                        HitRow(h) { app.wanas.ui.Nav.to("/council/" + h.id) }
                     }
                 }
                 else -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
@@ -214,7 +214,7 @@ fun DiscoverScreen(client: SupabaseClient, onBack: () -> Unit, onOpen: (String) 
                             )
                         }
                         items(openRooms, key = { "room-" + it.id }) { h ->
-                            HitRow(h) { onOpen("/council/" + h.id) }
+                            HitRow(h) { app.wanas.ui.Nav.to("/council/" + h.id) }
                         }
                     }
                     if (pages.isNotEmpty()) {
@@ -227,7 +227,7 @@ fun DiscoverScreen(client: SupabaseClient, onBack: () -> Unit, onOpen: (String) 
                             )
                         }
                         items(pages, key = { "page-" + it.id }) { p ->
-                            HitRow(SearchHit(p.id, p.name, "page")) { onOpen("/page/" + p.id) }
+                            HitRow(SearchHit(p.id, p.name, "page")) { app.wanas.ui.Nav.to("/page/" + p.id) }
                         }
                     }
                     item {

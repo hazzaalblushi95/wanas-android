@@ -143,20 +143,27 @@ private fun StoryCard(
 @Composable
 fun StoriesScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
+    val scope = rememberCoroutineScope()
     var rows by remember { mutableStateOf<List<StoryItem>?>(null) }
     var signed by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var failed by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    var refreshing by remember { mutableStateOf(false) }
+    var reloadKey by remember { mutableStateOf(0) }
+
+    LaunchedEffect(reloadKey) {
         runCatching {
             val me = withContext(Dispatchers.IO) { client.myUserId() }
-            val list = if (me == null) emptyList() else withContext(Dispatchers.IO) { client.storiesOf(me) }
+            val raw = if (me == null) emptyList() else withContext(Dispatchers.IO) { client.storiesOf(me) }
+            val list = raw.filter { isFreshStory(it.createdAt) }
             rows = list
             signed = signPaths(client, list.map { it.mediaUrl })
         }.onFailure {
             android.util.Log.e("WanasPkgA", "stories ${it.message}")
             failed = true
         }
+    
+        refreshing = false
     }
 
     Column(Modifier.fillMaxSize().background(c.background)) {
@@ -166,17 +173,25 @@ fun StoriesScreen(client: SupabaseClient, onBack: () -> Unit) {
             failed -> PkgError()
             list == null -> PkgLoading()
             list.isEmpty() -> PkgEmpty(StringsA.Stories.emptyMine)
-            else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(list, key = { it.id }) { s ->
-                    StoryCard(
-                        media = s.mediaUrl,
-                        caption = s.caption,
-                        createdAt = s.createdAt,
-                        audience = s.audience,
-                        signed = signed,
-                    )
-                }
-                item { Spacer(Modifier.height(24.dp)) }
+            else -> PkgRefresh(
+                refreshing = refreshing,
+                onRefresh = {
+                    refreshing = true
+                    reloadKey += 1
+                },
+            ) {
+                LazyColumn(Modifier.fillMaxSize()) {
+                                items(list, key = { it.id }) { s ->
+                                    StoryCard(
+                                        media = s.mediaUrl,
+                                        caption = s.caption,
+                                        createdAt = s.createdAt,
+                                        audience = s.audience,
+                                        signed = signed,
+                                    )
+                                }
+                                item { Spacer(Modifier.height(24.dp)) }
+                            }
             }
         }
     }
@@ -186,12 +201,16 @@ fun StoriesScreen(client: SupabaseClient, onBack: () -> Unit) {
 @Composable
 fun PublicStoriesScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
+    val scope = rememberCoroutineScope()
     var rows by remember { mutableStateOf<List<PublicStoryItem>?>(null) }
     var authors by remember { mutableStateOf<Map<String, Profile>>(emptyMap()) }
     var signed by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var failed by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    var refreshing by remember { mutableStateOf(false) }
+    var reloadKey by remember { mutableStateOf(0) }
+
+    LaunchedEffect(reloadKey) {
         runCatching {
             val list = withContext(Dispatchers.IO) { client.publicStories() }
             rows = list
@@ -205,6 +224,8 @@ fun PublicStoriesScreen(client: SupabaseClient, onBack: () -> Unit) {
             android.util.Log.e("WanasPkgA", "public stories ${it.message}")
             failed = true
         }
+    
+        refreshing = false
     }
 
     Column(Modifier.fillMaxSize().background(c.background)) {
@@ -213,22 +234,37 @@ fun PublicStoriesScreen(client: SupabaseClient, onBack: () -> Unit) {
         when {
             failed -> PkgError()
             list == null -> PkgLoading()
-            list.isEmpty() -> PkgEmpty(StringsA.Stories.emptyPublic)
-            else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(list, key = { it.id }) { s ->
-                    val p = authors[s.userId]
-                    StoryCard(
-                        media = s.mediaUrl,
-                        caption = s.caption,
-                        createdAt = s.createdAt,
-                        audience = "public",
-                        signed = signed,
-                        authorName = p?.displayName,
-                        authorUsername = p?.username,
-                        authorAvatar = p?.avatarUrl,
-                    )
-                }
-                item { Spacer(Modifier.height(24.dp)) }
+            list.isEmpty() -> Column(Modifier.fillMaxWidth()) {
+                PkgEmpty(StringsA.Stories.emptyPublic)
+                PkgOutlineButton(
+                    text = StringsA.Common.retry,
+                    desc = StringsA.Common.retry,
+                    onClick = { failed = false; rows = null; reloadKey += 1 },
+                )
+            }
+            else -> PkgRefresh(
+                refreshing = refreshing,
+                onRefresh = {
+                    refreshing = true
+                    reloadKey += 1
+                },
+            ) {
+                LazyColumn(Modifier.fillMaxSize()) {
+                                items(list, key = { it.id }) { s ->
+                                    val p = authors[s.userId]
+                                    StoryCard(
+                                        media = s.mediaUrl,
+                                        caption = s.caption,
+                                        createdAt = s.createdAt,
+                                        audience = "public",
+                                        signed = signed,
+                                        authorName = p?.displayName,
+                                        authorUsername = p?.username,
+                                        authorAvatar = p?.avatarUrl,
+                                    )
+                                }
+                                item { Spacer(Modifier.height(24.dp)) }
+                            }
             }
         }
     }
