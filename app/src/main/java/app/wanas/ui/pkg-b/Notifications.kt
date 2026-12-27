@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import app.wanas.data.AppNotification
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
+import app.wanas.ui.pkg_a.arNum
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,10 +98,10 @@ fun NotificationsScreen(client: SupabaseClient, onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = StringsB.s("notif.unreadCount") + unread,
+                    text = StringsB.s("notif.unreadCount") + arNum(unread),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (unread > 0) c.goldText else c.muted,
-                    modifier = Modifier.semantics { contentDescription = "عدد غير المقروء " + unread },
+                    modifier = Modifier.semantics { contentDescription = "عدد غير المقروء " + arNum(unread) },
                 )
             }
             Row(
@@ -157,7 +158,7 @@ fun NotificationsScreen(client: SupabaseClient, onBack: () -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp, vertical = 10.dp)
-                                .semantics { contentDescription = "إشعار " + n.kind },
+                                .semantics { contentDescription = "إشعار " + kindLabel(n.kind) },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
@@ -187,7 +188,7 @@ fun NotificationsScreen(client: SupabaseClient, onBack: () -> Unit) {
                             }
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = shortTime(n.createdAt),
+                                text = bdate(n.createdAt),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = c.muted,
                                 fontSize = 10.sp,

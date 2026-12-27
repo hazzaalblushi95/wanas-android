@@ -35,6 +35,7 @@ import app.wanas.data.FeedPost
 import app.wanas.data.PostMedia
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
+import app.wanas.ui.pkg_a.arNum
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -144,13 +145,13 @@ fun EditPostScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = nu
                 if (p.media.isNotEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "المنشور فيه " + p.media.size + " ميديا — بتفضل زي ما هي.",
+                            text = "المنشور فيه " + arNum(p.media.size) + " ميديا — بتفضل زي ما هي.",
                             style = MaterialTheme.typography.bodySmall,
                             color = c.muted,
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = PostMedia.MAX.toString() + " كحد أقصى",
+                            text = arNum(PostMedia.MAX) + " كحد أقصى",
                             style = MaterialTheme.typography.bodySmall,
                             color = c.muted,
                         )

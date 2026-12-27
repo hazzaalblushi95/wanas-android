@@ -37,6 +37,7 @@ import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
 import app.wanas.ui.LtrText
+import app.wanas.ui.pkg_a.arNum
 import app.wanas.ui.VerifiedBadge
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +63,7 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
     var who by remember { mutableStateOf<String?>(null) }
     var loaded by remember(peerId) { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
+    var blocked by remember(peerId) { mutableStateOf(false) }
 
     LaunchedEffect(peerId) {
         if (peerId == null) {
@@ -72,10 +74,12 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
         val msgs = withContext(Dispatchers.IO) { client.thread(peerId) }
         val stars = withContext(Dispatchers.IO) { client.starredIds() }
         val setting = withContext(Dispatchers.IO) { client.messageSettings() }
+        val blocks = withContext(Dispatchers.IO) { client.blockedUsers() }
         profile = p
         messages = msgs
         starredCount = msgs.count { it.id in stars }
         who = setting
+        blocked = blocks.contains(peerId)
         loaded = true
         android.util.Log.i(
             "WanasChatB",
@@ -170,19 +174,19 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    StatBox(StringsB.s("info.messages"), msgs.size.toString(), "عدد الرسايل")
+                    StatBox(StringsB.s("info.messages"), arNum(msgs.size), "عدد الرسايل")
                     StatBox(
                         StringsB.s("info.media"),
-                        msgs.count { !it.mediaUrl.isNullOrBlank() }.toString(),
+                        arNum(msgs.count { !it.mediaUrl.isNullOrBlank() }),
                         "عدد الميديا",
                     )
-                    StatBox(StringsB.s("info.starred"), starredCount.toString(), "عدد المميزة")
+                    StatBox(StringsB.s("info.starred"), arNum(starredCount), "عدد المميزة")
                 }
 
                 val last = msgs.lastOrNull()
                 if (last != null) {
                     Text(
-                        text = StringsB.s("info.since") + last.createdAt.replace('T', ' ').take(16),
+                        text = StringsB.s("info.since") + bdate(last.createdAt),
                         style = MaterialTheme.typography.bodySmall,
                         color = c.muted,
                         modifier = Modifier.semantics { contentDescription = "وقت آخر رسالة" },
@@ -229,6 +233,33 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                         }
                     }
                 }
+
+                Text(
+                    text = if (blocked) "إلغاء حظر الشخص" else "حظر الشخص",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (blocked) c.goldText else c.red,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(c.surface)
+                        .clickable {
+                            val target = !blocked
+                            scope.launch {
+                                val ok = withContext(Dispatchers.IO) {
+                                    if (target) client.blockUser(peerId) else client.unblockUser(peerId)
+                                }
+                                android.util.Log.i("WanasChatB", "CHAT_INFO block=" + target + " ok=" + ok)
+                                if (ok) {
+                                    blocked = target
+                                    note = if (target) "الشخص اتحظر — مش هيقدر يبعتلك." else "الحظر اتشال."
+                                } else {
+                                    note = "الحظر ماحصلش — جرّب تاني."
+                                }
+                            }
+                        }
+                        .padding(horizontal = 14.dp, vertical = 13.dp)
+                        .semantics { contentDescription = if (blocked) "إلغاء حظر الشخص" else "حظر الشخص" },
+                )
 
                 Text(
                     text = StringsB.s("info.report"),

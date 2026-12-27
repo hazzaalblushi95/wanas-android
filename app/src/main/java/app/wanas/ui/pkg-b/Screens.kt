@@ -2,7 +2,6 @@ package app.wanas.ui.pkg_b
 
 import androidx.compose.runtime.Composable
 import app.wanas.data.SupabaseClient
-import app.wanas.ui.PlaceholderScreen
 
 /**
  * شاشات الحزمة ب — بتترسم من ui/Routes.kt.
@@ -21,43 +20,23 @@ fun CapsuleScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = nul
 }
 
 @Composable
-fun CommunityRulesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/community-rules", arg = arg, onBack = onBack)
-}
-
-@Composable
 fun ContentSettingsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/content-settings", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun GlossaryScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/glossary", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun GuideScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/guide", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun HelpScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/help", arg = arg, onBack = onBack)
+    NotReadyScreen(
+        title = "إعدادات المحتوى",
+        reason = "الشاشة دي بتحدد نوع المحتوى اللي يظهرلك في الموجز (صور/فيديو/كتابة) ومصادر الاقتراحات. الفلترة نفسها لازم تتطبق في الموجز المشترك، وده لسه مش موصول.",
+        onBack = onBack,
+        links = listOf("الكلمات المكتومة" to "/muted-words", "الأمان" to "/safety"),
+    )
 }
 
 @Composable
 fun HighlightIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/highlight/[id]", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun IdeasScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/ideas", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun LegalScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/legal", arg = arg, onBack = onBack)
+    NotReadyScreen(
+        title = "هايلايت",
+        reason = "الهايلايت بيجمع قصص حد في مجموعة واحدة. جدول الهايلايتس ودالة قراءته لسه مش موجودين في العميل، فمفيش داتا حقيقية تتعرض.",
+        onBack = onBack,
+        links = listOf("القصص" to "/stories"),
+    )
 }
 
 @Composable
@@ -67,7 +46,12 @@ fun MemoriesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = nu
 
 @Composable
 fun ModNoticeScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/mod-notice", arg = arg, onBack = onBack)
+    NotReadyScreen(
+        title = "إشعار إشراف",
+        reason = "ده إشعار بيوصل لما محتوى ليك يتشال أو حسابك ياخد إجراء. جدول إشعارات الإشراف للمستخدم لسه مش موجود، ومفيش دالة تجيبه.",
+        onBack = onBack,
+        links = listOf("قواعد المجتمع" to "/community-rules", "الدعم" to "/support"),
+    )
 }
 
 @Composable
@@ -82,50 +66,21 @@ fun MutedWordsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
 
 @Composable
 fun NamesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/names", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun OnThisDayScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/on-this-day", arg = arg, onBack = onBack)
+    NotReadyScreen(
+        title = "الأسماء",
+        reason = "الشاشة دي للأسماء البديلة اللي تظهر بها في ونس. جدول الأسماء ودالة حفظها لسه مش موجودين في العميل.",
+        onBack = onBack,
+        links = listOf("ملفك" to "/profile-settings"),
+    )
 }
 
 @Composable
 fun QuietModeScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/quiet-mode", arg = arg, onBack = onBack)
+    NotReadyScreen(
+        title = "الوضع الهادئ",
+        reason = "الوضع الهادئ بيكتم الإشعارات والأصوات في وقت تحدده. تشغيله لازم يتقرا في إشعارات التطبيق وفي الأصوات، ودول ملفات مشتركة لسه مش بتقرا الإعداد.",
+        onBack = onBack,
+        links = listOf("الأصوات" to "/sounds", "راحتك" to "/wellbeing"),
+    )
 }
 
-@Composable
-fun SafetyScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/safety", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun SoundsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/sounds", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun StampsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/stamps", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun StickersScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/stickers", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun SupportScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/support", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun WellbeingScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/wellbeing", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun WhatsnewScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/whatsnew", arg = arg, onBack = onBack)
-}

@@ -45,6 +45,7 @@ import app.wanas.data.Person
 import app.wanas.data.SearchHit
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
+import app.wanas.ui.pkg_a.arNum
 import app.wanas.ui.LtrText
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
@@ -158,9 +159,9 @@ fun DiscoverScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = nu
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    BChip(StringsB.s("discover.people") + " " + people.size, tab == "people", "نتايج الناس") { tab = "people" }
-                    BChip(StringsB.s("discover.posts") + " " + posts.size, tab == "posts", "نتايج المنشورات") { tab = "posts" }
-                    BChip(StringsB.s("discover.rooms") + " " + rooms.size, tab == "rooms", "نتايج المجالس") { tab = "rooms" }
+                    BChip(StringsB.s("discover.people") + " " + arNum(people.size), tab == "people", "نتايج الناس") { tab = "people" }
+                    BChip(StringsB.s("discover.posts") + " " + arNum(posts.size), tab == "posts", "نتايج المنشورات") { tab = "posts" }
+                    BChip(StringsB.s("discover.rooms") + " " + arNum(rooms.size), tab == "rooms", "نتايج المجالس") { tab = "rooms" }
                 }
             }
 
@@ -312,15 +313,4 @@ private fun HitRow(h: SearchHit, onClick: () -> Unit) {
             fontSize = 10.sp,
         )
     }
-}
-
-/** مفتاح النوع بيتحوّل لعربي — ممنوع يظهر للمستخدم مفتاح خام زي room/page. */
-private fun kindLabel(kind: String): String = when (kind.lowercase()) {
-    "room", "majlis", "council" -> "مجلس"
-    "page" -> "صفحة"
-    "post" -> "منشور"
-    "user", "profile", "people" -> "حساب"
-    "squad" -> "شلة"
-    "live" -> "بث"
-    else -> "نتيجة"
 }

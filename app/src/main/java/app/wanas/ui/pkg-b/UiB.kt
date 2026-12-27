@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.wanas.ui.LangMode
+import app.wanas.ui.pkg_a.arNum
 import app.wanas.ui.LocalWanasColors
 
 /**
@@ -168,4 +170,50 @@ fun bid(arg: String?, kind: String): String? {
     v = v.removePrefix("$kind/")
     v = v.trim('/')
     return v.ifEmpty { null }
+}
+
+/**
+ * أي قيمة جاية من السيرفر (kind/status/type) بتتحوّل لجملة مفهومة.
+ * أي قيمة مش معروفة بتطلع جملة عامة — ممنوع المفتاح الإنجليزي يظهر للمستخدم.
+ */
+fun kindLabel(kind: String): String = when (kind.lowercase()) {
+    "like", "reaction", "love" -> "تفاعل"
+    "gift" -> "هدية"
+    "comment", "reply" -> "تعليق"
+    "mention", "tag" -> "إشارة"
+    "follow" -> "متابعة"
+    "friend", "friend_accepted", "friend_request" -> "صداقة"
+    "request" -> "طلب"
+    "accept" -> "قبول"
+    "message", "dm", "chat" -> "رسالة"
+    "remix" -> "ريمكس"
+    "story" -> "قصة"
+    "morning" -> "ونسة الصباح"
+    "post" -> "منشور"
+    "room" -> "مجلس"
+    "page" -> "صفحة"
+    "person", "user" -> "شخص"
+    "verification" -> "توثيق"
+    "system" -> "إشعار من ونس"
+    else -> "إشعار من ونس"
+}
+
+/**
+ * تاريخ مقروء بالعربي: «٢٧ ديسمبر ٢٠٢٦ · ٠٥:٠١».
+ * بترجع `Text` عادي (مش LtrText) عشان ترتيب العربي مايتقلبش، والأرقام عربية
+ * من `arNum` اللي في `ui/pkg-a/Shared.kt` (الدالة المعتمدة في المشروع).
+ */
+fun bdate(iso: String): String {
+    val day = iso.substringBefore('T', "")
+    val time = iso.substringAfter('T', "").take(5)
+    if (day.length < 10) return if (time.isEmpty()) "" else arNum(time.substringBefore(':').toIntOrNull() ?: 0) + ":" + arNum(time.substringAfter(':').take(2).toIntOrNull() ?: 0)
+    val y = day.substring(0, 4).toIntOrNull() ?: 0
+    val m = day.substring(5, 7).toIntOrNull() ?: 0
+    val d = day.substring(8, 10).toIntOrNull() ?: 0
+    val months = listOf("يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر")
+    val datePart = arNum(d) + " " + months.getOrElse(m - 1) { "" } + " " + arNum(y)
+    val timePart = if (time.length == 5) {
+        " · " + arNum(time.substringBefore(':').toIntOrNull() ?: 0) + ":" + arNum(time.substringAfter(':').toIntOrNull() ?: 0)
+    } else ""
+    return datePart + timePart
 }

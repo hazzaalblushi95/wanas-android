@@ -48,6 +48,7 @@ import app.wanas.data.UploadQueue
 import app.wanas.data.UploadScheduler
 import app.wanas.data.VideoPrep
 import app.wanas.ui.LocalWanasColors
+import app.wanas.ui.pkg_a.arNum
 import coil.compose.AsyncImage
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -208,10 +209,10 @@ fun PostNewScreen(client: SupabaseClient, onBack: () -> Unit) {
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = picked.size.toString() + "/" + PostMedia.MAX,
+                    text = arNum(picked.size) + " / " + arNum(PostMedia.MAX),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
-                    modifier = Modifier.semantics { contentDescription = "عدد الميديا " + picked.size },
+                    modifier = Modifier.semantics { contentDescription = "عدد الميديا " + arNum(picked.size) },
                 )
             }
 
@@ -259,10 +260,10 @@ fun PostNewScreen(client: SupabaseClient, onBack: () -> Unit) {
 
             if (progress >= 0) {
                 Text(
-                    text = StringsB.s("newPost.uploading") + progress + "%",
+                    text = StringsB.s("newPost.uploading") + arNum(progress) + "%",
                     style = MaterialTheme.typography.bodySmall,
                     color = c.goldText,
-                    modifier = Modifier.semantics { contentDescription = "نسبة الرفع " + progress },
+                    modifier = Modifier.semantics { contentDescription = "نسبة الرفع " + arNum(progress) },
                 )
             }
 
