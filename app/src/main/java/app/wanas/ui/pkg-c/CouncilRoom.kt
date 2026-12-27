@@ -504,9 +504,12 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
                     ) { perform({ api.join(roomId) }) { askAudio() } }
                 } else {
                     val pending = speak?.second == "pending"
+                    // والمايك شغال، «ارفع إيدك» بيبقى ثانوي (إطار ذهبي بدون تعبئة) عشان يبان إن المايك هو الأساسي
+                    val micPrimary = voice.micOn && voice.status == "connected"
                     ActionPill(
                         label = if (pending) StringsC.t("council.speakPending") else StringsC.t("council.speak"),
-                        gold = !pending,
+                        gold = !pending && !micPrimary,
+                        outline = !pending && micPrimary,
                         enabled = live && !busy,
                         desc = if (pending) "طلب التحدث قيد الانتظار" else "ارفع إيدك للتحدث",
                     ) {
@@ -763,11 +766,19 @@ private fun ActionPill(
     gold: Boolean,
     enabled: Boolean,
     desc: String,
+    outline: Boolean = false,
     onClick: () -> Unit,
 ) {
     val c = LocalWanasColors.current
+    val shape = RoundedCornerShape(999.dp)
+    val outlined = outline && enabled
     val bg = if (!enabled) c.surface2 else if (gold) c.gold else c.surface2
-    val fg = if (!enabled) c.muted else if (gold) c.background else c.text
+    val fg = when {
+        !enabled -> c.muted
+        gold -> c.background
+        outlined -> c.gold
+        else -> c.text
+    }
     Text(
         label,
         style = MaterialTheme.typography.labelLarge,
@@ -775,7 +786,8 @@ private fun ActionPill(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
-            .background(bg, RoundedCornerShape(999.dp))
+            .background(if (outlined) c.surface else bg, shape)
+            .then(if (outlined) Modifier.border(1.5.dp, c.gold, shape) else Modifier)
             .clickable(enabled = enabled) { onClick() }
             .padding(horizontal = 14.dp, vertical = 8.dp)
             .semantics { contentDescription = desc },

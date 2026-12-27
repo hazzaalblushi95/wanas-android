@@ -22,6 +22,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.VideocamOff
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -346,9 +349,17 @@ private fun LiveRoom(
                 isHost && local != null -> VoiceVideo(local, Modifier.fillMaxSize())
                 remote != null -> VoiceVideo(remote, Modifier.fillMaxSize())
                 else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // مفيش فيديو → أيقونة كاميرا مقفولة وسط المساحة بدل فراغ أسود
+                    Icon(
+                        imageVector = Icons.Filled.VideocamOff,
+                        contentDescription = "الكاميرا مقفولة",
+                        tint = c.muted,
+                        modifier = Modifier.size(46.dp),
+                    )
+                    Spacer(Modifier.height(10.dp))
                     Text(
                         when (voice.status) {
-                            "connected" -> StringsC.t("live.waitVideo")
+                            "connected" -> if (voice.camOn) StringsC.t("live.waitVideo") else StringsC.t("voice.camOff")
                             "connecting" -> StringsC.t("voice.connecting")
                             "failed" -> voice.error ?: StringsC.t("voice.failed")
                             else -> StringsC.t("voice.idle")
