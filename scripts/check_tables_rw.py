@@ -153,6 +153,8 @@ def main():
     else:
         print("RW_COMMENTS_READ=no_post")
     if room:
+        # صف قديم متبقي من ران سابق في نفس الغرفة بيكسر الإدخال (majlis_members_uniq)
+        call("/rest/v1/majlis_members?room_id=eq." + room + "&user_id=eq." + uid, "DELETE")
         steps.append(("MAJLIS_MEMBERS", "majlis_members",
                       {"room_id": room, "user_id": uid, "role": "listener"},
                       "/rest/v1/majlis_members?select=id,room_id&user_id=eq." + uid,
