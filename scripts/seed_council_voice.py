@@ -82,7 +82,9 @@ print("COUNCIL_MEMBER ok=%s http=%s" % (str(member).lower(), s))
 
 # ٤) الحالة live (مسموح لأن الحساب مضيف)
 if not (room or {}).get("is_live") or (room or {}).get("status") == "ended":
-    s4, d4 = req("/rest/v1/majlis_rooms?id=eq." + rid, {"is_live": True, "status": "live"}, headers=auth)
+    # PATCH صريح — req() بيختار POST لو فيه body، وده كان بيعمل INSERT ناقص host_id → 42501
+    s4, d4 = req("/rest/v1/majlis_rooms?id=eq." + rid, {"is_live": True, "status": "live"},
+                 headers=auth, method="PATCH")
     print("COUNCIL_SET_LIVE ok=%s http=%s %s" % (str(s4 in (200, 204)).lower(), s4, str(d4)[:120]))
 
 # ٥) تحقق بقراءة تانية
