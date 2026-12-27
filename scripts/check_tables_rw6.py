@@ -130,7 +130,24 @@ def main():
             print("RW_PROFILE_VISITS_READBACK=%s" % ("hidden_by_policy" if hidden else "visible"))
             print("RW_PROFILE_VISITS_DELETE=no_policy")
             print("RW_PROFILE_VISITS_CLEANUP=visitor=%s profile=%s" % (uid, peer))
-            print("RW_PROFILE_VISITS_OK=1")
+            # إثبات إن صاحب البروفايل بيشوف الزيارة: QA2 يزور QA، وQA يقرا
+            q2e, q2p = os.environ.get("QA2_EMAIL"), os.environ.get("QA2_PASSWORD")
+            if q2e and q2p:
+                stq, auth2 = call("/auth/v1/token?grant_type=password", "POST", {"email": q2e, "password": q2p})
+                tok2 = auth2.get("access_token") if isinstance(auth2, dict) else None
+                if tok2:
+                    call("/rest/v1/profile_visits", "POST", {"visitor_id": (auth2.get("user") or {}).get("id"),
+                                                            "profile_id": uid}, token=tok2,
+                         prefer="return=minimal")
+                    st3, seen = call("/rest/v1/profile_visits?select=id,visitor_id&profile_id=eq." + uid)
+                    got = st3 == 200 and isinstance(seen, list) and any(
+                        r.get("visitor_id") == (auth2.get("user") or {}).get("id") for r in seen)
+                    print("RW_PROFILE_VISITS_OWNER_READ=%s" % ("ok" if got else "missing"))
+                    print("RW_PROFILE_VISITS_OK=%d" % (1 if got else 0))
+                else:
+                    print("RW_PROFILE_VISITS_OWNER_READ=no_qa2_session")
+            else:
+                print("RW_PROFILE_VISITS_OWNER_READ=no_qa2_creds")
 
     # public_stories: مفيش DELETE — التنظيف بـUPDATE deleted_at
     st, made = call("/rest/v1/public_stories", "POST",
@@ -185,12 +202,23 @@ def main():
     st, res = rpc("mod_my_status")
     ok = st == 200 and isinstance(res, dict) and "cases" in res
     print("MOD_MY_STATUS_OK=%s (http_%d %s)" % ("1" if ok else "0", st, msg(res)))
-    st, cases = call("/rest/v1/mod_cases?select=id&author_id=eq." + uid + "&limit=1")
-    if st == 200 and isinstance(cases, list) and cases:
-        st2, res2 = rpc("mod_appeal", {"p_case": cases[0]["id"], "p_text": "ci probe appeal"})
-        print("MOD_APPEAL=ok http_%d %s" % (st2, msg(res2)))
+    st, cases = call("/rest/v1/mod_cases?select=id,state,appeal_state&author_id=eq." + uid +
+                     "&appeal_state=eq.none&limit=20")
+    target = None
+    if st == 200 and isinstance(cases, list):
+        for c in cases:
+            if c.get("state") in ("hidden", "banned", "review"):
+                target = c["id"]
+                break
+    if target:
+        st2, res2 = rpc("mod_appeal", {"p_case": target, "p_text": "ci probe appeal"})
+        st3, after = call("/rest/v1/mod_cases?select=id,appeal_state&id=eq." + target)
+        done = st2 == 200 and st3 == 200 and isinstance(after, list) and after \
+            and after[0].get("appeal_state") == "pending"
+        print("MOD_APPEAL_OK=%s (http_%d %s)" % ("1" if done else "0", st2, msg(res2)))
+        print("MOD_APPEAL_CASE=%s" % target)
     else:
-        print("MOD_APPEAL=skip_no_case")
+        print("MOD_APPEAL_OK=0 (مفيش حالة قابلة للاستئناف — محتاج صف mod_cases بحالة review/hidden/banned وappeal_state=none)")
 
     for item in list(CLEANUP):
         table, rid = item.split(":", 1)
