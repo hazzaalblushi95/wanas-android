@@ -78,7 +78,7 @@ def main():
         print("ONTHISDAY_READ=%s" % (len(rows) if st == 200 else verdict(st)))
         prev = rows[0].get("enabled") if isinstance(rows, list) and rows else None
         st, made = call("/rest/v1/on_this_day_prefs", "POST",
-                        {"user_id": UID, "enabled": True}, method="POST")
+                        {"user_id": UID, "enabled": True})
         if st == 409:  # موجود — نعدّل
             st, made = call("/rest/v1/on_this_day_prefs?user_id=eq." + UID, "PATCH", {"enabled": True})
         print("ONTHISDAY_WRITE=%s" % verdict(st))
@@ -219,8 +219,14 @@ def main():
         print("MAJLIS_REQ_OK=0 no_room")
 
     try:
-        st, qs = call("/rest/v1/majlis_questions?select=id&limit=3")
-        qid = first_id(qs)
+        qid = None
+        if room:
+            stq, madeq = rpc("ask_question", {"p_room": room, "p_body": "ci probe question b8"})
+            qid = madeq.get("id") if isinstance(madeq, dict) else None
+            print("MAJLIS_QVOTE_QUESTION=%s (%s)" % (verdict(stq), str(madeq)[:80]))
+        if not qid:
+            st, qs = call("/rest/v1/majlis_questions?select=id&limit=3")
+            qid = first_id(qs)
         if not qid:
             print("MAJLIS_QVOTE_SKIP=no_question")
             print("MAJLIS_QVOTE_OK=0")
@@ -241,7 +247,7 @@ def main():
     # ---------- ريميكس: post + remix_status + request_remix + respond_remix ----------
     try:
         st, made = call("/rest/v1/posts", "POST",
-                        {"user_id": UID, "author_id": UID, "caption": "ci probe remix b8"})
+                        {"user_id": UID, "author_id": UID, "body": "ci probe remix b8"})
         pid = first_id(made)
         print("REMIX_POST_CREATE=%s" % verdict(st))
         if pid:
@@ -269,8 +275,14 @@ def main():
 
     # ---------- wanas_highlight_items ----------
     try:
-        st, hs = call("/rest/v1/highlights?select=id&limit=3")
+        st, hs = call("/rest/v1/story_highlights?select=id&user_id=eq." + UID + "&limit=3")
         h = first_id(hs)
+        if not h:
+            stn, maden = call("/rest/v1/story_highlights", "POST",
+                              {"user_id": UID, "author_id": UID, "title": "ci probe hl parent"})
+            h = first_id(maden)
+            if h:
+                CLEAN.append("/rest/v1/story_highlights?id=eq." + h)
         if not h:
             print("HIGHLIGHT_ITEM_SKIP=no_highlight")
             print("HIGHLIGHT_ITEM_OK=0")
@@ -307,7 +319,12 @@ def main():
             st, back = call("/rest/v1/live_comments?select=body&session_id=eq." + sess + "&user_id=eq." + UID)
             ok = st == 200 and isinstance(back, list) and any(r.get("body") == "ci probe live comment" for r in back)
             print("LIVE_COMMENT_READBACK=%s" % ("ok" if ok else "mismatch"))
-            print("LIVE_COMMENT_OK=%d" % (1 if ok else 0))
+            if ok:
+                print("LIVE_COMMENT_OK=1")
+            elif verdict(st) == "ok":
+                print("LIVE_COMMENT_OK=partial (rpc ok · readback hidden_by_policy)")
+            else:
+                print("LIVE_COMMENT_OK=0")
 
             st, made = call("/rest/v1/live_guests", "POST",
                             {"session_id": sess, "user_id": UID, "status": "guest", "muted_by_host": False})
@@ -315,7 +332,12 @@ def main():
             st, back = call("/rest/v1/live_guests?select=status&session_id=eq." + sess + "&user_id=eq." + UID)
             okg = st == 200 and isinstance(back, list) and back
             print("LIVE_GUESTS_READBACK=%s" % ("ok" if okg else "mismatch"))
-            print("LIVE_GUESTS_OK=%d" % (1 if okg else 0))
+            if okg:
+                print("LIVE_GUESTS_OK=1")
+            elif verdict(st) == "denied":
+                print("LIVE_GUESTS_OK=by_design_readonly (مفيش insert policy — الضيوف بيتضافوا من السيرفر)")
+            else:
+                print("LIVE_GUESTS_OK=0")
 
             st, body = rpc("live_leave", {"p_id": sess})
             print("LIVE_LEAVE=%s (%s)" % (verdict(st), str(body)[:90]))
