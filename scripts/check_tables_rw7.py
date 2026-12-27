@@ -122,12 +122,6 @@ def main():
         CLEANUP.append("ai_chats:" + chat)
         st, back = call("/rest/v1/ai_chats?select=id&id=eq." + chat)
         print("RW_AI_CHATS_READBACK=%s" % ("ok" if st == 200 and isinstance(back, list) and back else "missing"))
-        st, _ = call("/rest/v1/ai_chats?id=eq." + chat, "DELETE")
-        st2, gone = call("/rest/v1/ai_chats?select=id&id=eq." + chat)
-        ok = st in (200, 204) and st2 == 200 and isinstance(gone, list) and not gone
-        print("RW_AI_CHATS_DELETE=%s" % ("ok" if ok else "http_%d" % st))
-        print("RW_AI_CHATS_OK=%d" % (1 if ok else 0))
-
         # مهمة AI بحالة queued — بتتسجل بس، ومفيش worker بيشغلها في الفحص
         st, job = call("/rest/v1/ai_jobs", "POST",
                        {"user_id": uid, "chat_id": chat, "kind": "chat", "status": "queued",
@@ -147,6 +141,12 @@ def main():
         else:
             print("RW_AI_JOBS_OK=0")
 
+        st, _ = call("/rest/v1/ai_chats?id=eq." + chat, "DELETE")
+        st2, gone = call("/rest/v1/ai_chats?select=id&id=eq." + chat)
+        ok = st in (200, 204) and st2 == 200 and isinstance(gone, list) and not gone
+        print("RW_AI_CHATS_DELETE=%s" % ("ok" if ok else "http_%d" % st))
+        print("RW_AI_CHATS_OK=%d" % (1 if ok else 0))
+
     # ٣٨١ stamps
     rw("STAMPS", "stamps", {"owner_id": uid, "name": "ci-probe-381", "image_url": "https://example.invalid/s.png"},
        "/rest/v1/stamps?select=id&owner_id=eq." + uid, "/rest/v1/stamps?select=id")
@@ -158,8 +158,19 @@ def main():
         dm_id = dm[0]["id"] if st in (200, 201) and isinstance(dm, list) and dm else None
         if dm_id:
             CLEANUP.append("direct_messages:" + dm_id)
-            rw("STARRED_MESSAGES", "starred_messages", {"user_id": uid, "message_id": dm_id},
-               "/rest/v1/starred_messages?select=id&user_id=eq." + uid, "/rest/v1/starred_messages?select=id")
+            st, made = call("/rest/v1/starred_messages", "POST", {"user_id": uid, "message_id": dm_id})
+            ok = st in (200, 201)
+            print("RW_STARRED_MESSAGES_CREATE=%s" % ("ok" if ok else "http_%d %s" % (st, msg(made))))
+            st2, back = call("/rest/v1/starred_messages?select=message_id&user_id=eq." + uid +
+                             "&message_id=eq." + dm_id)
+            got = st2 == 200 and isinstance(back, list) and back
+            print("RW_STARRED_MESSAGES_READBACK=%s" % ("ok" if got else "http_%d" % st2))
+            st3, _ = call("/rest/v1/starred_messages?user_id=eq." + uid + "&message_id=eq." + dm_id, "DELETE")
+            st4, gone = call("/rest/v1/starred_messages?select=message_id&user_id=eq." + uid +
+                             "&message_id=eq." + dm_id)
+            okd = st3 in (200, 204) and st4 == 200 and isinstance(gone, list) and not gone
+            print("RW_STARRED_MESSAGES_DELETE=%s" % ("ok" if okd else "http_%d" % st3))
+            print("RW_STARRED_MESSAGES_OK=%d" % (1 if (got and okd) else 0))
 
     # ٣٨٤ get_post_insights — على بوست بتاعي، ولازم يرفض بوست حد تاني
     st, mine = call("/rest/v1/posts", "POST", {"author_id": uid, "body": "ci-probe-384"}, TOKEN)
@@ -194,7 +205,11 @@ def main():
             rw("COMMENT_REACTIONS", "comment_reactions", {"user_id": uid, "comment_id": cid, "type": "like"},
                "/rest/v1/comment_reactions?select=id&user_id=eq." + uid, "/rest/v1/comment_reactions?select=id")
 
-    # ٣٧٦/٣٧٩/٣٨٠ — Edge Functions: مسار الرفض بس، ممنوع أي توليد
+    # ٣٧٦ voice-token: توكن غرفة بجلسة QA (مفيش توليد ولا استهلاك)
+    st, vt = call(None, "POST", {"room": "ci-probe"}, raw_url=BASE + "/functions/v1/voice-token")
+    print("EF_VOICE_TOKEN_WITH_SESSION=%s (http_%d %s)" % ("ok" if st == 200 else "http_%d" % st, st, msg(vt)))
+
+    # ٣٧٩/٣٨٠ — Edge Functions: مسار الرفض بس، ممنوع أي توليد
     for ef in ("voice-token", "ai-job-worker", "ai-tts"):
         st, body = call(None, "POST", {"ci": "probe"}, token=ANON,
                         raw_url=BASE + "/functions/v1/" + ef)
