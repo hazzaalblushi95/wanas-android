@@ -1,0 +1,213 @@
+package app.wanas.ui.pkg_c
+
+import android.content.Context
+import android.util.Log
+import app.wanas.data.WanasConfig
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+/**
+ * اللايف — من كود RN نفسه: `start_live(p_title, p_visibility)` بتبدأ الجلسة،
+ * والقايمة من `live_sessions` بشرط `status='live'`، والتعليقات من `live_comments`
+ * عن طريق `live_comment(p_id, p_body)`، والخروج بـ`live_leave(p_id)`.
+ * الصوت/الفيديو من LiveKit بـ`kind: "live"` (نفس `voice-token`).
+ */
+
+internal data class LiveSession(
+    val id: String,
+    val hostId: String,
+    val hostName: String,
+    val hostAvatar: String?,
+    val title: String,
+    val live: Boolean,
+    val visibility: String,
+    val likes: Int,
+    val peakViewers: Int,
+    val commentsOn: Boolean,
+)
+
+internal data class LiveComment(
+    val id: String,
+    val userId: String,
+    val name: String,
+    val body: String,
+    val createdAt: String,
+)
+
+internal class LiveApi(private val ctx: Context) {
+
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
+    private val jsonType = "application/json; charset=utf-8".toMediaType()
+
+    private fun token(): String? =
+        ctx.getSharedPreferences("wanas.session", Context.MODE_PRIVATE).getString("access_token", null)
+
+    fun me(): String? =
+        ctx.getSharedPreferences("wanas.session", Context.MODE_PRIVATE).getString("user_id", null)
+
+    private fun req(method: String, path: String, body: JSONObject? = null, prefer: String? = null): Pair<Int, String> {
+        val t = token() ?: return 401 to "no_session"
+        val b = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + path)
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $t")
+            .addHeader("Content-Type", "application/json")
+        if (prefer != null) b.addHeader("Prefer", prefer)
+        when (method) {
+            "POST" -> b.post((body ?: JSONObject()).toString().toRequestBody(jsonType))
+            "PATCH" -> b.patch((body ?: JSONObject()).toString().toRequestBody(jsonType))
+            else -> b.get()
+        }
+        return try {
+            http.newCall(b.build()).execute().use { r ->
+                val text = r.body?.string().orEmpty()
+                if (!r.isSuccessful) Log.w("WanasLive", "$method $path -> ${r.code} ${text.take(160)}")
+                r.code to text
+            }
+        } catch (e: Exception) {
+            Log.e("WanasLive", "$method $path threw ${e.message}")
+            0 to ""
+        }
+    }
+
+    private fun rpc(name: String, params: JSONObject): Pair<Int, String> =
+        req("POST", "/rest/v1/rpc/$name", params)
+
+    private fun err(code: Int, text: String): String {
+        if (code == 401 || code == 403) return StringsC.t("auth.sessionEnded")
+        val msg = try { JSONObject(text).optString("message") } catch (e: Exception) { "" }
+        return msg.ifEmpty { StringsC.t("council.failed") }
+    }
+
+    private fun profiles(ids: List<String>): Map<String, Pair<String, String?>> {
+        val clean = ids.filter { it.isNotBlank() && it != "null" }.distinct()
+        if (clean.isEmpty()) return emptyMap()
+        val (code, text) = req(
+            "GET",
+            "/rest/v1/profiles?select=id,display_name,username,avatar_url&id=in.(${clean.joinToString(",")})&limit=200",
+        )
+        if (code != 200) return emptyMap()
+        val out = HashMap<String, Pair<String, String?>>()
+        val a = try { JSONArray(text) } catch (e: Exception) { JSONArray() }
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            val username = o.optString("username").takeIf { it.isNotEmpty() && it != "null" }
+            val name = o.optString("display_name").takeIf { it.isNotEmpty() && it != "null" } ?: username ?: "ونس"
+            out[o.optString("id")] = name to o.optString("avatar_url").takeIf { it.isNotEmpty() && it != "null" }
+        }
+        return out
+    }
+
+    /** معرّفات البثوث الشغالة دلوقتي — `live_sessions` بشرط status='live'. */
+    fun liveIdsNow(limit: Int = 20): List<String> {
+        val (code, text) = req(
+            "GET",
+            "/rest/v1/live_sessions?select=id&status=eq.live&order=started_at.desc&limit=$limit",
+        )
+        if (code != 200) return emptyList()
+        val a = try { JSONArray(text) } catch (e: Exception) { JSONArray() }
+        val out = ArrayList<String>()
+        for (i in 0 until a.length()) {
+            val id = a.optJSONObject(i)?.optString("id").orEmpty()
+            if (id.isNotEmpty()) out.add(id)
+        }
+        return out
+    }
+
+    fun session(id: String): LiveSession? {
+        val (code, text) = req(
+            "GET",
+            "/rest/v1/live_sessions?select=id,host_id,title,status,visibility,likes_count,peak_viewers,comments_on" +
+                "&id=eq.$id&limit=1",
+        )
+        if (code != 200) return null
+        val o = try { JSONArray(text).optJSONObject(0) } catch (e: Exception) { null } ?: return null
+        val hostId = o.optString("host_id")
+        val host = profiles(listOf(hostId))[hostId]
+        return LiveSession(
+            id = o.optString("id"),
+            hostId = hostId,
+            hostName = host?.first ?: "ونس",
+            hostAvatar = host?.second,
+            title = o.optString("title").ifEmpty { "بث مباشر" },
+            live = o.optString("status") == "live",
+            visibility = o.optString("visibility").ifEmpty { "public" },
+            likes = o.optInt("likes_count", 0),
+            peakViewers = o.optInt("peak_viewers", 0),
+            commentsOn = o.optBoolean("comments_on", true),
+        )
+    }
+
+    fun comments(id: String, limit: Int = 120): List<LiveComment> {
+        var (code, text) = req(
+            "GET",
+            "/rest/v1/live_comments?select=id,session_id,user_id,body,created_at&session_id=eq.$id" +
+                "&order=created_at.asc&limit=$limit",
+        )
+        if (code != 200) {
+            val retry = req("GET", "/rest/v1/live_comments?select=id,session_id,user_id,body&session_id=eq.$id&limit=$limit")
+            code = retry.first
+            text = retry.second
+        }
+        if (code != 200) return emptyList()
+        val a = try { JSONArray(text) } catch (e: Exception) { JSONArray() }
+        val ids = ArrayList<String>()
+        for (i in 0 until a.length()) {
+            a.optJSONObject(i)?.optString("user_id")?.let { if (it.isNotEmpty()) ids.add(it) }
+        }
+        val people = profiles(ids)
+        val out = ArrayList<LiveComment>()
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            val uid = o.optString("user_id")
+            out.add(
+                LiveComment(
+                    id = o.optString("id"),
+                    userId = uid,
+                    name = people[uid]?.first ?: "ونس",
+                    body = o.optString("body"),
+                    createdAt = o.optString("created_at"),
+                ),
+            )
+        }
+        return out
+    }
+
+    /** `start_live(p_title, p_visibility)` — بيرجّع (id, رسالة الخطأ). */
+    fun startLive(title: String, visibility: String): Pair<String?, String?> {
+        val params = JSONObject().put("p_title", title).put("p_visibility", visibility)
+        val (code, text) = rpc("start_live", params)
+        if (code !in 200..299) return null to err(code, text)
+        val id = try {
+            val t = text.trim()
+            when {
+                t.startsWith("\"") -> t.trim('"')
+                t.startsWith("{") -> JSONObject(t).optString("id").ifEmpty { JSONObject(t).optString("session_id") }
+                t.startsWith("[") -> JSONArray(t).optJSONObject(0)?.optString("id").orEmpty()
+                else -> t
+            }
+        } catch (e: Exception) {
+            ""
+        }
+        return if (id.isNullOrBlank()) null to StringsC.t("council.failed") else id to null
+    }
+
+    fun comment(sessionId: String, body: String): Pair<Boolean, String?> {
+        val params = JSONObject().put("p_id", sessionId).put("p_body", body)
+        val (code, text) = rpc("live_comment", params)
+        return if (code in 200..299) true to null else false to err(code, text)
+    }
+
+    fun leave(sessionId: String): Pair<Boolean, String?> {
+        val (code, text) = rpc("live_leave", JSONObject().put("p_id", sessionId))
+        return if (code in 200..299) true to null else false to err(code, text)
+    }
+}
