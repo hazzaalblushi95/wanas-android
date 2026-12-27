@@ -240,6 +240,12 @@ jobs:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         run: python3 scripts/check_posts_rw.py
+      - name: Check seventh batch (app_config, AI rows, stamps, insights, tags) (items 375-387)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/check_tables_rw7.py
       - name: Check sixth batch (highlights, visits, stories, moderation) (items 362-374)
         if: always()
         env:
