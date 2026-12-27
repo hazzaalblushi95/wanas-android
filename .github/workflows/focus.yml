@@ -177,7 +177,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: shots-routes
-          path: shots/route-*.png
+          path: |
+            shots/route-*.png
+            shots/auth.txt
+            shots/auth-start.txt
           if-no-files-found: warn
       - name: Verify the thank card arrived
         if: always()

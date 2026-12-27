@@ -51,10 +51,14 @@ TOK=$(python3 scripts/get_token.py 2>/dev/null | head -1)
 if [ -n "$TOK" ]; then
   adb logcat -c >/dev/null 2>&1 || true
   adb shell am force-stop $PKG
-  adb shell am start -a android.intent.action.VIEW -d "wanas://auth-callback#access_token=$TOK&refresh_token=ci-probe" $PKG >/dev/null 2>&1 || true
-  sleep 9
+  # الاقتباس جوّه أمر الجهاز ضروري: من غيره الـ& بتقسم الأمر على شل الأندرويد
+  adb shell "am start -a android.intent.action.VIEW -d 'wanas://auth-callback#access_token=$TOK&refresh_token=ci-probe' -p $PKG" > shots/auth-start.txt 2>&1 || true
+  cat shots/auth-start.txt | head -3
+  sleep 12
   adb logcat -d > shots/auth.txt 2>/dev/null || true
-  grep -a "WanasAuth\|AUTH_CALLBACK" shots/auth.txt | tail -6 | cut -c1-160 || true
+  echo "AUTH_LOGCAT lines=$(grep -ac '' shots/auth.txt || true)"
+  grep -a "WanasAuth\|AUTH_CALLBACK\|WanasRoutes" shots/auth.txt | tail -8 | cut -c1-170 || true
+  grep -a "AndroidRuntime\|FATAL" shots/auth.txt | tail -3 | cut -c1-170 || true
   if grep -aq "AUTH_CALLBACK_SAVED ok=true" shots/auth.txt; then echo "AUTH_CALLBACK ok=true"; else echo "AUTH_CALLBACK ok=false"; fi
 else
   echo "AUTH_CALLBACK ok=skip (no token)"
@@ -65,7 +69,7 @@ eval "$(python3 scripts/pick_route_ids.py)"
 echo "ROUTE_IDS ROOM=$ROOM POST=$POST"
 
 shot_route () {
-  local route="$1"; local label="$2"; local wait="${3:-14}"
+  local route="$1"; local label="$2"; local wait="${3:-9}"
   timeout 60 adb shell am force-stop $PKG || true
   timeout 60 adb shell am start -n $PKG/.MainActivity --es wanasDebugRoute "$route" >/dev/null 2>&1 || true
   sleep "$wait"
