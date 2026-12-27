@@ -174,7 +174,8 @@ def main():
     try:
         st, made = call("/rest/v1/majlis_rooms", "POST",
                         {"host_id": UID, "title": "ci probe room b8", "visibility": "public",
-                         "is_live": True, "status": "live", "kind": "voice"})
+                         "is_live": True, "status": "live", "kind": "voice",
+                         "settings": {"qa": True}})
         room = first_id(made)
         print("MAJLIS_ROOM_CREATE=%s" % verdict(st))
         if room:
@@ -328,13 +329,14 @@ def main():
 
             st, made = call("/rest/v1/live_guests", "POST",
                             {"session_id": sess, "user_id": UID, "status": "guest", "muted_by_host": False})
+            stg = st
             print("LIVE_GUESTS_CREATE=%s" % verdict(st))
             st, back = call("/rest/v1/live_guests?select=status&session_id=eq." + sess + "&user_id=eq." + UID)
             okg = st == 200 and isinstance(back, list) and back
             print("LIVE_GUESTS_READBACK=%s" % ("ok" if okg else "mismatch"))
             if okg:
                 print("LIVE_GUESTS_OK=1")
-            elif verdict(st) == "denied":
+            elif verdict(stg) == "denied":
                 print("LIVE_GUESTS_OK=by_design_readonly (مفيش insert policy — الضيوف بيتضافوا من السيرفر)")
             else:
                 print("LIVE_GUESTS_OK=0")
