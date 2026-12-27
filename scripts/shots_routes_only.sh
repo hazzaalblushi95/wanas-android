@@ -47,6 +47,9 @@ pass_rules_gate () {
   fi
 }
 
+echo "##### تصفير قبول قواعد المجتمع — عشان البوابة تظهر في كل ران والدليل يتكرر"
+python3 scripts/reset_rules_acceptance.py 2>&1 | tail -1 | tee -a shots/markers.txt || true
+
 echo "##### routes-only: login بالتوكن (مش بالكتابة) — الكتابة كانت بتتلخبط لما النظام يطلع دايلوج ANR"
 TOK=$(python3 scripts/get_token.py 2>/dev/null | head -1)
 adb shell am force-stop $PKG
@@ -231,6 +234,7 @@ else
 fi
 
 # بند ٢٢٩: بوابة قواعد المجتمع أول دخول — بتظهر مرة واحدة، والقبول بيوصل للرئيسية
+python3 scripts/reset_rules_acceptance.py >/dev/null 2>&1 || true
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/.MainActivity --ez wanasDebugRulesGate true >/dev/null 2>&1 || true
 sleep 10

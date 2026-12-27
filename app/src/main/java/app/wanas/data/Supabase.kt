@@ -263,6 +263,28 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    /** تصفير القبول (للاختبارات بس) — بيرجّع الحساب لحالة «أول دخول» عشان البوابة تتثبت كل ران. */
+    fun resetRulesAcceptance(): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        val payload = JSONObject().put("data", JSONObject().put("rules_accepted_at", org.json.JSONObject.NULL)).toString()
+        val request = Request.Builder()
+            .url("${WanasConfig.SUPABASE_URL}/auth/v1/user")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer " + token)
+            .addHeader("Content-Type", "application/json")
+            .put(payload.toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { response ->
+                android.util.Log.i("WanasRules", "RULES_RESET ok=" + response.isSuccessful)
+                response.isSuccessful
+            }
+        } catch (e: Exception) {
+            android.util.Log.i("WanasRules", "RULES_RESET ok=false")
+            false
+        }
+    }
+
     /** تسجيل القبول على الحساب — نفس `supabase.auth.updateUser({data:{rules_accepted_at}})` في RN. */
     fun acceptRules(): Boolean {
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
