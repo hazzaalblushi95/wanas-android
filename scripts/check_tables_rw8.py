@@ -290,17 +290,34 @@ def main():
             print("HIGHLIGHT_ITEM_OK=0")
         else:
             call("/rest/v1/wanas_highlight_items?owner_id=eq." + UID + "&highlight_id=eq." + h, "DELETE")
-            # المسار الحقيقي: mark_highlight (إدخال مباشر مرفوض بالتصميم)
-            st, made = rpc("mark_highlight", {"p_room": room, "p_label": "ci probe item"})
+            # المسار الحقيقي للتطبيق (زي RN): إدخال مباشر من المالك في wanas_highlight_items
+            st, made = call("/rest/v1/wanas_highlight_items", "POST", {
+                "highlight_id": h, "owner_id": UID, "kind": "post",
+                "ref_id": globals().get("pid"),
+                "media_url": None, "media_type": None, "caption": "ci probe item",
+            })
             iid = first_id(made)
             print("HIGHLIGHT_ITEM_CREATE=%s" % verdict(st))
-            st, back = call("/rest/v1/wanas_highlight_items?select=caption&owner_id=eq." + UID)
+            st, back = call("/rest/v1/wanas_highlight_items?select=caption&owner_id=eq." + UID
+                            + "&highlight_id=eq." + h)
             ok = st == 200 and isinstance(back, list) and any(r.get("caption") == "ci probe item" for r in back)
             print("HIGHLIGHT_ITEM_READBACK=%s" % ("ok" if ok else "mismatch"))
             if iid:
                 st, _ = call("/rest/v1/wanas_highlight_items?id=eq." + iid, "DELETE")
                 print("HIGHLIGHT_ITEM_DELETE=%s" % verdict(st))
             print("HIGHLIGHT_ITEM_OK=%d" % (1 if ok else 0))
+
+            # وmark_highlight بيكتب في majlis_highlights — مش wanas_highlight_items (كان الاختبار غلط)
+            st, made2 = rpc("mark_highlight", {"p_room": room, "p_label": "ci probe item"})
+            print("MAJLIS_HIGHLIGHT_CREATE=%s" % verdict(st))
+            st, back2 = call("/rest/v1/majlis_highlights?select=label&room_id=eq." + room
+                             + "&marked_by=eq." + UID)
+            ok2 = st == 200 and isinstance(back2, list) and any(r.get("label") == "ci probe item" for r in back2)
+            print("MAJLIS_HIGHLIGHT_READBACK=%s" % ("ok" if ok2 else "mismatch"))
+            print("MAJLIS_HIGHLIGHT_OK=%d" % (1 if ok2 else 0))
+            if ok2:
+                call("/rest/v1/majlis_highlights?room_id=eq." + room + "&marked_by=eq." + UID
+                     + "&label=eq.ci probe item", "DELETE")
     except Exception as e:  # noqa: BLE001
         print("HIGHLIGHT_ITEM_ERROR %s" % e)
         print("HIGHLIGHT_ITEM_OK=0")
