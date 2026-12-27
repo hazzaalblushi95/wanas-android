@@ -16,7 +16,7 @@ QA_ARGS=(
 ATTEMPT=1
 while : ; do
   gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" \
-    -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.TypingTest,app.wanas.ComposerTest,app.wanas.UploadQueueTest,app.wanas.OfflineQueueUiTest,app.wanas.ThanksCardTest,app.wanas.MediaQueueTest,app.wanas.VideoQualityTest,app.wanas.VideoPrepTest,app.wanas.CreatorTest,app.wanas.MedalsTest,app.wanas.ModerationTest,app.wanas.LinksTest,app.wanas.AppUpdateTest,app.wanas.MaintenanceTest,app.wanas.CrashReportTest,app.wanas.FriendsTest,app.wanas.MutedWordsTest,app.wanas.MotionTest \
+    -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.TypingTest,app.wanas.ComposerTest,app.wanas.UploadQueueTest,app.wanas.OfflineQueueUiTest,app.wanas.ThanksCardTest,app.wanas.MediaQueueTest,app.wanas.VideoQualityTest,app.wanas.VideoPrepTest,app.wanas.CreatorTest,app.wanas.MedalsTest,app.wanas.ModerationTest,app.wanas.LinksTest,app.wanas.AppUpdateTest,app.wanas.MaintenanceTest,app.wanas.CrashReportTest,app.wanas.FriendsTest,app.wanas.MutedWordsTest,app.wanas.MotionTest,app.wanas.TouchTargetTest \
     "${QA_ARGS[@]}" > instrumentation-suite.log 2>&1
   RC=$?
   # فشل تنزيل مكتبة من المستودع = مشكلة شبكة مش كود. بنعيد المحاولة قبل ما نعلّم أحمر.

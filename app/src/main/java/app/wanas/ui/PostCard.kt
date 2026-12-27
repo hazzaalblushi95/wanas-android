@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -354,6 +355,7 @@ fun PostCard(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
+                    .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                     .clickable { giftOpen = true }
                     .semantics { contentDescription = "هدية ونس" }
                     .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -366,6 +368,7 @@ fun PostCard(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
+                    .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                     .clickable { onShare() }
                     .semantics { contentDescription = "مشاركة" }
                     .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -384,6 +387,7 @@ fun PostCard(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
+                    .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                     .clickable {
                         shareWanasLink(
                             ctx,
@@ -409,6 +413,7 @@ fun PostCard(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
+                        .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                         .clickable { downloadOpen = true }
                         .semantics { contentDescription = if (post.mediaType == "video") "تنزيل فيديو" else "تنزيل صورة" }
                         .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -427,6 +432,7 @@ fun PostCard(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
+                    .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                     .combinedClickable(
                         onClick = { onToggleReaction(if (mine == "أحببته") null else "أحببته") },
                         onLongClick = { pickerOpen = !pickerOpen },
@@ -465,6 +471,7 @@ fun PostCard(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
+                    .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                     .clickable { onShowReactors() }
                     .semantics { contentDescription = "مين تفاعل" }
                     .padding(horizontal = 4.dp, vertical = 2.dp),

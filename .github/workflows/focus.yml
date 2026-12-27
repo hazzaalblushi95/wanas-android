@@ -462,6 +462,16 @@ jobs:
           set -o pipefail
           python3 scripts/check_live_comments_list.py 2>&1 | tee /tmp/lcl.log
           if grep -q 'LIVE_COMMENTS_LIST_OK=0' /tmp/lcl.log; then echo "MARKER_FAIL: live_comments_list"; exit 1; fi
+      - name: Check the 44dp touch targets (item 7)
+        if: always()
+        run: |
+          grep -aE "TOUCH_TARGETS|SMALL_TARGET|TOUCH_44" logcat-suite.txt 2>/dev/null | tail -25 || true
+          if grep -aq "TOUCH_44 ok=true" logcat-suite.txt; then
+            echo "TOUCH_CHECK ok=true"
+          else
+            echo "TOUCH_CHECK ok=false"
+            exit 1
+          fi
       - name: Check the motion durations (item 8)
         if: always()
         run: |
