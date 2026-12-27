@@ -44,6 +44,14 @@
                 <data android:scheme="https" android:host="wanas.surge.sh" android:pathPrefix="/" />
                 <data android:scheme="https" android:host="aiproaz2026-jpg.github.io" android:pathPrefix="/" />
             </intent-filter>
+            <!-- رجوع تسجيل الدخول الخارجي: wanas://auth-callback و wanas://oauth/callback -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="wanas" android:host="auth-callback" />
+                <data android:scheme="wanas" android:host="oauth" android:pathPrefix="/callback" />
+            </intent-filter>
             <!-- روابط الويب: https://wanas.app/p/<id> و /u/<username> -->
             <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />

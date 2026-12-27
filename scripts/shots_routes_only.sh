@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# لقطات الراوتس الجديدة بس — دخول سريع + ٧ راوتس، من غير سويت الـ٣٠ شاشة.
+# الهدف: لقطة غرفة المجلس تطلع في ~٤ دقايق مهما حصل في السويت الطويلة.
+PKG=app.wanas
+mkdir -p shots
+adb install -r apk/app-debug.apk
+adb shell settings put global window_animation_scale 0 || true
+adb shell cmd uimode night yes || true
+bash scripts/ensure_app.sh || true
+
+echo "##### routes-only: login"
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+bash scripts/wait_home.sh || true
+sleep 10
+bash scripts/clear_dialog.sh || true
+python3 scripts/find_and_tap.py "البريد الإلكتروني" && adb shell input text "$QA_EMAIL"
+python3 scripts/find_and_tap.py "كلمة المرور" && adb shell input text "${QA_PASSWORD//!/\\!}"
+adb shell input keyevent 4
+sleep 2
+python3 scripts/find_and_tap.py "دخول"
+sleep 14
+adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1
+if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then echo "LOGIN_OK"; else echo "LOGIN_FAILED"; fi
+adb exec-out screencap -p > shots/route-00-home.png
+
+eval "$(python3 scripts/pick_route_ids.py)"
+echo "ROUTE_IDS ROOM=$ROOM POST=$POST"
+
+shot_route () {
+  local route="$1"; local label="$2"
+  timeout 60 adb shell am force-stop $PKG || true
+  timeout 60 adb shell am start -n $PKG/.MainActivity --es wanasDebugRoute "$route" >/dev/null 2>&1 || true
+  sleep 14
+  bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
+  timeout 60 adb exec-out screencap -p > "shots/route-${label}.png" || true
+  echo "ROUTE_SHOT $route -> shots/route-${label}.png"
+}
+
+if [ -n "$ROOM" ]; then shot_route "/council/$ROOM" council; else echo "ROUTE_SKIP council (no room id)"; fi
+shot_route "/discover" discover
+shot_route "/saved" saved
+shot_route "/notifications" notifications
+shot_route "/profile-extras" profile-extras
+shot_route "/stories" stories
+if [ -n "$POST" ]; then shot_route "/post/$POST" post; else echo "ROUTE_SKIP post (no post id)"; fi
+
+ls -la shots/route-*.png 2>/dev/null || true
+echo "ROUTES_DONE"

@@ -196,6 +196,7 @@ data class StoryItem(
     val caption: String?,
     val audience: String?,
     val createdAt: String,
+    val views: Int = 0,
 )
 
 data class PublicStoryItem(
@@ -3538,17 +3539,45 @@ class SupabaseClient(context: Context) {
                     audience = o.optString("audience").ifEmpty { null },
                     createdAt = o.optString("created_at"),
                 )
+            }.let { list ->
+                val counts = storyViewCounts(list.map { it.id })
+                list.map { it.copy(views = counts[it.id] ?: 0) }
             }
         } catch (e: Exception) {
             emptyList()
         }
     }
 
-    fun publicStories(limit: Int = 30): List<PublicStoryItem> {
+    /** عدد المشاهدات لكل قصة من جدول story_views (زي RN). */
+    fun storyViewCounts(ids: List<String>): Map<String, Int> {
+        if (ids.isEmpty()) return emptyMap()
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyMap()
         val (code, body) = authedSend(
             "GET",
-            "/rest/v1/public_stories?select=id,user_id,media_url,media_type,caption,created_at" +
-                "&deleted_at=is.null&order=created_at.desc&limit=" + limit,
+            "/rest/v1/story_views?select=story_id&story_id=in.(" + ids.joinToString(",") + ")",
+            null,
+        )
+        if (code !in 200..299) return emptyMap()
+        return try {
+            val arr = JSONArray(body)
+            val counts = HashMap<String, Int>()
+            for (i in 0 until arr.length()) {
+                val id = arr.optJSONObject(i)?.optString("story_id").orEmpty()
+                if (id.isNotEmpty()) counts[id] = (counts[id] ?: 0) + 1
+            }
+            counts
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun publicStories(limit: Int = 30): List<PublicStoryItem> {
+        val nowIso = java.time.Instant.now().toString()
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/stories?select=id,user_id,media_url,media_type,caption,created_at" +
+                "&audience=eq.public&deleted_at=is.null&expires_at=gt." + nowIso +
+                "&order=created_at.desc&limit=" + limit,
             null,
         )
         if (code !in 200..299) return emptyList()
@@ -3568,6 +3597,16 @@ class SupabaseClient(context: Context) {
         } catch (e: Exception) {
             emptyList()
         }
+    }
+
+    /** شيل وسمي من منشور — نفس RPC اللي RN بينده (remove_my_tag). */
+    fun removeMyTag(postId: String): Boolean {
+        val (code, _) = authedSend(
+            "POST",
+            "/rest/v1/rpc/remove_my_tag",
+            JSONObject().put("p_post", postId).toString(),
+        )
+        return code in 200..299
     }
 
     fun createStory(mediaUrl: String, mediaType: String, caption: String?, audience: String = "public"): Boolean {

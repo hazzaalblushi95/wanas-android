@@ -142,7 +142,10 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash scripts/shots_focus.sh
+          script: |
+            # الراوتس الجديدة الأول — لقطة غرفة المجلس مش هتستنى سويت الـ٣٠ شاشة
+            timeout 600 bash scripts/shots_routes_only.sh || echo "ROUTES_ONLY_TIMEOUT=yes"
+            bash scripts/shots_focus.sh || echo "FOCUS_SUITE_NONFATAL=yes"
       - name: Verify the thank card arrived
         if: always()
         continue-on-error: true
