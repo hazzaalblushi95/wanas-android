@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -385,7 +386,7 @@ private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}, onAssistant: (
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
@@ -395,7 +396,13 @@ private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}, onAssistant: (
             modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)),
         )
         Spacer(Modifier.width(8.dp))
-        Text(Lang.t("shell.greeting"), style = MaterialTheme.typography.labelLarge, color = c.muted)
+        Text(
+            Lang.t("shell.greeting"),
+            style = MaterialTheme.typography.labelLarge,
+            color = c.muted,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
         Spacer(Modifier.weight(1f))
         HeaderIcon(Icons.Outlined.LocalActivity, onClick = onAssistant, label = Lang.t("shell.assistant"))
         Box {
@@ -428,8 +435,9 @@ private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}, onAssistant: (
 private fun HeaderIcon(icon: ImageVector, onClick: () -> Unit = {}, label: String? = null) {
     val c = LocalWanasColors.current
     Box(
+        // بند ٧: مساحة اللمس ٤٤dp — الشكل الداخلي (٢٤dp) زي ما هو
         modifier = Modifier
-            .size(34.dp)
+            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
             .then(if (label != null) Modifier.clickable { onClick() }.semantics { contentDescription = label } else Modifier),
         contentAlignment = Alignment.Center,
     ) {

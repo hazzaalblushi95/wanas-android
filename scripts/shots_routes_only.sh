@@ -73,8 +73,8 @@ fi
 # بنلف لحد ما الصورة تبقى ثابتة (يعني مفيش سكرول تاني) — الحركات متقفلة فالفرق معناه إننا وصلنا لآخر حاجة.
 PREV=""
 END_OK=false
-for i in $(seq 1 25); do
-  adb shell input swipe 540 1700 540 600 200
+for i in $(seq 1 45); do
+  adb shell input swipe 540 1800 540 400 150
   sleep 1
   adb exec-out screencap -p > /tmp/feed-cur.png
   CUR=$(md5sum /tmp/feed-cur.png | cut -d' ' -f1)
@@ -85,7 +85,7 @@ for i in $(seq 1 25); do
   fi
   PREV="$CUR"
 done
-if [ "$END_OK" != "true" ]; then mark "FEED_END_REACHED ok=false swipes=25"; fi
+if [ "$END_OK" != "true" ]; then mark "FEED_END_REACHED ok=false swipes=45"; fi
 cp /tmp/feed-cur.png shots/route-00-home-end.png
 echo "ROUTE_SHOT / (end of feed) -> shots/route-00-home-end.png"
 
