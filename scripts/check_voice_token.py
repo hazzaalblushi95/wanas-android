@@ -65,6 +65,13 @@ if not live_id:
             live_id = rows[0]["id"]
             print("VOICE_LIVE_REUSED id=" + live_id)
 
+# نفس جلسة اللايف دي هي اللي هتتفتح في لقطة الصوت (المضيف = الحساب الاختباري → بيتصل تلقائي)
+genv = os.environ.get("GITHUB_ENV")
+if genv and live_id:
+    with open(genv, "a", encoding="utf8") as f:
+        f.write("LIVE=" + live_id + "\n")
+    print("VOICE_LIVE_EXPORTED id=" + live_id)
+
 # ٢) توكن LiveKit
 def token_for(kind, rid):
     s, d = call("/functions/v1/voice-token", {"kind": kind, "id": rid}, headers=auth)

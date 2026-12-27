@@ -64,6 +64,19 @@ for PERM in android.permission.RECORD_AUDIO android.permission.CAMERA android.pe
   adb shell pm grant $PKG $PERM >/dev/null 2>&1 && echo "PERM_GRANTED $PERM" || echo "PERM_GRANT_FAILED $PERM"
 done
 
+if [ -n "$LIVE" ]; then
+  # المضيف = الحساب الاختباري → شاشة اللايف بتتصل بـLiveKit لوحدها. ده إثبات الصوت من التطبيق.
+  adb logcat -c >/dev/null 2>&1 || true
+  shot_route "/live/$LIVE" live
+  sleep 6
+  adb logcat -d > shots/voice-live.txt 2>/dev/null || true
+  LVLINES=$(grep -ac "WanasVoice" shots/voice-live.txt || true)
+  echo "VOICE_LIVE_CLIENT lines=$LVLINES"
+  grep -a "WanasVoice" shots/voice-live.txt | tail -10 | cut -c1-190 || true
+  if grep -aq "WanasVoice: connected" shots/voice-live.txt; then echo "VOICE_LIVE_CONNECTED ok=true"; else echo "VOICE_LIVE_CONNECTED ok=false"; fi
+else
+  echo "ROUTE_SKIP live (no live id)"
+fi
 if [ -n "$ROOM" ]; then
   # نلتقط لوج الصوت حوالين فتح غرفة المجلس — إثبات هل التطبيق بيحاول يتصل بـLiveKit
   adb logcat -c >/dev/null 2>&1 || true

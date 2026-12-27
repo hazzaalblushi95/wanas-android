@@ -28,6 +28,7 @@ def main():
     rooms = get("/rest/v1/majlis_rooms?select=id&status=neq.ended&limit=1", token) if not fixed else [{"id": fixed}]
     posts = get("/rest/v1/posts?select=id&deleted_at=is.null&limit=1", token)
     print("ROOM=" + (rooms[0]["id"] if rooms else ""))
+    print("LIVE=" + os.environ.get("LIVE", "").strip())
     print("POST=" + (posts[0]["id"] if posts else ""))
 
 
