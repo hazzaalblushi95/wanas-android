@@ -70,8 +70,15 @@ fun ModNoticeScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = n
         val list = rows
         when {
             list == null -> BState("بنجيب إشعارات الإشراف…", "إشعارات الإشراف بتتحمّل")
-            list.isEmpty() -> Column(Modifier.fillMaxSize()) {
-                BState("مفيش إشعارات إشراف على حسابك.", "مفيش إشعارات إشراف")
+            list.isEmpty() -> Column(
+                modifier = Modifier.fillMaxSize().padding(top = 40.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    "مفيش إشعارات إشراف على حسابك.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                )
                 Text(
                     "جرّب تحديث",
                     style = MaterialTheme.typography.labelLarge,
@@ -142,8 +149,15 @@ fun HighlightIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? =
     BScreen(title = "هايلايت", backDesc = "رجوع من الهايلايت", onBack = onBack) {
         when {
             rows == null -> BState("بنجيب الهايلايتس…", "الهايلايتس بتتحمّل")
-            shown.isNullOrEmpty() -> Column(Modifier.fillMaxSize()) {
-                BState("مفيش هايلايتس لسه — القصص اللي تحفظها بتظهر هنا.", "مفيش هايلايتس")
+            shown.isNullOrEmpty() -> Column(
+                modifier = Modifier.fillMaxSize().padding(top = 40.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    "مفيش هايلايتس لسه — القصص اللي تحفظها بتظهر هنا.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                )
                 Text(
                     "جرّب تحديث",
                     style = MaterialTheme.typography.labelLarge,
