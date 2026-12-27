@@ -210,6 +210,18 @@ else
   echo "ROUTE_SKIP extra screens (SHOTS_ALL not set)"
 fi
 
+# بند ٢٢٩: بوابة قواعد المجتمع أول دخول — بتظهر مرة واحدة، والقبول بيوصل للرئيسية
+adb shell am force-stop $PKG
+adb shell am start -n $PKG/.MainActivity --ez wanasDebugRulesGate true >/dev/null 2>&1 || true
+sleep 10
+dump_ui shots/rules-gate.xml
+adb exec-out screencap -p > shots/route-rules-gate.png
+if grep -q "أوافق على القواعد" shots/rules-gate.xml 2>/dev/null; then mark "RULES_GATE ok=true"; else mark "RULES_GATE ok=false"; fi
+python3 scripts/find_and_tap.py "أوافق على القواعد" >/dev/null 2>&1 || true
+sleep 5
+dump_ui shots/rules-after.xml
+if grep -q "الموجز" shots/rules-after.xml 2>/dev/null; then mark "RULES_GATE_ACCEPT ok=true"; else mark "RULES_GATE_ACCEPT ok=false"; fi
+
 # تحقق نصي من شجرة الواجهة: أسماء التفاعلات الصح (الصورة المضغوطة بتخلي الحروف تتلخبط)
 adb shell am force-stop $PKG || true
 adb shell am start -n $PKG/.MainActivity --es wanasDebugRoute "/sounds" >/dev/null 2>&1 || true

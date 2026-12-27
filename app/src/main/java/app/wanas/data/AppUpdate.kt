@@ -139,6 +139,10 @@ object DebugGates {
     @Volatile
     var forceMaintenance: Boolean = false
 
+    /** معاينة بوابة قواعد المجتمع أول دخول (بند ٢٢٩) من intent في نسخة التصحيح بس. */
+    @Volatile
+    var forceRulesGate: Boolean = false
+
     @Volatile
     var maintenanceMessage: String? = null
 

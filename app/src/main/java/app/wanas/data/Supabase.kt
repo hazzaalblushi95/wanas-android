@@ -240,6 +240,53 @@ class SupabaseClient(context: Context) {
     /** رقم المستخدم الحالي من الجلسة المحفوظة. */
     fun myUserId(): String? = prefs.getString(KEY_USER, null)
 
+    /**
+     * بند ٢٢٩: هل المستخدم قبل قواعد المجتمع؟ بيقرا `user_metadata.rules_accepted_at`
+     * من حساب المصادقة نفسه — نفس اللي RN بيعمله في `components/auth-gate.tsx`.
+     */
+    fun rulesAcceptedAt(): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        val request = Request.Builder()
+            .url("${WanasConfig.SUPABASE_URL}/auth/v1/user")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer " + token)
+            .get()
+            .build()
+        return try {
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return null
+                val meta = JSONObject(response.body?.string().orEmpty()).optJSONObject("user_metadata")
+                meta?.optString("rules_accepted_at")?.takeIf { it.isNotBlank() && it != "null" }
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** تسجيل القبول على الحساب — نفس `supabase.auth.updateUser({data:{rules_accepted_at}})` في RN. */
+    fun acceptRules(): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        val at = java.time.Instant.now().toString()
+        val payload = JSONObject().put("data", JSONObject().put("rules_accepted_at", at)).toString()
+        val request = Request.Builder()
+            .url("${WanasConfig.SUPABASE_URL}/auth/v1/user")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer " + token)
+            .addHeader("Content-Type", "application/json")
+            .put(payload.toRequestBody(JSON))
+            .build()
+        return try {
+            http.newCall(request).execute().use { response ->
+                val ok = response.isSuccessful
+                android.util.Log.i("WanasRules", "RULES_ACCEPT_SAVED ok=$ok")
+                ok
+            }
+        } catch (e: Exception) {
+            android.util.Log.i("WanasRules", "RULES_ACCEPT_SAVED ok=false")
+            false
+        }
+    }
+
     fun signOut() {
         prefs.edit().clear().apply()
     }

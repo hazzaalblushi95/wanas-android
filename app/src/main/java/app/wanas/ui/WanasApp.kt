@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import app.wanas.R
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
 fun WanasApp() {
@@ -48,6 +49,24 @@ fun WanasApp() {
             signedIn = true
             android.util.Log.i("WanasAuth", "AUTH_CALLBACK_HOME signedIn=true tick=$authTick")
         }
+    }
+
+    // بند ٢٢٩: بوابة قواعد المجتمع أول دخول (مرة واحدة) — نفس شرط RN بالظبط
+    var rulesNeeded by remember { mutableStateOf(false) }
+    LaunchedEffect(signedIn) {
+        if (!signedIn) {
+            rulesNeeded = false
+            return@LaunchedEffect
+        }
+        val prefs = context.getSharedPreferences("wanas_rules", android.content.Context.MODE_PRIVATE)
+        val local = prefs.getBoolean("accepted", false)
+        val remote = if (local) null else withContext(kotlinx.coroutines.Dispatchers.IO) { client.rulesAcceptedAt() }
+        rulesNeeded = app.wanas.data.DebugGates.forceRulesGate || (!local && remote == null)
+        android.util.Log.i(
+            "WanasRules",
+            "RULES_GATE needed=" + rulesNeeded + " local=" + local + " remote=" + (remote != null) +
+                " forced=" + app.wanas.data.DebugGates.forceRulesGate,
+        )
     }
 
     val langPrefs = remember { context.getSharedPreferences("wanas_lang", android.content.Context.MODE_PRIVATE) }
@@ -76,6 +95,10 @@ fun WanasApp() {
                     !booted -> SplashScreen()
                     !unlocked -> AppLockScreen(pin = pin, onUnlocked = { unlocked = true })
                     !signedIn -> LoginScreen(client = client, onSignedIn = { signedIn = true })
+                    rulesNeeded -> FirstRunRulesGate(client = client, onAccepted = {
+                        rulesNeeded = false
+                        app.wanas.data.DebugGates.forceRulesGate = false
+                    })
                     else -> HomeShell(client = client, onSignOut = {
                         client.signOut()
                         signedIn = false
