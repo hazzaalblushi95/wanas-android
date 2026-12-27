@@ -265,7 +265,7 @@ object StringsA {
         val education = "التعليم"
         val city = "المدينة"
         val social = "الحالة الاجتماعية"
-        val none = "مش مكتوب"
+        val none = "—"
         val numbers = "أرقامك"
         val posts = "منشورات"
         val followers = "متابعين"

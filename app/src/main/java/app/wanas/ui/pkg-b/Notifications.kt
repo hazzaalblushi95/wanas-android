@@ -58,16 +58,13 @@ fun NotificationsScreen(client: SupabaseClient, onBack: () -> Unit) {
         failed = false
         scope.launch {
             val list = withContext(Dispatchers.IO) { client.notifications(limit = 60) }
-            if (list.isEmpty()) {
-                // فاضي مش خطأ — بس لو الجلسة مش موجودة السيرفر بيرجع فاضي، فبنسأل عن عدّاد المقروء
-                val n = withContext(Dispatchers.IO) { client.unreadNotifications() }
-                unread = n
-            }
+            // العدّاد بيتقري قبل التعليم كمقروء — وإلا بيفضل صفر والتوب بار بيقول رقم تاني
+            val unreadBefore = withContext(Dispatchers.IO) { client.unreadNotifications() }
             rows = list
+            unread = unreadBefore
             if (markRead) {
                 withContext(Dispatchers.IO) { client.markNotificationsRead() }
             }
-            unread = withContext(Dispatchers.IO) { client.unreadNotifications() }
             android.util.Log.i(
                 "WanasNotifsB",
                 "NOTIF_LOAD rows=" + list.size + " unread=" + unread + " markRead=" + markRead,
@@ -214,10 +211,25 @@ private fun iconFor(kind: String): String = when (kind.lowercase()) {
     else -> "\uD83D\uDD14"
 }
 
-/** التاريخ بصيغة قصيرة آمنة — من غير أي مكتبة تواريخ. */
+/** وقت عربي نسبي: «الآن» / «من ٥ دقايق» / «من ٣ ساعات» / «أمس» / تاريخ قصير. */
 private fun shortTime(iso: String): String {
-    val t = iso.substringAfter('T', "")
-    if (t.length < 5) return ""
-    val day = iso.substringBefore('T', "")
-    return if (day.length >= 10) day.substring(5) + " " + t.take(5) else t.take(5)
+    if (iso.isBlank()) return ""
+    val then = try {
+        java.time.Instant.parse(iso)
+    } catch (e: Exception) {
+        val t = iso.substringAfter('T', "")
+        return if (t.length >= 5) t.take(5) else ""
+    }
+    val mins = java.time.Duration.between(then, java.time.Instant.now()).toMinutes()
+    return when {
+        mins < 1L -> "الآن"
+        mins < 60L -> "من " + mins + " دقيقة"
+        mins < 1440L -> "من " + (mins / 60) + " ساعة"
+        mins < 2880L -> "أمس"
+        mins < 10080L -> "من " + (mins / 1440) + " يوم"
+        else -> {
+            val d = java.time.LocalDate.ofInstant(then, java.time.ZoneId.systemDefault())
+            "" + d.dayOfMonth + "/" + d.monthValue
+        }
+    }
 }

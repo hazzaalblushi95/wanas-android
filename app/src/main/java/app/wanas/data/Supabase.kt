@@ -1988,6 +1988,73 @@ class SupabaseClient(context: Context) {
      * dm-media بيتوقّع من storage مباشرةً (دالة media-sign مش بتعرف البكت ده)،
      * وأي بكت تاني بيمشي على media-sign زي باقي التطبيق.
      */
+    /** أسماء حسابات بمعرّفاتها — استعلام واحد بس. */
+    fun profileNamesById(ids: List<String>): Map<String, String> {
+        if (ids.isEmpty()) return emptyMap()
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyMap()
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/profiles?id=in.(" + ids.joinToString(",") + ")&select=id,username,display_name",
+            null,
+        )
+        if (code !in 200..299) return emptyMap()
+        return try {
+            val arr = JSONArray(body)
+            val out = HashMap<String, String>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val name = o.optString("display_name").takeUnless { it.isEmpty() || it == "null" }
+                    ?: o.optString("username").takeUnless { it.isEmpty() || it == "null" }
+                if (name != null) out[o.optString("id")] = name
+            }
+            out
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    /**
+     * جملة الإشعار بالعربي — نفس خريطة RN (KIND_LABEL) مع أسماء بديلة مستخدمة في الداتابيز.
+     * أي نوع مش معروف بيرجع جملة عامة مفهومة، مش المفتاح الخام.
+     */
+    fun notificationText(kind: String, payloadText: String?, payload: JSONObject?): String {
+        val base = when (kind.lowercase()) {
+            "founding_verify" -> "تقدر توثّق حسابك: إنت من أول ١٠٠ مستخدم"
+            "moderation" -> "مراجعة المحتوى"
+            "reaction", "like", "love" -> "تفاعل مع منشورك"
+            "comment" -> "علّق على منشورك"
+            "reply" -> "رد على تعليقك"
+            "follow" -> "بدأ يتابعك"
+            "friend_request" -> "بعتلك طلب صداقة"
+            "friend_accept", "friend_accepted" -> "قبل طلب الصداقة"
+            "follow_request" -> "عايز يتابعك"
+            "follow_accept" -> "وافق على طلب المتابعة"
+            "message", "dm" -> "بعتلك رسالة"
+            "mention", "tag" -> "ذكرك في منشور"
+            "story" -> "شاهد قصتك"
+            "council" -> "مجلس جديد"
+            "live" -> "بدأ بث مباشر"
+            "thank", "thank_card" -> "بعتلك بطاقة شكر"
+            "share" -> "شارك منشورك"
+            "remix_request" -> "طلب ريميكس على فيديوك"
+            "remix_auto" -> "عمل ريميكس لفيديوك"
+            "remix_approved" -> "وافق على طلب الريميكس"
+            "remix_declined" -> "رفض طلب الريميكس"
+            "system" -> "إشعار من ونس"
+            "morning" -> "ونسة الصباح"
+            "call" -> "كلّمك"
+            else -> "إشعار من ونس"
+        }
+        val extra = payload?.optString("title").orEmpty().takeUnless { it.isEmpty() || it == "null" }
+        return when {
+            kind.lowercase() in setOf("comment", "reply", "mention", "tag") && !payloadText.isNullOrBlank() ->
+                base + ": «" + payloadText + "»"
+            kind.equals("live", true) && extra != null -> base + ": «" + extra + "»"
+            !payloadText.isNullOrBlank() && kind.lowercase() in setOf("moderation", "morning", "founding_verify") -> payloadText
+            else -> base
+        }
+    }
+
     /** إشعارات المستخدم من جدول notifications (RLS بتمنع غير صاحبه). */
     fun notifications(limit: Int = 50): List<AppNotification> {
         val token = prefs.getString(KEY_TOKEN, null) ?: run { netLog("notifications", "no session token"); return emptyList() }
@@ -2009,14 +2076,26 @@ class SupabaseClient(context: Context) {
                     return emptyList()
                 }
                 val arr = JSONArray(body)
+                // أسماء الفاعلين: من payload لو موجود، وإلا من profiles بـactor_id
+                val actorIds = HashSet<String>()
+                for (i in 0 until arr.length()) {
+                    val a = arr.getJSONObject(i).optString("actor_id")
+                    if (a.isNotEmpty() && a != "null") actorIds.add(a)
+                }
+                val actorNames = profileNamesById(actorIds.toList())
                 (0 until arr.length()).map { i ->
                     val o = arr.getJSONObject(i)
                     val payload = o.optJSONObject("payload")
+                    val kind = o.optString("kind")
+                    val payloadText = payload?.optString("text").orEmpty()
+                        .takeUnless { it.isEmpty() || it == "null" }
                     AppNotification(
                         id = o.optString("id"),
-                        kind = o.optString("kind"),
-                        text = payload?.optString("text").orEmpty().ifEmpty { o.optString("kind") },
-                        actorName = payload?.optString("actor").takeUnless { it.isNullOrEmpty() || it == "null" },
+                        kind = kind,
+                        text = notificationText(kind, payloadText, payload),
+                        actorName = payload?.optString("actor")
+                            .takeUnless { it.isNullOrEmpty() || it == "null" }
+                            ?: actorNames[o.optString("actor_id")],
                         createdAt = o.optString("created_at"),
                         read = o.optString("read_at").let { it.isNotEmpty() && it != "null" },
                     )

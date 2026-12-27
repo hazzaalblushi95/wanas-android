@@ -306,10 +306,21 @@ private fun HitRow(h: SearchHit, onClick: () -> Unit) {
             maxLines = 3,
         )
         Text(
-            text = h.kind,
+            text = kindLabel(h.kind),
             style = MaterialTheme.typography.bodySmall,
             color = c.muted,
             fontSize = 10.sp,
         )
     }
+}
+
+/** مفتاح النوع بيتحوّل لعربي — ممنوع يظهر للمستخدم مفتاح خام زي room/page. */
+private fun kindLabel(kind: String): String = when (kind.lowercase()) {
+    "room", "majlis", "council" -> "مجلس"
+    "page" -> "صفحة"
+    "post" -> "منشور"
+    "user", "profile", "people" -> "حساب"
+    "squad" -> "شلة"
+    "live" -> "بث"
+    else -> "نتيجة"
 }
