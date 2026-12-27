@@ -32,7 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
-import app.wanas.ui.pkg_a.arNum
+import app.wanas.ui.arNum
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

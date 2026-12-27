@@ -33,6 +33,10 @@ fun arDigits(text: String): String {
 
 fun arNum(n: Int): String = arDigits(n.toString())
 
+/** رقم عشري بأرقام عربية بعدد منازل محدد. */
+fun arNum(v: Double, decimals: Int = 2): String =
+    arDigits(String.format(java.util.Locale.US, "%." + decimals + "f", v))
+
 fun ltr(text: String): String = if (text.isEmpty()) text else LRE + text + PDF
 
 @Composable

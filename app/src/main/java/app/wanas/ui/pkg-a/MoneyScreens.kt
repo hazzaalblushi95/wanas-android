@@ -1,5 +1,8 @@
 package app.wanas.ui.pkg_a
 
+import app.wanas.ui.arDigits
+import app.wanas.ui.arNum
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
-import app.wanas.ui.pkg_a.arNum
+import app.wanas.ui.arNum
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

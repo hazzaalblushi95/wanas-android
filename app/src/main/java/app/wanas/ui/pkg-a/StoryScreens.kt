@@ -1,5 +1,8 @@
 package app.wanas.ui.pkg_a
 
+import app.wanas.ui.arDigits
+import app.wanas.ui.arNum
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
