@@ -276,6 +276,7 @@ object Routes {
         "/verify-email" -> VerifyEmailScreen(client, onBack)
         "/voice-call" -> VoiceCallScreen(client, onBack)
             else -> {
+        if (route.startsWith("/edit-post/")) return EditPostScreen(client, onBack, route.removePrefix("/edit-post/").trim('/').ifEmpty { null })
         if (route.startsWith("/chat/info/")) return ChatInfoIdScreen(client, onBack, route.removePrefix("/chat/info/").trim('/').ifEmpty { null })
         if (route.startsWith("/highlight/")) return HighlightIdScreen(client, onBack, route.removePrefix("/highlight/").trim('/').ifEmpty { null })
         if (route.startsWith("/council/")) return CouncilIdScreen(client, onBack, route.removePrefix("/council/").trim('/').ifEmpty { null })

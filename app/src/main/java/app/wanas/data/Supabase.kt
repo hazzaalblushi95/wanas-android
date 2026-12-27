@@ -207,6 +207,10 @@ data class PublicStoryItem(
     val createdAt: String,
 )
 
+data class StickerRow(val id: String, val label: String?, val imagePath: String, val ownerId: String?)
+
+data class StampRow(val id: String, val name: String, val imageUrl: String, val soundUrl: String?)
+
 class SupabaseClient(context: Context) {
 
     /** أي فشل شبكة بيتسجل بمسمّاه — مفيش فشل صامت في الطبقة دي. */
@@ -3603,6 +3607,138 @@ class SupabaseClient(context: Context) {
         if (!linkUrl.isNullOrBlank()) payload.put("link_url", linkUrl.trim())
         val (code, body) = authedSend("POST", "/rest/v1/verification_requests", payload.toString(), "return=minimal")
         android.util.Log.i("WanasVerify", "request http=$code ${body.take(120)}")
+        return code in 200..299
+    }
+
+    // ===== تعديل المنشور · الحظر/الكتم · الستيكرات والأختام =====
+
+    fun updatePost(id: String, body: String, media: List<PostMedia>? = null): Boolean {
+        val payload = JSONObject().put("body", body.trim()).put("edited_at", java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date()))
+        if (media != null) {
+            val arr = JSONArray()
+            media.forEach { arr.put(it.toJson()) }
+            payload.put("media", arr)
+            payload.put("media_url", media.firstOrNull()?.url)
+            payload.put("media_type", media.firstOrNull()?.type)
+        }
+        val (code, res) = authedSend("PATCH", "/rest/v1/posts?id=eq." + id, payload.toString(), "return=minimal")
+        android.util.Log.i("WanasPost", "update http=$code ${res.take(120)}")
+        return code in 200..299
+    }
+
+    fun replacePostMedia(id: String, media: List<PostMedia>): Boolean {
+        val arr = JSONArray()
+        media.forEach { arr.put(it.toJson()) }
+        val payload = JSONObject()
+            .put("media", arr)
+            .put("media_url", media.firstOrNull()?.url)
+            .put("media_type", media.firstOrNull()?.type)
+            .toString()
+        val (code, res) = authedSend("PATCH", "/rest/v1/posts?id=eq." + id, payload, "return=minimal")
+        android.util.Log.i("WanasPost", "replaceMedia http=$code ${res.take(120)}")
+        return code in 200..299
+    }
+
+    fun blockUser(target: String): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val payload = JSONObject().put("blocker_id", uid).put("blocked_id", target).toString()
+        val (code, res) = authedSend("POST", "/rest/v1/blocks", payload, "return=minimal")
+        android.util.Log.i("WanasBlocks", "block http=$code ${res.take(100)}")
+        return code in 200..299 || code == 409
+    }
+
+    fun unblockUser(target: String): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val (code, res) = authedSend(
+            "DELETE",
+            "/rest/v1/blocks?blocker_id=eq." + uid + "&blocked_id=eq." + target,
+            null,
+        )
+        android.util.Log.i("WanasBlocks", "unblock http=$code ${res.take(100)}")
+        return code in 200..299
+    }
+
+    fun blockedUsers(): List<String> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        val (code, body) = authedSend("GET", "/rest/v1/blocks?select=blocked_id&blocker_id=eq." + uid + "&limit=200", null)
+        if (code !in 200..299) return emptyList()
+        return try {
+            val arr = JSONArray(body)
+            (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.optString("blocked_id")?.ifEmpty { null } }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun stickers(limit: Int = 80): List<StickerRow> {
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/stickers?select=id,label,image_path,owner_id&order=created_at.desc&limit=" + limit,
+            null,
+        )
+        if (code !in 200..299) return emptyList()
+        return try {
+            val arr = JSONArray(body)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                StickerRow(
+                    id = o.optString("id"),
+                    label = o.optString("label").ifEmpty { null },
+                    imagePath = o.optString("image_path"),
+                    ownerId = o.optString("owner_id").ifEmpty { null },
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun createSticker(label: String?, imagePath: String): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val payload = JSONObject()
+            .put("owner_id", uid)
+            .put("label", label)
+            .put("image_path", imagePath)
+            .toString()
+        val (code, res) = authedSend("POST", "/rest/v1/stickers", payload, "return=minimal")
+        android.util.Log.i("WanasStickers", "create http=$code ${res.take(120)}")
+        return code in 200..299
+    }
+
+    fun stamps(limit: Int = 60): List<StampRow> {
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/stamps?select=id,name,image_url,sound_url,pack,is_public&limit=" + limit,
+            null,
+        )
+        if (code !in 200..299) return emptyList()
+        return try {
+            val arr = JSONArray(body)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                StampRow(
+                    id = o.optString("id"),
+                    name = o.optString("name"),
+                    imageUrl = o.optString("image_url"),
+                    soundUrl = o.optString("sound_url").ifEmpty { null },
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun createStamp(name: String, imageUrl: String, pack: String = "mine", isPublic: Boolean = false): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val payload = JSONObject()
+            .put("owner_id", uid)
+            .put("name", name)
+            .put("image_url", imageUrl)
+            .put("pack", pack)
+            .put("is_public", isPublic)
+            .toString()
+        val (code, res) = authedSend("POST", "/rest/v1/stamps", payload, "return=minimal")
+        android.util.Log.i("WanasStamps", "create http=$code ${res.take(120)}")
         return code in 200..299
     }
 
