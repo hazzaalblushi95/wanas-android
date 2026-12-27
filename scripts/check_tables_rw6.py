@@ -20,12 +20,12 @@ UID = None
 CLEANUP = []
 
 
-def call(path, method="GET", payload=None, token=None):
+def call(path, method="GET", payload=None, token=None, prefer="return=representation"):
     data = json.dumps(payload).encode() if payload is not None else None
     headers = {"apikey": ANON, "Authorization": "Bearer " + (token or TOKEN or ANON)}
     if data is not None:
         headers["Content-Type"] = "application/json"
-        headers["Prefer"] = "return=representation"
+        headers["Prefer"] = prefer
     r = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
     try:
         with urllib.request.urlopen(r, timeout=40) as resp:
@@ -120,7 +120,7 @@ def main():
            "/rest/v1/close_circle?select=id&user_id=eq." + uid, "/rest/v1/close_circle?select=id")
 
         # profile_visits: الزيارة بتتقرا لصاحب البروفايل بس
-        st, made = call("/rest/v1/profile_visits", "POST", {"visitor_id": uid, "profile_id": peer})
+        st, made = call("/rest/v1/profile_visits", "POST", {"visitor_id": uid, "profile_id": peer}, prefer="return=minimal")
         ok = st in (200, 201) and isinstance(made, list) and made
         print("RW_PROFILE_VISITS_CREATE=%s" % ("ok" if ok else "http_%d %s" % (st, msg(made))))
         if ok:
@@ -133,7 +133,7 @@ def main():
 
     # public_stories: مفيش DELETE — التنظيف بـUPDATE deleted_at
     st, made = call("/rest/v1/public_stories", "POST",
-                    {"user_id": uid, "media_type": "image", "media_url": "https://example.invalid/ci-probe-372.jpg",
+                    {"user_id": uid, "media_type": "video", "media_url": "https://example.invalid/ci-probe-372.mp4",
                      "allow_comments": True, "expires_at": "2099-01-01T00:00:00Z"}, TOKEN)
     ps_id = made[0]["id"] if st in (200, 201) and isinstance(made, list) and made else None
     print("RW_PUBLIC_STORIES_CREATE=%s" % ("ok" if ps_id else "http_%d %s" % (st, msg(made))))
