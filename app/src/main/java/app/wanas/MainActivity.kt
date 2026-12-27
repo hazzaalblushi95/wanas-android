@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
             if (saved) {
                 app.wanas.data.DebugRoutes.target = "/auth-callback"
                 android.util.Log.i("WanasAuth", "AUTH_CALLBACK_ROUTE /auth-callback")
+                app.wanas.data.AuthSignal.saved()
             }
         }
         // رابط عميق: wanas://post/<id> أو wanas://u/<username>
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
             if (saved) {
                 app.wanas.data.DebugRoutes.target = "/auth-callback"
                 android.util.Log.i("WanasAuth", "AUTH_CALLBACK_ROUTE_NEW_INTENT /auth-callback")
+                app.wanas.data.AuthSignal.saved()
             }
         }
         DeepLinks.handle(intent.dataString)

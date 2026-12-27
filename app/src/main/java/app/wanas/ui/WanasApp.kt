@@ -41,6 +41,15 @@ fun WanasApp() {
         app.wanas.data.CrashReporter.markBoot(context.applicationContext, "mounted")
     }
 
+    // رجوع الدخول من رابط والمستخدم على شاشة الدخول: من غير إعادة تشغيل
+    val authTick = app.wanas.data.AuthSignal.tick.value
+    LaunchedEffect(authTick) {
+        if (authTick > 0 && client.hasSession && !signedIn) {
+            signedIn = true
+            android.util.Log.i("WanasAuth", "AUTH_CALLBACK_HOME signedIn=true tick=$authTick")
+        }
+    }
+
     val langPrefs = remember { context.getSharedPreferences("wanas_lang", android.content.Context.MODE_PRIVATE) }
     remember { LangMode.code = langPrefs.getString("code", "ar") ?: "ar"; true }
     val langCode = LangMode.code

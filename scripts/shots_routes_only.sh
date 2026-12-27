@@ -35,13 +35,13 @@ if [ -n "$TOK" ]; then
   adb logcat -d > shots/auth.txt 2>/dev/null || true
   if grep -aq "AUTH_CALLBACK_SAVED ok=true" shots/auth.txt; then mark "AUTH_CALLBACK ok=true"; else mark "AUTH_CALLBACK ok=false"; fi
   bash scripts/clear_dialog.sh || true
-  # الجلسة اتحفظت بس التطبيق ساعات بيفضل واقف على شاشة الدخول — إعادة فتح بتقرا الجلسة المحفوظة
-  if grep -q "AUTH_CALLBACK ok=true" shots/markers.txt; then
-    adb shell am force-stop $PKG
-    sleep 2
-    adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-    bash scripts/clear_dialog.sh || true
-    bash scripts/wait_home.sh >/dev/null 2>&1 || true
+  # مفيش إعادة تشغيل هنا: التطبيق لازم يوجّه للرئيسية لوحده أول ما يحفظ الجلسة.
+  # لو احتاج restart يبقى ده عطل في التطبيق، والماركر تحت هو اللي بيثبته.
+  bash scripts/wait_home.sh >/dev/null 2>&1 || true
+  if adb shell uiautomator dump /sdcard/ah.xml >/dev/null 2>&1 && adb shell cat /sdcard/ah.xml 2>/dev/null | grep -q "الموجز"; then
+    mark "HOME_AFTER_LINK ok=true"
+  else
+    mark "HOME_AFTER_LINK ok=false"
   fi
 fi
 
