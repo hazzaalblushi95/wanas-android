@@ -21,21 +21,6 @@ fun CapsuleScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = nul
 }
 
 @Composable
-fun ChatThemeScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/chat-theme", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun ChatIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/chat/[id]", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/chat/info/[id]", arg = arg, onBack = onBack)
-}
-
-@Composable
 fun CommunityRulesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/community-rules", arg = arg, onBack = onBack)
 }
@@ -43,11 +28,6 @@ fun CommunityRulesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String
 @Composable
 fun ContentSettingsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/content-settings", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun DiscoverScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/discover", arg = arg, onBack = onBack)
 }
 
 @Composable
@@ -111,23 +91,8 @@ fun NamesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null)
 }
 
 @Composable
-fun NotificationsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/notifications", arg = arg, onBack = onBack)
-}
-
-@Composable
 fun OnThisDayScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/on-this-day", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun PostIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/post/[id]", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun PostNewScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/post/new", arg = arg, onBack = onBack)
 }
 
 @Composable
