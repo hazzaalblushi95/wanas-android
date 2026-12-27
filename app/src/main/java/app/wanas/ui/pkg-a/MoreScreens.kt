@@ -463,31 +463,38 @@ fun ThankCardScreen(client: SupabaseClient, onBack: () -> Unit) {
 @Composable
 fun VerificationScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
+    val scope = rememberCoroutineScope()
     var verified by remember { mutableStateOf(false) }
     var tone by remember { mutableStateOf<String?>(null) }
-    var pending by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
+    var reason by remember { mutableStateOf("") }
+    var link by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
+    suspend fun load() {
         val p = withContext(Dispatchers.IO) { client.profile() }
         if (p == null) {
             failed = true
             loading = false
-            return@LaunchedEffect
+            return
         }
+        failed = false
         verified = p.verified
         tone = p.tone
-        val me = withContext(Dispatchers.IO) { client.myUserId() }
-        pending = withContext(Dispatchers.IO) { client.verificationRequests() }.any { it.userId == me }
+        status = withContext(Dispatchers.IO) { client.myVerificationRequest() }
         loading = false
     }
+
+    LaunchedEffect(Unit) { runCatching { load() }.onFailure { failed = true; loading = false } }
 
     Column(Modifier.fillMaxSize().background(c.background)) {
         PkgHeader(StringsA.Verification.title, StringsA.Verification.backDesc, onBack)
         when {
             loading -> PkgLoading()
-            failed -> PkgError()
+            failed -> PkgError(onRetry = { scope.launch { runCatching { load() } } })
             else -> Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             ) {
@@ -499,7 +506,8 @@ fun VerificationScreen(client: SupabaseClient, onBack: () -> Unit) {
                             Text(
                                 when {
                                     verified -> StringsA.Verification.verified
-                                    pending -> StringsA.Verification.pending
+                                    status == "pending" -> StringsA.Verification.pending
+                                    status == "rejected" -> StringsA.Verification.rejected
                                     else -> StringsA.Verification.notVerified
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
@@ -528,6 +536,53 @@ fun VerificationScreen(client: SupabaseClient, onBack: () -> Unit) {
                             Text(rule, style = MaterialTheme.typography.bodySmall, color = c.text)
                         }
                     }
+                }
+
+                if (!verified && status != "pending") {
+                    Spacer(Modifier.height(12.dp))
+                    PkgSectionTitle(StringsA.Verification.request)
+                    PkgField(
+                        label = StringsA.Verification.reason,
+                        value = reason,
+                        onChange = { reason = it },
+                        desc = StringsA.Verification.reason,
+                        singleLine = false,
+                    )
+                    PkgField(
+                        label = StringsA.Verification.link,
+                        value = link,
+                        onChange = { link = it },
+                        desc = StringsA.Verification.link,
+                    )
+                    PkgButton(
+                        text = if (busy) StringsA.Common.saving else StringsA.Verification.send,
+                        enabled = !busy,
+                        desc = StringsA.Verification.send,
+                        onClick = {
+                            if (reason.trim().length < 10) {
+                                note = StringsA.Verification.reasonShort
+                                return@PkgButton
+                            }
+                            busy = true
+                            note = null
+                            scope.launch {
+                                val ok = withContext(Dispatchers.IO) {
+                                    client.requestVerification(reason.trim(), link.trim().ifEmpty { null })
+                                }
+                                note = if (ok) StringsA.Verification.sent else StringsA.Verification.sendFailed
+                                if (ok) {
+                                    reason = ""
+                                    link = ""
+                                    runCatching { load() }
+                                }
+                                busy = false
+                            }
+                        },
+                    )
+                }
+                note?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = c.goldText)
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -562,9 +617,6 @@ fun VerificationScreen(client: SupabaseClient, onBack: () -> Unit) {
                         }
                     }
                 }
-
-                Spacer(Modifier.height(12.dp))
-                Text(StringsA.Verification.cannotSend, style = MaterialTheme.typography.bodySmall, color = c.muted)
                 Spacer(Modifier.height(24.dp))
             }
         }

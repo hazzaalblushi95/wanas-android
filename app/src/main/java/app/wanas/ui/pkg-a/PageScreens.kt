@@ -398,7 +398,7 @@ private fun PageDetailA(client: SupabaseClient, pageId: String, onBack: () -> Un
  * الهاندل لاتيني/أرقام، ٣ حروف على الأقل، والتصنيف من قايمة ونس.
  */
 @Composable
-fun PageNewScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
+fun PageNewScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }

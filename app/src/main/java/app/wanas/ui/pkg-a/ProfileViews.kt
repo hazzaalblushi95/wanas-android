@@ -478,6 +478,37 @@ fun ProfileExtrasScreen(client: SupabaseClient, onBack: () -> Unit) {
                             }
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    PkgSectionTitle(StringsA.ProfileExtras.links)
+                    listOf(
+                        "/friends" to StringsA.Friends.title,
+                        "/visitors" to StringsA.Visitors.title,
+                        "/saved" to StringsA.Stories.savedTitle,
+                        "/starred" to StringsA.Starred.title,
+                        "/creator" to StringsA.Creator.title,
+                        "/earnings" to StringsA.Earnings.title,
+                        "/verification" to StringsA.Verification.title,
+                        "/profile-settings" to StringsA.Settings.title,
+                    ).forEach { (route, label) ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp)
+                                .background(c.surface, RoundedCornerShape(14.dp))
+                                .clickable { app.wanas.ui.Nav.to(route) }
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                                .semantics { contentDescription = label },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = c.text,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text("‹", style = MaterialTheme.typography.titleMedium, color = c.goldText)
+                        }
+                    }
                     Spacer(Modifier.height(24.dp))
                 }
             }

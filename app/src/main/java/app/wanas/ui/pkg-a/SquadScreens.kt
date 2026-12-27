@@ -49,7 +49,7 @@ import kotlinx.coroutines.withContext
  * الإنشاء بـcreateSquad، والدخول بكود عبر joinSquad.
  */
 @Composable
-fun SquadScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
+fun SquadScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     var squads by remember { mutableStateOf<List<Squad>?>(null) }
@@ -150,6 +150,7 @@ fun SquadScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null)
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)
                                 .background(c.surface, RoundedCornerShape(18.dp))
+                                .clickable { app.wanas.ui.Nav.to("/squad/" + sq.id) }
                                 .padding(14.dp)
                                 .semantics { contentDescription = "حزب " + sq.name },
                             verticalAlignment = Alignment.CenterVertically,

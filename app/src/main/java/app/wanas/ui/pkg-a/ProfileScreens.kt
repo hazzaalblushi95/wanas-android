@@ -51,6 +51,9 @@ import app.wanas.ui.LtrText
 import app.wanas.ui.VerifiedBadge
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -441,7 +444,10 @@ fun PeopleListScreen(client: SupabaseClient, onBack: () -> Unit) {
             else -> LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 items(list, key = { it.id }) { p ->
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { app.wanas.ui.Nav.to("/user/" + p.id) }
+                            .padding(horizontal = 16.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         PkgAvatar(url = mediaUrl(p.avatarUrl, avatars), name = p.name ?: p.username)
@@ -527,21 +533,16 @@ fun FriendsScreen(client: SupabaseClient, onBack: () -> Unit) {
         loading = true
         failed = false
         val req = withContext(Dispatchers.IO) { client.friendRequests() }
-        val names = HashMap<String, Profile>()
-        for (r in req) {
-            val p = withContext(Dispatchers.IO) { client.profileById(r.fromUser) }
-            if (p != null) names[r.fromUser] = p
-        }
         val ids = withContext(Dispatchers.IO) { client.friendIds() }
         val me = withContext(Dispatchers.IO) { client.myUserId() }
-        val list = ArrayList<Profile>()
-        for (id in ids.take(40)) {
-            if (id == me) continue
-            val p = withContext(Dispatchers.IO) { client.profileById(id) }
-            if (p != null) list += p
-        }
+        // كل البروفايلات بالتوازي — بدل نداء ورا نداء (قايمة ٤٠ صديق كانت بتاخد دقيقة).
+        val wanted = (req.map { it.fromUser } + ids.filter { it != me }.take(40)).distinct()
+        val fetched = coroutineScope {
+            wanted.map { id -> async(Dispatchers.IO) { id to client.profileById(id) } }.awaitAll()
+        }.toMap()
         requests = req
-        requestNames = names
+        requestNames = fetched.filterValues { it != null }.mapValues { it.value!! }
+        val list = ids.filter { it != me }.take(40).mapNotNull { fetched[it] }
         friends = list
         friendAvatars = signPaths(client, list.map { it.avatarUrl })
         loading = false
@@ -659,7 +660,10 @@ fun FriendsScreen(client: SupabaseClient, onBack: () -> Unit) {
                 } else {
                     friends.forEach { p ->
                         Row(
-                            Modifier.fillMaxWidth().padding(vertical = 7.dp),
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { app.wanas.ui.Nav.to("/user/" + p.id) }
+                                .padding(vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             PkgAvatar(url = mediaUrl(p.avatarUrl, friendAvatars), name = p.displayName ?: p.username)

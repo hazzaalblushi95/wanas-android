@@ -121,6 +121,12 @@ fun CreatorScreen(client: SupabaseClient, onBack: () -> Unit) {
                             style = MaterialTheme.typography.labelSmall,
                             color = c.muted,
                         )
+                        Spacer(Modifier.height(8.dp))
+                        PkgOutlineButton(
+                            text = StringsA.Earnings.title,
+                            desc = StringsA.Earnings.title,
+                            onClick = { app.wanas.ui.Nav.to("/earnings") },
+                        )
                     }
 
                     Spacer(Modifier.height(14.dp))
