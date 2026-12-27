@@ -142,7 +142,7 @@ private fun UserProfileBody(
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            (posts?.size ?: 0).toString() + " " + StringsA.UserProfile.posts,
+                            arNum(posts?.size ?: 0) + " " + StringsA.UserProfile.posts,
                             style = MaterialTheme.typography.bodySmall,
                             color = c.muted,
                             modifier = Modifier.weight(1f),
@@ -310,8 +310,8 @@ fun VisitorsScreen(client: SupabaseClient, onBack: () -> Unit) {
             list.isEmpty() -> PkgEmpty(StringsA.Visitors.empty)
             else -> Column(Modifier.fillMaxSize()) {
                 Text(
-                    list.map { it.name }.distinct().size.toString() + " " + StringsA.Visitors.distinct +
-                        " · " + list.size.toString() + " " + StringsA.Visitors.summary,
+                    arNum(list.map { it.name }.distinct().size) + " " + StringsA.Visitors.distinct +
+                        " · " + arNum(list.size) + " " + StringsA.Visitors.summary,
                     style = MaterialTheme.typography.bodyMedium,
                     color = c.goldText,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -493,9 +493,9 @@ fun ProfileExtrasScreen(client: SupabaseClient, onBack: () -> Unit) {
                         Text(StringsA.Creator.loadFailed, style = MaterialTheme.typography.bodySmall, color = c.muted)
                     } else {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.weight(1f)) { PkgStat(s.first.toString(), StringsA.ProfileExtras.posts) }
-                            Box(Modifier.weight(1f)) { PkgStat(s.second.toString(), StringsA.ProfileExtras.followers) }
-                            Box(Modifier.weight(1f)) { PkgStat(s.third.toString(), StringsA.ProfileExtras.following) }
+                            Box(Modifier.weight(1f)) { PkgStat(arNum(s.first), StringsA.ProfileExtras.posts) }
+                            Box(Modifier.weight(1f)) { PkgStat(arNum(s.second), StringsA.ProfileExtras.followers) }
+                            Box(Modifier.weight(1f)) { PkgStat(arNum(s.third), StringsA.ProfileExtras.following) }
                         }
                     }
 

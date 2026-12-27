@@ -3620,7 +3620,23 @@ class SupabaseClient(context: Context) {
                 )
             }.let { list ->
                 val counts = storyViewCounts(list.map { it.id })
-                list.map { it.copy(views = counts[it.id] ?: 0) }
+                // الصور على chat-media مش public — لازم رابط موقّع زي باقي الميديا
+                val paths = list.mapNotNull { st ->
+                    val marker = "/object/public/chat-media/"
+                    val at = st.mediaUrl.indexOf(marker)
+                    if (at >= 0) st.mediaUrl.substring(at + marker.length) else null
+                }
+                val signed = if (paths.isEmpty()) emptyMap() else signedMedia(paths)
+                list.map { st ->
+                    val marker = "/object/public/chat-media/"
+                    val at = st.mediaUrl.indexOf(marker)
+                    val fixed = if (at >= 0) {
+                        signed[st.mediaUrl.substring(at + marker.length)] ?: st.mediaUrl
+                    } else {
+                        st.mediaUrl
+                    }
+                    st.copy(mediaUrl = fixed, views = counts[st.id] ?: 0)
+                }
             }
         } catch (e: Exception) {
             emptyList()

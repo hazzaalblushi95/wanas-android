@@ -129,7 +129,7 @@ private fun StoryCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (views != null) {
                 Text(
-                    if (views > 0) views.toString() + " " + StringsA.Stories.views else StringsA.Stories.noViews,
+                    if (views > 0) arNum(views) + " " + StringsA.Stories.views else StringsA.Stories.noViews,
                     style = MaterialTheme.typography.labelSmall,
                     color = if (views > 0) c.goldText else c.muted,
                 )

@@ -277,7 +277,7 @@ private fun PageDetailA(client: SupabaseClient, pageId: String, onBack: () -> Un
                             Spacer(Modifier.height(8.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    followers.toString() + " " + StringsA.Page.followers,
+                                    arNum(followers) + " " + StringsA.Page.followers,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = c.muted,
                                     modifier = Modifier.weight(1f),

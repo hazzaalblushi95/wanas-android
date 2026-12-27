@@ -223,13 +223,32 @@ private fun shortTime(iso: String): String {
     val mins = java.time.Duration.between(then, java.time.Instant.now()).toMinutes()
     return when {
         mins < 1L -> "الآن"
-        mins < 60L -> "من " + mins + " دقيقة"
-        mins < 1440L -> "من " + (mins / 60) + " ساعة"
+        mins < 60L -> "من " + arUnits(mins, "دقيقة", "دقيقتين", "دقايق")
+        mins < 1440L -> "من " + arUnits(mins / 60, "ساعة", "ساعتين", "ساعات")
         mins < 2880L -> "أمس"
-        mins < 10080L -> "من " + (mins / 1440) + " يوم"
+        mins < 10080L -> "من " + arUnits(mins / 1440, "يوم", "يومين", "أيام")
         else -> {
             val d = java.time.LocalDate.ofInstant(then, java.time.ZoneId.systemDefault())
-            "" + d.dayOfMonth + "/" + d.monthValue
+            arDigits(d.dayOfMonth) + " " + arMonth(d.monthValue)
         }
     }
 }
+
+/** ١ → «دقيقة» · ٢ → «دقيقتين» · ٣–١٠ → «٥ دقايق» · ١١+ → «١٥ دقيقة». */
+private fun arUnits(n: Long, one: String, two: String, few: String): String = when {
+    n == 1L -> one
+    n == 2L -> two
+    n in 3L..10L -> arDigits(n.toInt()) + " " + few
+    else -> arDigits(n.toInt()) + " " + one
+}
+
+private val AR_DIGITS = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+
+private fun arDigits(n: Int): String = n.toString().map { c ->
+    if (c in '0'..'9') AR_DIGITS[c - '0'] else c
+}.joinToString("")
+
+private fun arMonth(m: Int): String = listOf(
+    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+    "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
+).getOrElse(m - 1) { "" }

@@ -40,7 +40,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-private fun money(v: Double): String = String.format(Locale.US, "%.2f", v)
+private fun money(v: Double): String = arNum(v)
+
+/** مصدر الربح من السيرفر (إنجليزي) -> جملة عربية. أي مصدر مش معروف بيبقى «أرباح». */
+private fun sourceLabel(s: String): String = when (s.lowercase().trim()) {
+    "gift", "gifts" -> "هدية"
+    "subscription", "subscriptions" -> "اشتراك"
+    "tip", "tips" -> "بقشيش"
+    "ad", "ads" -> "إعلان"
+    "bonus" -> "مكافأة"
+    "post", "posts" -> "منشور"
+    else -> "أرباح"
+}
 
 /**
  * /creator — لوحة المنشئ: كل رقم مقروء من السيرفر (creatorStats: posts · post_reactions
@@ -79,17 +90,17 @@ fun CreatorScreen(client: SupabaseClient, onBack: () -> Unit) {
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PkgStat(s.posts.toString(), StringsA.Creator.posts)
+                        PkgStat(arNum(s.posts), StringsA.Creator.posts)
                         Spacer(Modifier.width(8.dp))
-                        PkgStat(s.reactions.toString(), StringsA.Creator.reactions)
+                        PkgStat(arNum(s.reactions), StringsA.Creator.reactions)
                         Spacer(Modifier.width(8.dp))
-                        PkgStat(s.comments.toString(), StringsA.Creator.comments)
+                        PkgStat(arNum(s.comments), StringsA.Creator.comments)
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PkgStat(s.storyViews.toString(), StringsA.Creator.storyViews)
+                        PkgStat(arNum(s.storyViews), StringsA.Creator.storyViews)
                         Spacer(Modifier.width(8.dp))
-                        PkgStat(s.followers.toString(), StringsA.Creator.followers)
+                        PkgStat(arNum(s.followers), StringsA.Creator.followers)
                         Spacer(Modifier.width(8.dp))
                         PkgStat(money(s.earningsEgp), StringsA.Creator.earnings)
                     }
@@ -151,7 +162,7 @@ fun CreatorScreen(client: SupabaseClient, onBack: () -> Unit) {
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    p.likes.toString() + " · " + p.comments.toString(),
+                                    arNum(p.likes) + " تفاعل · " + arNum(p.comments) + " تعليق",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = c.muted,
                                 )
@@ -235,7 +246,7 @@ fun EarningsScreen(client: SupabaseClient, onBack: () -> Unit) {
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    r.source + (r.note?.let { " · " + it } ?: ""),
+                                    sourceLabel(r.source) + (r.note?.takeIf { n -> n.isNotBlank() }?.let { " · " + it } ?: ""),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = c.text,
                                     maxLines = 2,
@@ -269,7 +280,7 @@ fun EarningsScreen(client: SupabaseClient, onBack: () -> Unit) {
                                     "pending" -> StringsA.Earnings.pending
                                     "paid" -> StringsA.Earnings.paid
                                     "rejected" -> StringsA.Earnings.rejected
-                                    else -> w.status
+                                    else -> StringsA.Earnings.pending
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = c.muted,

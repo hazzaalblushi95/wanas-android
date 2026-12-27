@@ -332,6 +332,34 @@ fun mediaUrl(path: String?, signed: Map<String, String>): String? {
     return signed[path]
 }
 
+private val AR_DIGITS = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+
+/** أي رقم بيتعرض للمستخدم بيبقى بأرقام عربية — عشان مايبانش غريب جوه جملة عربية. */
+fun arDigits(text: String): String {
+    val sb = StringBuilder(text.length)
+    for (ch in text) {
+        sb.append(if (ch in '0'..'9') AR_DIGITS[ch - '0'] else ch)
+    }
+    return sb.toString()
+}
+
+fun arNum(n: Int): String = arDigits(n.toString())
+
+fun arNum(v: Double, decimals: Int = 2): String =
+    arDigits(String.format(java.util.Locale.US, "%." + decimals + "f", v))
+
+/** صيغة العدد العربية: ١ متابع · متابعان · ٥ متابعين · ١١ متابع. */
+fun arCount(n: Int, one: String, two: String, few: String): String = when {
+    n == 1 -> one
+    n == 2 -> two
+    n in 3..10 -> few
+    else -> one
+}
+
+/** «٥ متابعين» جاهزة للعرض. */
+fun arCounted(n: Int, one: String, two: String, few: String): String =
+    arNum(n) + " " + arCount(n, one, two, few)
+
 private val AR_MONTHS = listOf(
     "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
     "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
@@ -350,7 +378,7 @@ fun arDate(iso: String?): String? {
         val day = cal.get(java.util.Calendar.DAY_OF_MONTH)
         val month = AR_MONTHS.getOrNull(cal.get(java.util.Calendar.MONTH)) ?: ""
         val year = cal.get(java.util.Calendar.YEAR)
-        "$day $month $year"
+        arDigits("$day $month $year")
     } catch (e: Exception) {
         null
     }

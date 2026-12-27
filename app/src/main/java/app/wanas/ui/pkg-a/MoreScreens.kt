@@ -103,7 +103,7 @@ fun MedalsScreen(client: SupabaseClient, onBack: () -> Unit) {
                             }
                             if (myCount > 0) {
                                 Text(
-                                    StringsA.Medals.mine + " " + myCount.toString() + "×",
+                                    StringsA.Medals.mine + " " + arNum(myCount) + "×",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = c.goldText,
                                 )
@@ -116,7 +116,7 @@ fun MedalsScreen(client: SupabaseClient, onBack: () -> Unit) {
                             winners.forEachIndexed { i, w ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                                     Text(
-                                        (i + 1).toString() + ".",
+                                        arNum(i + 1) + ".",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = c.goldText,
                                     )
@@ -293,7 +293,7 @@ private fun statusLabel(s: String): String = when (s) {
     "active" -> StringsA.Subscription.active
     "rejected" -> StringsA.Subscription.rejected
     "expired" -> StringsA.Subscription.expired
-    else -> s
+    else -> StringsA.Subscription.pending
 }
 
 /**

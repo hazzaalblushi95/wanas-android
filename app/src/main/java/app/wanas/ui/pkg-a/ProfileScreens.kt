@@ -666,7 +666,7 @@ fun FriendsScreen(client: SupabaseClient, onBack: () -> Unit) {
 
                 // ===== الأصدقاء =====
                 Spacer(Modifier.height(10.dp))
-                PkgSectionTitle(StringsA.Friends.list + " · " + friends.size)
+                PkgSectionTitle(StringsA.Friends.list + " · " + arNum(friends.size))
                 if (friends.isEmpty()) {
                     Text(StringsA.Friends.empty, style = MaterialTheme.typography.bodySmall, color = c.muted)
                 } else {

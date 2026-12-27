@@ -167,7 +167,7 @@ fun SquadScreen(client: SupabaseClient, onBack: () -> Unit) {
                             Column(Modifier.weight(1f)) {
                                 Text(sq.name, style = MaterialTheme.typography.bodyMedium, color = c.text, maxLines = 1)
                                 Text(
-                                    sq.maxMembers.toString() + " " + StringsA.Squad.members +
+                                    arNum(sq.maxMembers) + " " + StringsA.Squad.members +
                                         (sq.myRole?.let { " · " + roleLabel(it) } ?: ""),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = c.muted,
@@ -338,7 +338,7 @@ fun SquadIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = nul
                                 Column(Modifier.weight(1f)) {
                                     Text(sq.name, style = MaterialTheme.typography.bodyMedium, color = c.text)
                                     Text(
-                                        sq.maxMembers.toString() + " " + StringsA.Squad.members,
+                                        arNum(sq.maxMembers) + " " + StringsA.Squad.members,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = c.muted,
                                     )
@@ -364,7 +364,7 @@ fun SquadIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = nul
                                 Column(Modifier.weight(1f)) {
                                     Text(sq.name, style = MaterialTheme.typography.titleMedium, color = c.text)
                                     Text(
-                                        sq.maxMembers.toString() + " " + StringsA.Squad.members +
+                                        arNum(sq.maxMembers) + " " + StringsA.Squad.members +
                                             (sq.myRole?.let { " · " + roleLabel(it) } ?: ""),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = c.muted,
