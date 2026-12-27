@@ -130,7 +130,9 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - name: Emulator — route shots (fast, uploaded on its own)
+        uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
@@ -142,10 +144,29 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: |
-            # الراوتس الجديدة الأول — لقطة غرفة المجلس مش هتستنى سويت الـ٣٠ شاشة
-            timeout 600 bash scripts/shots_routes_only.sh || echo "ROUTES_ONLY_TIMEOUT=yes"
-            bash scripts/shots_focus.sh || echo "FOCUS_SUITE_NONFATAL=yes"
+          script: timeout 600 bash scripts/shots_routes_only.sh || echo "ROUTES_ONLY_NONFATAL=yes"
+      - name: Upload route shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-routes
+          path: shots/route-*.png
+          if-no-files-found: warn
+      - name: Emulator — full focus suite
+        uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/shots_focus.sh || echo "FOCUS_SUITE_NONFATAL=yes"
       - name: Verify the thank card arrived
         if: always()
         continue-on-error: true
