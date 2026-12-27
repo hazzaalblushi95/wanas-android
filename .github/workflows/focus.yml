@@ -4,6 +4,11 @@ on:
   push:
     branches: [cc18]
   workflow_dispatch:
+    inputs:
+      shots_all:
+        description: "صوّر كل الراوتس (٢٧) بدل المجموعة الأساسية"
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -155,6 +160,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Emulator — route shots (fast, uploaded on its own)
+        env:
+          SHOTS_ALL: ${{ inputs.shots_all && '1' || '0' }}
         uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
         env:

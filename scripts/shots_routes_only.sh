@@ -116,7 +116,9 @@ shot_route "/profile-extras" profile-extras
 shot_route "/stories" stories
 if [ -n "$POST" ]; then shot_route "/post/$POST" post; else echo "ROUTE_SKIP post (no post id)"; fi
 
-# الـ١٥ شاشة اللي دخلت في worker-b-05 — لقطات عشان صفوفها تتقفل بدليل
+# الـ١٨ شاشة الإضافية — بتتصور بس لما SHOTS_ALL=1 (الافتراضي: الأساسية بس، عشان خطوة المحاكي تفضل قصيرة)
+if [ "${SHOTS_ALL:-0}" = "1" ]; then
+echo "SHOTS_ALL on — بصوّر كل الراوتس"
 for pair in "/guide:guide" "/stamps:stamps" "/safety:safety" "/support:support" \
             "/community-rules:community-rules" "/on-this-day:on-this-day" "/ideas:ideas" \
             "/whatsnew:whatsnew" "/sounds:sounds" "/stickers:stickers" "/help:help" \
@@ -128,6 +130,9 @@ for pair in "/guide:guide" "/stamps:stamps" "/safety:safety" "/support:support" 
     shot_route "${pair%%:*}" "${pair##*:}"
   fi
 done
+else
+  echo "ROUTE_SKIP extra screens (SHOTS_ALL not set)"
+fi
 
 # تحقق نصي من شجرة الواجهة: أسماء التفاعلات الصح (الصورة المضغوطة بتخلي الحروف تتلخبط)
 adb shell am force-stop $PKG || true
