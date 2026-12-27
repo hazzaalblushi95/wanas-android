@@ -2,6 +2,7 @@ package app.wanas
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -63,7 +64,16 @@ class ComposerTest {
         pass.performTextInput(password)
         rule.onNodeWithText("دخول").performClick()
         // أول دخول: بوابة قواعد المجتمع بتقف قبل الموجز
-        rule.passRulesGateIfShown()
+        // البوابة ممكن تطلع متأخرة (جوب اللقطات بيصفّر الحساب في نفس الوقت)،
+        // فبنعيد المحاولة: نمر من البوابة ونستنى الموجز قصير كل مرة
+        repeat(4) {
+            rule.passRulesGateIfShown()
+            runCatching { rule.waitUntil(20_000) {
+                runCatching { rule.onNodeWithContentDescription("اكتب بوست").assertIsDisplayed(); true }
+                    .getOrDefault(false)
+            } }
+            if (runCatching { rule.onAllNodesWithContentDescription("اكتب بوست").fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)) return@repeat
+        }
         waitFor("اكتب بوست", 90_000)
         println("COMPOSER_SIGNED_IN")
     }

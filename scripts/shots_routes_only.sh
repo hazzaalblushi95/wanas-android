@@ -141,6 +141,8 @@ sleep 12
 DL_OK=false
 for try in 1 2 3; do
   bash scripts/wait_home.sh >/dev/null 2>&1 || true
+  # منشور نصي ملوش زر تنزيل — بننزل خطوة لحد ما يظهر منشور فيه ميديا
+  if [ "$try" -gt 1 ]; then adb shell input swipe 540 1700 540 700 200; sleep 3; fi
   dump_ui shots/home-ui.xml
   if grep -q "تنزيل" shots/home-ui.xml; then DL_OK=true; break; fi
   sleep 5
