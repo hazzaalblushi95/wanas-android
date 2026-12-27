@@ -11,56 +11,6 @@ import app.wanas.ui.PlaceholderScreen
  */
 
 @Composable
-fun CreatorScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/creator", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun EarningsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/earnings", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun FriendsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/friends", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun MedalsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/medals", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun MyCardScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/my-card", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun PageIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/page/[id]", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun PageNewScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/page/new", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun PeopleListScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/people-list", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun ProfileExtrasScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/profile-extras", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun ProfileSettingsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/profile-settings", arg = arg, onBack = onBack)
-}
-
-@Composable
 fun PublicStoriesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/public-stories", arg = arg, onBack = onBack)
 }
@@ -76,21 +26,6 @@ fun SavedScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null)
 }
 
 @Composable
-fun SquadScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/squad", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun SquadIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/squad/[id]", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun StarredScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/starred", arg = arg, onBack = onBack)
-}
-
-@Composable
 fun StoriesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/stories", arg = arg, onBack = onBack)
 }
@@ -101,36 +36,7 @@ fun StoryNewScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = nu
 }
 
 @Composable
-fun SubscriptionScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/subscription", arg = arg, onBack = onBack)
-}
-
-@Composable
 fun TaggedPostsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     PlaceholderScreen(route = "/tagged-posts", arg = arg, onBack = onBack)
 }
 
-@Composable
-fun ThankCardScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/thank-card", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun UUsernameScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/u/[username]", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun UserIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/user/[id]", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun VerificationScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/verification", arg = arg, onBack = onBack)
-}
-
-@Composable
-fun VisitorsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    PlaceholderScreen(route = "/visitors", arg = arg, onBack = onBack)
-}
