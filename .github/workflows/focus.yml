@@ -432,6 +432,14 @@ jobs:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         run: python3 scripts/check_app_releases.py
+      - name: Check live_comments_list (live vs ended, with a real session)
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/check_live_comments_list.py 2>&1 | tee /tmp/lcl.log
+          if grep -q 'LIVE_COMMENTS_LIST_OK=0' /tmp/lcl.log; then echo "MARKER_FAIL: live_comments_list"; exit 1; fi
       - name: Check the thank card the UI sent (database, not the screen)
         if: always()
         env:
