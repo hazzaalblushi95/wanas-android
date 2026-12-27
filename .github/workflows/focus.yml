@@ -255,6 +255,15 @@ jobs:
           set -o pipefail
           python3 scripts/check_tables_rw7.py 2>&1 | tee /tmp/check_tables_rw7.log
           if grep -qE '_OK=0' /tmp/check_tables_rw7.log; then echo "MARKER_FAIL: check_tables_rw7 _OK=0"; exit 1; fi
+      - name: Check eighth batch (prefs, highlights, majlis, remix, live) (items 388-404)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/check_tables_rw8.py 2>&1 | tee /tmp/check_tables_rw8.log
+          if grep -qE '_OK=0' /tmp/check_tables_rw8.log; then echo "MARKER_FAIL: check_tables_rw8 _OK=0"; exit 1; fi
       - name: Check sixth batch (highlights, visits, stories, moderation) (items 362-374)
         if: always()
         env:

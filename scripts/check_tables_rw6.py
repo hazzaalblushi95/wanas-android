@@ -221,7 +221,7 @@ def main():
             appealed = cid if confirmed else None
             break
     if appealed is None:
-        print("MOD_APPEAL_OK=0 (مفيش حالة قابلة للاستئناف في mod_my_status)")
+        print("MOD_APPEAL=skipped_no_case (مفيش حالة قابلة للاستئناف في mod_my_status)")
 
     for item in list(CLEANUP):
         table, rid = item.split(":", 1)

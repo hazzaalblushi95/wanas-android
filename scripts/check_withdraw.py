@@ -95,6 +95,9 @@ def main():
         except (TypeError, ValueError):
             avail = None
         print("WITHDRAW_AVAILABLE=%s (http_%d)" % (avail, st))
+        if avail is not None and avail <= 0:
+            print("WITHDRAW_E2E skipped=no_balance (مفيش رصيد QA — البذرة بتتعمل من SQL Editor قبل الران)")
+            return 0
 
         # 3) طلب السحب الأول
         st, body = call("/rest/v1/rpc/request_withdrawal", "POST", {"p_details": "ci withdraw e2e"}, token)

@@ -110,8 +110,9 @@ def main():
     st, rows = call("/rest/v1/app_config?select=key,value")
     print("RW_APP_CONFIG_READ=%s" % (len(rows) if st == 200 and isinstance(rows, list) else "http_%d" % st))
     st, made = call("/rest/v1/app_config", "POST", {"key": "ci_probe", "value": {"x": 1}})
-    print("RW_APP_CONFIG_CREATE=%s" % ("denied" if st in (401, 403) else "http_%d" % st))
-    print("RW_APP_CONFIG_OK=%s" % ("1" if st == 200 and isinstance(rows, list) and rows else "0"))
+    print("RW_APP_CONFIG_CREATE=%s" % ("denied_by_design" if st in (401, 403) else "http_%d" % st))
+    # app_config إعدادات سيرفر: البند هو القراءة، والكتابة من العميل ممنوعة بالتصميم
+    print("RW_APP_CONFIG_OK=%s" % ("1" if isinstance(rows, list) and rows else "0"))
 
     # ٣٧٧ ai_chats / ٣٧٨ ai_jobs — صفوف حقيقية بدون أي توليد
     st, made = call("/rest/v1/ai_chats", "POST",
