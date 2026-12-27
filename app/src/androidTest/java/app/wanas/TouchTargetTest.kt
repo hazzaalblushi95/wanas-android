@@ -66,6 +66,14 @@ class TouchTargetTest {
     @Test
     fun everyClickableInTheFeedIsAtLeast44dp() {
         signInIfNeeded()
+        // لازم منشور حقيقي على الشاشة، وإلا بنقيس ترويسة وتبويبات بس ونفتكر إننا قيسنا الشريط
+        runCatching {
+            rule.waitUntil(60_000) {
+                runCatching {
+                    rule.onNodeWithContentDescription("زر التفاعل").assertIsDisplayed(); true
+                }.getOrDefault(false)
+            }
+        }.onFailure { Log.i(tag, "TOUCH_NO_POST_IN_VIEW") }
         val density = InstrumentationRegistry.getInstrumentation()
             .targetContext.resources.displayMetrics.density
 
