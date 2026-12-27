@@ -31,6 +31,9 @@ internal data class LiveSession(
     val commentsOn: Boolean,
 )
 
+/** صفحة تعليقات: العناصر + رسالة خطأ عربية (null لو تمام). */
+internal data class CommentPage(val items: List<LiveComment>, val error: String? = null)
+
 internal data class LiveComment(
     val id: String,
     val userId: String,
@@ -146,39 +149,51 @@ internal class LiveApi(private val ctx: Context) {
         )
     }
 
-    fun comments(id: String, limit: Int = 120): List<LiveComment> {
-        var (code, text) = req(
-            "GET",
-            "/rest/v1/live_comments?select=id,session_id,user_id,body,created_at&session_id=eq.$id" +
-                "&order=created_at.asc&limit=$limit",
-        )
-        if (code != 200) {
-            val retry = req("GET", "/rest/v1/live_comments?select=id,session_id,user_id,body&session_id=eq.$id&limit=$limit")
-            code = retry.first
-            text = retry.second
+    /**
+     * تعليقات اللايف — من `live_comments_list(p_session)` (security definer، سقف ٤٠ صف، `created_at desc`).
+     * الأعمدة بالحرف: id · body · created_at · user_id · display_name · username · avatar_url.
+     * بترجّع صفر صف لو البث مش `status='live'` — ده مش خطأ.
+     * بترجّع (التعليقات، رسالة الخطأ) — الخطأ عربي جاهز للعرض، والخام بيروح اللوج بس.
+     */
+    fun comments(id: String): CommentPage {
+        val (code, text) = rpc("live_comments_list", JSONObject().put("p_session", id))
+        if (code !in 200..299) {
+            Log.w("WanasLive", "live_comments_list $code ${text.take(200)}")
+            return CommentPage(emptyList(), err(code, text))
         }
-        if (code != 200) return emptyList()
         val a = try { JSONArray(text) } catch (e: Exception) { JSONArray() }
-        val ids = ArrayList<String>()
-        for (i in 0 until a.length()) {
-            a.optJSONObject(i)?.optString("user_id")?.let { if (it.isNotEmpty()) ids.add(it) }
+        if (a.length() > 0 && a.optJSONObject(0) == null) {
+            // شكل غير متوقع (مصفوفة قيم بدل كائنات) — بنسجّل الشكل ونرجع خطأ مفهوم بدل قايمة فاضية كدّابة.
+            Log.w("WanasLive", "live_comments_list unexpected row: ${text.take(200)}")
+            return CommentPage(emptyList(), StringsC.t("live.commentsError"))
         }
-        val people = profiles(ids)
         val out = ArrayList<LiveComment>()
         for (i in 0 until a.length()) {
             val o = a.optJSONObject(i) ?: continue
-            val uid = o.optString("user_id")
+            val body = o.optString("body")
+            if (body.isEmpty() || body == "null") continue
             out.add(
                 LiveComment(
                     id = o.optString("id"),
-                    userId = uid,
-                    name = people[uid]?.first ?: "ونس",
-                    body = o.optString("body"),
+                    userId = o.optString("user_id"),
+                    name = commentAuthor(o),
+                    body = body,
                     createdAt = o.optString("created_at"),
                 ),
             )
         }
-        return out
+        // الدالة بترجّع الأحدث الأول؛ بنعكسها عشان الأحدث يبقى تحت جنب خانة الكتابة.
+        out.reverse()
+        return CommentPage(out, null)
+    }
+
+    /** `display_name` و`username` ممكن يكونوا null (left join على profiles) — بديل مفهوم بدل ما الشاشة تقع. */
+    private fun commentAuthor(o: JSONObject): String {
+        val d = o.optString("display_name")
+        if (d.isNotEmpty() && d != "null") return d
+        val u = o.optString("username")
+        if (u.isNotEmpty() && u != "null") return u
+        return StringsC.t("live.userFallback")
     }
 
     /** `start_live(p_title, p_visibility)` — بيرجّع (id, رسالة الخطأ). */

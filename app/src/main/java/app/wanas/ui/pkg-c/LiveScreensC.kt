@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
@@ -206,6 +207,8 @@ private fun LiveRoom(
 
     var session by remember { mutableStateOf<LiveSession?>(null) }
     var comments by remember { mutableStateOf<List<LiveComment>>(emptyList()) }
+    var commentsError by remember { mutableStateOf<String?>(null) }
+    var commentsTick by remember { mutableStateOf(0) }
     var hostAvatarUrl by remember { mutableStateOf<String?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
@@ -237,9 +240,12 @@ private fun LiveRoom(
         }
     }
 
-    LaunchedEffect(sessionId) {
+    // `live_comments_list` — سقف ٤٠، الأقدم الأول. بنسحب كل ٥ ثواني، و«جرّب تاني» بتعيد الدورة فورًا.
+    LaunchedEffect(sessionId, commentsTick) {
         while (true) {
-            comments = withContext(Dispatchers.IO) { api.comments(sessionId) }
+            val page = withContext(Dispatchers.IO) { api.comments(sessionId) }
+            comments = page.items
+            commentsError = page.error
             delay(5000L)
         }
     }
@@ -382,7 +388,32 @@ private fun LiveRoom(
             if (comments.isNotEmpty()) state.animateScrollToItem(comments.size - 1)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (comments.isEmpty()) {
+            if (comments.isEmpty() && commentsError != null) {
+                // خطأ = رسالة عربية + «جرّب تاني»، مش لودر بيلف على الفاضي.
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        commentsError ?: StringsC.t("live.commentsError"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        StringsC.t("council.retry"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = c.background,
+                        modifier = Modifier
+                            .background(c.gold, RoundedCornerShape(999.dp))
+                            .clickable { commentsTick += 1 }
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .semantics { contentDescription = "جرّب تحميل التعليقات تاني" },
+                    )
+                }
+            } else if (comments.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(StringsC.t("live.noComments"), style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }
@@ -440,7 +471,9 @@ private fun LiveRoom(
                                 busy = false
                                 if (ok) {
                                     draft = ""
-                                    comments = withContext(Dispatchers.IO) { api.comments(sessionId) }
+                                    val page = withContext(Dispatchers.IO) { api.comments(sessionId) }
+                                    comments = page.items
+                                    commentsError = page.error
                                 } else {
                                     note = msg
                                 }
