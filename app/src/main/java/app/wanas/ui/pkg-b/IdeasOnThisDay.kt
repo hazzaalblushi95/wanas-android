@@ -34,6 +34,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * `/ideas` — أفكار منشورات من مساعد ونس نفسه (`aiChat`): الفكرة بتيجي من السيرفر،
@@ -54,13 +55,16 @@ fun IdeasScreen(client: SupabaseClient, onBack: () -> Unit) {
         scope.launch {
             val prompt = "اقترح ٣ أفكار منشورات قصيرة بالعربي المصري لمنصة ونس الاجتماعية، " +
                 "كل فكرة في سطر واحد وبعدها سطر فاضي. من غير أي مقدمات ولا شرح."
+            // مهلة صريحة: لو المساعد ما ردّش في ٢٠ ثانية، الشاشة بتقول السبب وبتدّي «جرّب تاني»
             val reply = withContext(Dispatchers.IO) {
-                client.aiChat(
-                    listOf(
-                        "system" to "انت كاتب محتوى مصري بيكتب أفكار قصيرة وطبيعية، من غير مبالغة.",
-                        "user" to prompt,
-                    ),
-                )
+                withTimeoutOrNull(20_000L) {
+                    client.aiChat(
+                        listOf(
+                            "system" to "انت كاتب محتوى مصري بيكتب أفكار قصيرة وطبيعية، من غير مبالغة.",
+                            "user" to prompt,
+                        ),
+                    )
+                }
             }
             busy = false
             if (reply == null) {

@@ -137,6 +137,12 @@ jobs:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         run: python3 scripts/check_voice_token.py
+      - name: Seed a stamp, a sticker and a memory post (so /stamps /stickers /on-this-day have real rows)
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_extra_screens.py
       - name: Make the council room live and the QA account a member (so the app really asks for voice)
         continue-on-error: true
         env:

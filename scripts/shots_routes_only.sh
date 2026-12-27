@@ -50,10 +50,10 @@ eval "$(python3 scripts/pick_route_ids.py)"
 echo "ROUTE_IDS ROOM=$ROOM POST=$POST"
 
 shot_route () {
-  local route="$1"; local label="$2"
+  local route="$1"; local label="$2"; local wait="${3:-14}"
   timeout 60 adb shell am force-stop $PKG || true
   timeout 60 adb shell am start -n $PKG/.MainActivity --es wanasDebugRoute "$route" >/dev/null 2>&1 || true
-  sleep 14
+  sleep "$wait"
   bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
   timeout 60 adb exec-out screencap -p > "shots/route-${label}.png" || true
   echo "ROUTE_SHOT $route -> shots/route-${label}.png"
@@ -102,7 +102,21 @@ for pair in "/guide:guide" "/stamps:stamps" "/safety:safety" "/support:support" 
             "/community-rules:community-rules" "/on-this-day:on-this-day" "/ideas:ideas" \
             "/whatsnew:whatsnew" "/sounds:sounds" "/stickers:stickers" "/help:help" \
             "/legal:legal" "/edit-post:edit-post" "/wellbeing:wellbeing" "/glossary:glossary"; do
-  shot_route "${pair%%:*}" "${pair##*:}"
+  if [ "${pair##*:}" = "ideas" ]; then
+    shot_route "${pair%%:*}" "${pair##*:}" 25
+  else
+    shot_route "${pair%%:*}" "${pair##*:}"
+  fi
+done
+
+# تحقق نصي من شجرة الواجهة: أسماء التفاعلات الصح (الصورة المضغوطة بتخلي الحروف تتلخبط)
+adb shell am force-stop $PKG || true
+adb shell am start -n $PKG/.MainActivity --es wanasDebugRoute "/sounds" >/dev/null 2>&1 || true
+sleep 12
+adb shell uiautomator dump /sdcard/snd.xml >/dev/null 2>&1 || true
+adb shell cat /sdcard/snd.xml > shots/sounds-ui.xml 2>/dev/null || true
+for NAME in "ونسّتني" "سخسخني"; do
+  if grep -q "$NAME" shots/sounds-ui.xml; then echo "SOUND_NAME ok=true name=$NAME"; else echo "SOUND_NAME ok=false name=$NAME"; fi
 done
 
 ls -la shots/route-*.png 2>/dev/null || true
