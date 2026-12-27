@@ -16,6 +16,23 @@ import androidx.compose.ui.text.style.TextOverflow
 private const val LRE = "\u202A"
 private const val PDF = "\u202C"
 
+
+private val AR_DIGITS = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+
+/**
+ * أرقام عربية للعرض. أي رقم بيتعرض جوه واجهة عربية يعدي من هنا.
+ * ملاحظة: دي للأرقام بس. التاريخ العربي مايتلفّش في LtrText — LRE بيقلب ترتيبه.
+ */
+fun arDigits(text: String): String {
+    val sb = StringBuilder(text.length)
+    for (ch in text) {
+        sb.append(if (ch in '0'..'9') AR_DIGITS[ch - '0'] else ch)
+    }
+    return sb.toString()
+}
+
+fun arNum(n: Int): String = arDigits(n.toString())
+
 fun ltr(text: String): String = if (text.isEmpty()) text else LRE + text + PDF
 
 @Composable

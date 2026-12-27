@@ -283,7 +283,7 @@ private fun PageDetailA(client: SupabaseClient, pageId: String, onBack: () -> Un
                                     modifier = Modifier.weight(1f),
                                 )
                                 arDate(pg.createdAt)?.let {
-                                    LtrText(
+                                    Text(
                                         StringsA.Page.created + " " + it,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = c.muted,
@@ -381,7 +381,7 @@ private fun PageDetailA(client: SupabaseClient, pageId: String, onBack: () -> Un
                                 )
                                 arDate(p.createdAt)?.let {
                                     Spacer(Modifier.height(4.dp))
-                                    LtrText(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
+                                    Text(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
                                 }
                             }
                         }

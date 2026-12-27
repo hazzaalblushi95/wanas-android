@@ -21,7 +21,29 @@ sleep 2
 python3 scripts/find_and_tap.py "دخول"
 sleep 14
 adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1
-if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then echo "LOGIN_OK"; else echo "LOGIN_FAILED"; fi
+if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then
+  echo "LOGIN_OK"
+else
+  echo "LOGIN_FAILED — محاولة تانية"
+  adb shell am force-stop $PKG
+  sleep 3
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  bash scripts/wait_home.sh || true
+  sleep 20
+  bash scripts/clear_dialog.sh || true
+  python3 scripts/find_and_tap.py "البريد الإلكتروني" && adb shell input text "$QA_EMAIL"
+  python3 scripts/find_and_tap.py "كلمة المرور" && adb shell input text "${QA_PASSWORD//!/\\!}"
+  adb shell input keyevent 4
+  sleep 2
+  python3 scripts/find_and_tap.py "دخول"
+  sleep 18
+  adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1
+  if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then
+    echo "LOGIN_RETRY ok=true"
+  else
+    echo "LOGIN_RETRY ok=false — اللقطات دي مش دليل، مش هتتبعت"
+  fi
+fi
 adb exec-out screencap -p > shots/route-00-home.png
 
 eval "$(python3 scripts/pick_route_ids.py)"

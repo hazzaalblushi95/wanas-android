@@ -252,7 +252,7 @@ fun EarningsScreen(client: SupabaseClient, onBack: () -> Unit) {
                                     maxLines = 2,
                                 )
                                 arDate(r.createdAt)?.let {
-                                    LtrText(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
+                                    Text(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
                                 }
                             }
                             Text(

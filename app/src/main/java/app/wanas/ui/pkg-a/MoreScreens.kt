@@ -350,7 +350,7 @@ fun ThankCardScreen(client: SupabaseClient, onBack: () -> Unit) {
                                 modifier = Modifier.weight(1f),
                             )
                             arDate(card.at)?.let {
-                                LtrText(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
+                                Text(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
                             }
                         }
                     }

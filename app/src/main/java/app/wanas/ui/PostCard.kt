@@ -304,7 +304,7 @@ fun PostCard(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             app.wanas.data.GIFT_AMOUNTS.take(3).forEach { amount ->
                                 Text(
-                                    amount.toString(),
+                                    arDigits(amount.toString()),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = c.text,
                                     modifier = Modifier
@@ -320,7 +320,7 @@ fun PostCard(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             app.wanas.data.GIFT_AMOUNTS.drop(3).forEach { amount ->
                                 Text(
-                                    amount.toString(),
+                                    arDigits(amount.toString()),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = c.text,
                                     modifier = Modifier
@@ -432,7 +432,7 @@ fun PostCard(
                 Text(if (mine == "أحببته") "\u2764\uFE0F" else "\uD83E\uDD0D", fontSize = 14.sp)
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = (counts["أحببته"] ?: 0).toString(),
+                    text = arDigits((counts["أحببته"] ?: 0).toString()),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (mine == "أحببته") c.goldText else c.muted,
                     fontSize = 11.sp,
@@ -441,7 +441,7 @@ fun PostCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = "تعليقات", tint = c.muted, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(post.comments.toString(), style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
+                Text(arDigits(post.comments.toString()), style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
             }
             Row(
                 modifier = Modifier
@@ -460,7 +460,7 @@ fun PostCard(
                         Text(reactionEmoji(entry.key), fontSize = 12.sp)
                         Spacer(Modifier.width(2.dp))
                         Text(
-                            entry.value.toString(),
+                            arDigits(entry.value.toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = c.muted,
                             fontSize = 11.sp,
@@ -505,7 +505,7 @@ private fun MediaCarousel(post: FeedPost) {
             }
         }
         Text(
-            (pager.currentPage + 1).toString() + "/" + items.size,
+            arDigits((pager.currentPage + 1).toString() + "/" + items.size),
             style = MaterialTheme.typography.bodySmall,
             color = c.text,
             modifier = Modifier

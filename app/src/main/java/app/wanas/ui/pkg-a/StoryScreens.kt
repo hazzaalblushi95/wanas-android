@@ -142,7 +142,7 @@ private fun StoryCard(
                 modifier = Modifier.weight(1f),
             )
             arDate(createdAt)?.let {
-                LtrText(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
+                Text(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
             }
         }
     }

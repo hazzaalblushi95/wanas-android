@@ -344,7 +344,7 @@ fun VisitorsScreen(client: SupabaseClient, onBack: () -> Unit) {
                                                 maxLines = 1,
                                             )
                                             arDate(v.at)?.let {
-                                                LtrText(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
+                                                Text(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
                                             }
                                         }
                                     }
@@ -406,7 +406,7 @@ fun StarredScreen(client: SupabaseClient, onBack: () -> Unit) {
                                                 modifier = Modifier.weight(1f),
                                             )
                                             arDate(m.at)?.let {
-                                                LtrText(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
+                                                Text(it, style = MaterialTheme.typography.labelSmall, color = c.muted)
                                             }
                                         }
                                         Spacer(Modifier.height(4.dp))
