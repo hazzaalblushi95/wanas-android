@@ -59,6 +59,11 @@ shot_route () {
   echo "ROUTE_SHOT $route -> shots/route-${label}.png"
 }
 
+# صلاحيات المايك/الكاميرا — من غيرها شاشة المجلس بتفتح دايالوج إذن ومش بتتصل
+for PERM in android.permission.RECORD_AUDIO android.permission.CAMERA android.permission.POST_NOTIFICATIONS; do
+  adb shell pm grant $PKG $PERM >/dev/null 2>&1 && echo "PERM_GRANTED $PERM" || echo "PERM_GRANT_FAILED $PERM"
+done
+
 if [ -n "$ROOM" ]; then
   # نلتقط لوج الصوت حوالين فتح غرفة المجلس — إثبات هل التطبيق بيحاول يتصل بـLiveKit
   adb logcat -c >/dev/null 2>&1 || true

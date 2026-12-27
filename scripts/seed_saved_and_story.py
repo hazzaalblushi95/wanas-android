@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """يزرع منشور محفوظ وقصة للحساب الاختباري — عشان /saved و /stories يبقوا دليل حقيقي مش حالة فاضية."""
-import json, os, sys, time, urllib.request, urllib.error
+import json, os, sys, time, urllib.parse, urllib.request, urllib.error
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open(
@@ -47,7 +47,8 @@ if post_id:
     print("SAVE", s, str(d)[:120])
 
 # ٢) قصة: نمسح أي قصة سييد قديمة الأول عشان ما تتكررش في اللقطات
-s, d = req("/rest/v1/stories?caption=eq.قصة تجريبية للاختبار&select=id", headers=auth)
+CAPTION = urllib.parse.quote("قصة تجريبية للاختبار")
+s, d = req("/rest/v1/stories?caption=eq." + CAPTION + "&select=id", headers=auth)
 if s == 200:
     old_rows = json.loads(d)
     for row in old_rows:
