@@ -1,6 +1,5 @@
 package app.wanas
 
-import android.content.Context
 import android.util.Log
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -9,8 +8,6 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.platform.app.InstrumentationRegistry
-import app.wanas.data.SupabaseClient
 
 /**
  * بند ٢٢٩: بوابة قواعد المجتمع بتمنع أي اختبار بيستنى الموجز لو الحساب لسه ما قبلش.
@@ -19,7 +16,6 @@ import app.wanas.data.SupabaseClient
  * لا بوابة ولا موجز بيسجّل اللي على الشاشة فعلًا عشان السبب يبقى من اللوج مش تخمين.
  */
 fun ComposeTestRule.passRulesGateIfShown() {
-    val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     val tag = "WanasRulesTest"
     val gateBtn = onAllNodesWithContentDescription("أوافق على القواعد")
     val gateTitle = onAllNodesWithText("قواعد المجتمع", substring = true)
@@ -61,7 +57,6 @@ fun ComposeTestRule.passRulesGateIfShown() {
     }
     if (clicks >= 5) Log.i(tag, "GATE_STUCK ok=true clicks=$clicks")
 
-    // تنظيف بعد الاختبار: البوابة ترجع تظهر للاختبار اللي بعده
-    ctx.getSharedPreferences("wanas_rules", Context.MODE_PRIVATE).edit().putBoolean("accepted", false).commit()
-    runCatching { SupabaseClient(ctx).resetRulesAcceptance() }
+    // مفيش تنظيف هنا: الحساب بيتعمله قبول قبل السويت (scripts/accept_rules.py)،
+    // فالبوابة ماترجعش تظهر للاختبار اللي بعده وتكسره.
 }

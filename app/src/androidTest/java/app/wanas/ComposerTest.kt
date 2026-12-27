@@ -62,6 +62,8 @@ class ComposerTest {
         pass.performClick()
         pass.performTextInput(password)
         rule.onNodeWithText("دخول").performClick()
+        // أول دخول: بوابة قواعد المجتمع بتقف قبل الموجز
+        rule.passRulesGateIfShown()
         waitFor("اكتب بوست", 90_000)
         println("COMPOSER_SIGNED_IN")
     }
