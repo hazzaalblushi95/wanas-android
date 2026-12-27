@@ -45,7 +45,7 @@ import app.wanas.data.Person
 import app.wanas.data.SearchHit
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
-import app.wanas.ui.pkg_a.arNum
+import app.wanas.ui.arNum
 import app.wanas.ui.LtrText
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers

@@ -48,7 +48,7 @@ import app.wanas.data.UploadQueue
 import app.wanas.data.UploadScheduler
 import app.wanas.data.VideoPrep
 import app.wanas.ui.LocalWanasColors
-import app.wanas.ui.pkg_a.arNum
+import app.wanas.ui.arNum
 import coil.compose.AsyncImage
 import java.io.File
 import kotlinx.coroutines.Dispatchers

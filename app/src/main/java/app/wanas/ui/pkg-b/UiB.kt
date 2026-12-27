@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.wanas.ui.LangMode
-import app.wanas.ui.pkg_a.arNum
+import app.wanas.ui.arNum
 import app.wanas.ui.LocalWanasColors
 
 /**

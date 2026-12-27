@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.sp
 import app.wanas.data.AppNotification
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
-import app.wanas.ui.pkg_a.arNum
+import app.wanas.ui.arNum
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

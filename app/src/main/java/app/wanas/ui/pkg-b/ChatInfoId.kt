@@ -37,7 +37,7 @@ import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
 import app.wanas.ui.LtrText
-import app.wanas.ui.pkg_a.arNum
+import app.wanas.ui.arNum
 import app.wanas.ui.VerifiedBadge
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
