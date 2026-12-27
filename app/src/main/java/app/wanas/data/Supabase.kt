@@ -3898,6 +3898,9 @@ class SupabaseClient(context: Context) {
 
     // ===== دوال فريق ب: إشعارات الإشراف والهايلايتس =====
 
+    /** معرّف المستخدم الحالي من الجلسة المحفوظة (null لو مفيش جلسة). */
+    fun myId(): String? = prefs.getString(KEY_USER, null)
+
     /** إشعارات الإشراف بس (`notifications.kind = 'moderation'`) — النص من `payload.body` زي RN. */
     fun modNotices(limit: Int = 50): List<AppNotification> {
         val uid = prefs.getString(KEY_USER, null) ?: run { netLog("modNotices", "no uid in session"); return emptyList() }

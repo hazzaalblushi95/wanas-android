@@ -20,38 +20,8 @@ fun CapsuleScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = nul
 }
 
 @Composable
-fun ContentSettingsScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    NotReadyScreen(
-        title = "إعدادات المحتوى",
-        reason = "الشاشة دي بتحدد نوع المحتوى اللي يظهرلك في الموجز (صور/فيديو/كتابة) ومصادر الاقتراحات. الفلترة نفسها لازم تتطبق في الموجز المشترك، وده لسه مش موصول.",
-        onBack = onBack,
-        links = listOf("الكلمات المكتومة" to "/muted-words", "الأمان" to "/safety"),
-    )
-}
-
-@Composable
-fun HighlightIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    NotReadyScreen(
-        title = "هايلايت",
-        reason = "الهايلايت بيجمع قصص حد في مجموعة واحدة. جدول الهايلايتس ودالة قراءته لسه مش موجودين في العميل، فمفيش داتا حقيقية تتعرض.",
-        onBack = onBack,
-        links = listOf("القصص" to "/stories"),
-    )
-}
-
-@Composable
 fun MemoriesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
     app.wanas.ui.MemoriesScreen(client, onBack)
-}
-
-@Composable
-fun ModNoticeScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    NotReadyScreen(
-        title = "إشعار إشراف",
-        reason = "ده إشعار بيوصل لما محتوى ليك يتشال أو حسابك ياخد إجراء. جدول إشعارات الإشراف للمستخدم لسه مش موجود، ومفيش دالة تجيبه.",
-        onBack = onBack,
-        links = listOf("قواعد المجتمع" to "/community-rules", "الدعم" to "/support"),
-    )
 }
 
 @Composable
@@ -73,14 +43,3 @@ fun NamesScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null)
         links = listOf("ملفك" to "/profile-settings"),
     )
 }
-
-@Composable
-fun QuietModeScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    NotReadyScreen(
-        title = "الوضع الهادئ",
-        reason = "الوضع الهادئ بيكتم الإشعارات والأصوات في وقت تحدده. تشغيله لازم يتقرا في إشعارات التطبيق وفي الأصوات، ودول ملفات مشتركة لسه مش بتقرا الإعداد.",
-        onBack = onBack,
-        links = listOf("الأصوات" to "/sounds", "راحتك" to "/wellbeing"),
-    )
-}
-

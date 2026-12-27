@@ -101,7 +101,8 @@ if [ -n "$POST" ]; then shot_route "/post/$POST" post; else echo "ROUTE_SKIP pos
 for pair in "/guide:guide" "/stamps:stamps" "/safety:safety" "/support:support" \
             "/community-rules:community-rules" "/on-this-day:on-this-day" "/ideas:ideas" \
             "/whatsnew:whatsnew" "/sounds:sounds" "/stickers:stickers" "/help:help" \
-            "/legal:legal" "/edit-post:edit-post" "/wellbeing:wellbeing" "/glossary:glossary"; do
+            "/legal:legal" "/edit-post:edit-post" "/wellbeing:wellbeing" "/glossary:glossary" \
+            "/mod-notice:mod-notice" "/quiet-mode:quiet-mode" "/content-settings:content-settings"; do
   if [ "${pair##*:}" = "ideas" ]; then
     shot_route "${pair%%:*}" "${pair##*:}" 25
   else
