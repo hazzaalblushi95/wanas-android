@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
@@ -277,14 +278,15 @@ def main():
 
     # ---------- wanas_highlight_items ----------
     try:
-        st, hs = call("/rest/v1/story_highlights?select=id&user_id=eq." + UID + "&limit=3")
+        # الأب الصح لـwanas_highlight_items هو wanas_highlights (مش story_highlights)
+        st, hs = call("/rest/v1/wanas_highlights?select=id&owner_id=eq." + UID + "&limit=3")
         h = first_id(hs)
         if not h:
-            stn, maden = call("/rest/v1/story_highlights", "POST",
-                              {"user_id": UID, "author_id": UID, "title": "ci probe hl parent"})
+            stn, maden = call("/rest/v1/wanas_highlights", "POST",
+                              {"owner_id": UID, "title": "ci probe hl parent"})
             h = first_id(maden)
             if h:
-                CLEAN.append("/rest/v1/story_highlights?id=eq." + h)
+                CLEAN.append("/rest/v1/wanas_highlights?id=eq." + h)
         if not h:
             print("HIGHLIGHT_ITEM_SKIP=no_highlight")
             print("HIGHLIGHT_ITEM_OK=0")
@@ -317,7 +319,7 @@ def main():
             print("MAJLIS_HIGHLIGHT_OK=%d" % (1 if ok2 else 0))
             if ok2:
                 call("/rest/v1/majlis_highlights?room_id=eq." + room + "&marked_by=eq." + UID
-                     + "&label=eq.ci probe item", "DELETE")
+                     + "&label=eq." + urllib.parse.quote("ci probe item"), "DELETE")
     except Exception as e:  # noqa: BLE001
         print("HIGHLIGHT_ITEM_ERROR %s" % e)
         print("HIGHLIGHT_ITEM_OK=0")
