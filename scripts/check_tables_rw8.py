@@ -293,13 +293,18 @@ def main():
         else:
             call("/rest/v1/wanas_highlight_items?owner_id=eq." + UID + "&highlight_id=eq." + h, "DELETE")
             # المسار الحقيقي للتطبيق (زي RN): إدخال مباشر من المالك في wanas_highlight_items
+            # ref_id وkind مش nullable — لازم uuid حقيقي
+            stp, posts = call("/rest/v1/posts?select=id&limit=1")
+            ref = first_id(posts) or h
             st, made = call("/rest/v1/wanas_highlight_items", "POST", {
                 "highlight_id": h, "owner_id": UID, "kind": "post",
-                "ref_id": globals().get("pid"),
+                "ref_id": ref,
                 "media_url": None, "media_type": None, "caption": "ci probe item",
             })
             iid = first_id(made)
             print("HIGHLIGHT_ITEM_CREATE=%s" % verdict(st))
+            if verdict(st) != "ok":
+                print("HIGHLIGHT_ITEM_CREATE_BODY %s" % str(made)[:180])
             st, back = call("/rest/v1/wanas_highlight_items?select=caption&owner_id=eq." + UID
                             + "&highlight_id=eq." + h)
             ok = st == 200 and isinstance(back, list) and any(r.get("caption") == "ci probe item" for r in back)
