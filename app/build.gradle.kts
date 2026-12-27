@@ -12,7 +12,7 @@ android {
         applicationId = "app.wanas"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
+        versionCode = 2
         versionName = "2.0.0"
         // اختبار الكتابة (عربي/إنجليزي) على الجهاز — محتاج runner
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -21,8 +21,24 @@ android {
         val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "https://jsahypfghttityckdkpu.supabase.co"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
+    signingConfigs {
+        create("release") {
+            val ks = System.getenv("KEYSTORE_FILE")
+            if (!ks.isNullOrBlank()) {
+                storeFile = file(ks)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            if (!System.getenv("KEYSTORE_FILE").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
