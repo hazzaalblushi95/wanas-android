@@ -352,34 +352,6 @@ object StringsA {
         val taggedEmpty = "لسه محدش وسّمك في منشور."
     }
 
-    object Stories {
-        val myTitle = "قصصي"
-        val publicTitle = "القصص العامة"
-        val newTitle = "قصة جديدة"
-        val publicNewTitle = "قصة عامة جديدة"
-        val emptyMine = "لسه مفيش قصة ليك."
-        val emptyPublic = "لسه مفيش قصة عامة."
-        val pick = "اضغط واختار صورة للقصة"
-        val audience = "مين يشوفها"
-        val caption = "كلام على القصة (اختياري)"
-        val publish = "انشر القصة"
-        val published = "القصة اتنشرت."
-        val failed = "نشر القصة فشل — جرّب تاني."
-        val uploadFailed = "رفع الصورة فشل — جرّب تاني."
-        val readFailed = "مقدرتش أقرا الصورة."
-        val views = "مشاهدة"
-        val public = "الكل"
-        val friends = "الأصدقاء"
-        val close = "المقرّبين"
-        val story = "قصة"
-        val savedTitle = "المحفوظات"
-        val taggedTitle = "المنشورات الموسومة"
-        val savedEmpty = "لسه محفظتش أي منشور. اضغط على علامة الحفظ في أي منشور."
-        val unsave = "شيل من المحفوظات"
-        val unsaveFailed = "مقدرتش أشيله — جرّب تاني."
-        val taggedEmpty = "لسه محدش وسّمك في منشور."
-    }
-
     object Blocked {
         val savedTitle = "المحفوظات"
         val taggedTitle = "المنشورات الموسومة"
