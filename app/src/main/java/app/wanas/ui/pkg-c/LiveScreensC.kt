@@ -1,0 +1,448 @@
+package app.wanas.ui.pkg_c
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.wanas.data.SupabaseClient
+import app.wanas.ui.LocalWanasColors
+import app.wanas.ui.LtrText
+import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * اللايف — `/live/new` و `/live/[id]`.
+ * الجلسة من `live_sessions`، البدء بـ`start_live`، التعليقات بـ`live_comment`،
+ * والخروج بـ`live_leave`. الصوت/الفيديو LiveKit بـ`kind: "live"` (المضيف بينشر الكاميرا).
+ */
+
+@Composable
+fun LiveNewContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
+    val ctx = LocalContext.current
+    val api = remember { LiveApi(ctx.applicationContext) }
+    val scope = rememberCoroutineScope()
+    val c = LocalWanasColors.current
+
+    var title by remember { mutableStateOf("") }
+    var visibility by remember { mutableStateOf("public") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var started by remember { mutableStateOf<String?>(null) }
+
+    val liveId = started
+    if (liveId != null) {
+        LiveRoom(client = client, api = api, sessionId = liveId, onBack = onBack, isHostFresh = true)
+        return
+    }
+
+    Column(Modifier.fillMaxSize().background(c.background).semantics { contentDescription = "شاشة بث جديد" }) {
+        CBackHeader(StringsC.t("live.new"), StringsC.t("live.newHint"), onBack)
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CField(
+                value = title,
+                onValueChange = { title = it; error = null },
+                label = StringsC.t("live.titleField"),
+                ltr = false,
+            )
+            Text(StringsC.t("live.visibility"), style = MaterialTheme.typography.bodySmall, color = c.muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CInlineButton(
+                    label = StringsC.t("majlis.public"),
+                    gold = visibility == "public",
+                    desc = "بث عام",
+                ) { visibility = "public" }
+                CInlineButton(
+                    label = StringsC.t("majlis.private"),
+                    gold = visibility == "private",
+                    desc = "بث خاص",
+                ) { visibility = "private" }
+            }
+            CButton(
+                label = if (busy) StringsC.t("live.starting") else StringsC.t("live.start"),
+                enabled = title.trim().isNotEmpty() && !busy,
+                desc = "ابدأ البث",
+            ) {
+                if (busy) return@CButton
+                busy = true
+                error = null
+                scope.launch {
+                    val (id, msg) = withContext(Dispatchers.IO) { api.startLive(title.trim(), visibility) }
+                    busy = false
+                    if (id != null) started = id else error = msg
+                }
+            }
+            error?.let { CNote(it, error = true) }
+            CNote(StringsC.t("live.hostNote"))
+        }
+    }
+}
+
+@Composable
+fun LiveIdContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
+    val ctx = LocalContext.current
+    val api = remember { LiveApi(ctx.applicationContext) }
+    val c = LocalWanasColors.current
+    var list by remember { mutableStateOf<List<LiveSession>?>(null) }
+    var picked by remember { mutableStateOf(arg) }
+
+    val id = picked
+    if (id != null && id.isNotBlank()) {
+        LiveRoom(client = client, api = api, sessionId = id, onBack = onBack, isHostFresh = false)
+        return
+    }
+
+    LaunchedEffect(Unit) {
+        // من غير معرّف: البثوث الشغالة دلوقتي من live_sessions
+        list = withContext(Dispatchers.IO) {
+            val ids = ArrayList<String>()
+            // نقرا القايمة عن طريق نفس الـAPI (session لكل صف)
+            ids.addAll(api.liveIdsNow())
+            ids.mapNotNull { api.session(it) }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(c.background).semantics { contentDescription = "شاشة اللايف" }) {
+        CBackHeader(StringsC.t("live.title"), StringsC.t("live.listHint"), onBack)
+        val lives = list
+        when {
+            lives == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(StringsC.t("auth.loading"), style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+            lives.isEmpty() -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(StringsC.t("live.noLives"), style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+            else -> Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                lives.forEach { s ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface2, RoundedCornerShape(18.dp))
+                            .clickable { picked = s.id }
+                            .padding(14.dp)
+                            .semantics { contentDescription = "افتح بث ${s.title}" },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(c.red), contentAlignment = Alignment.Center) {
+                            Text("●", color = c.background, fontSize = 14.sp)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(s.title, style = MaterialTheme.typography.titleSmall, color = c.text)
+                            Text(
+                                s.hostName + " · " + s.peakViewers + " " + StringsC.t("live.viewers"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.muted,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveRoom(
+    client: SupabaseClient,
+    api: LiveApi,
+    sessionId: String,
+    onBack: () -> Unit,
+    isHostFresh: Boolean,
+) {
+    val c = LocalWanasColors.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val me = remember { api.me() }
+    val voice = rememberVoiceSession("live", sessionId)
+
+    var session by remember { mutableStateOf<LiveSession?>(null) }
+    var comments by remember { mutableStateOf<List<LiveComment>>(emptyList()) }
+    var hostAvatarUrl by remember { mutableStateOf<String?>(null) }
+    var loaded by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+
+    val isHost = (session?.hostId != null && session?.hostId == me) || isHostFresh
+    val askCam = rememberMediaPermission(camera = isHost) { granted ->
+        if (granted) voice.connect(ctx.applicationContext, scope, withCamera = isHost, publishMic = isHost)
+        else note = StringsC.t("voice.permission")
+    }
+
+    fun exit() {
+        scope.launch {
+            withContext(Dispatchers.IO) { api.leave(sessionId) }
+            voice.disconnect()
+            onBack()
+        }
+    }
+
+    // الجلسة كل ٢٠ ثانية، والتعليقات كل ٥ — التعليقات هي اللي بتتغير فعلًا.
+    LaunchedEffect(sessionId) {
+        while (true) {
+            val s = withContext(Dispatchers.IO) { api.session(sessionId) }
+            session = s
+            loaded = true
+            if (s != null && !s.live) break
+            delay(20000L)
+        }
+    }
+
+    LaunchedEffect(sessionId) {
+        while (true) {
+            comments = withContext(Dispatchers.IO) { api.comments(sessionId) }
+            delay(5000L)
+        }
+    }
+
+    // المضيف بس هو اللي محتاج إذن الكاميرا/المايك؛ المشاهد بيدخل من غير أي إذن.
+    LaunchedEffect(loaded, isHost) {
+        if (!loaded) return@LaunchedEffect
+        if (isHost) {
+            askCam()
+        } else {
+            voice.connect(ctx.applicationContext, scope, withCamera = false, publishMic = false)
+        }
+    }
+
+    val hostAvatarPath = session?.hostAvatar
+    LaunchedEffect(hostAvatarPath) {
+        val path = hostAvatarPath
+        hostAvatarUrl = when {
+            path.isNullOrBlank() -> null
+            path.startsWith("http") -> path
+            else -> withContext(Dispatchers.IO) { client.signedMedia(listOf(path))[path] }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(c.background).semantics { contentDescription = "غرفة اللايف" }) {
+        // الهيدر
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                StringsC.t("back"),
+                style = MaterialTheme.typography.bodySmall,
+                color = c.goldText,
+                modifier = Modifier
+                    .background(c.surface2, RoundedCornerShape(999.dp))
+                    .clickable { exit() }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .semantics { contentDescription = "رجوع من اللايف" },
+            )
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.size(32.dp).clip(CircleShape).background(c.surface2), contentAlignment = Alignment.Center) {
+                val url = hostAvatarUrl
+                if (url != null) {
+                    AsyncImage(
+                        model = url,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Text(
+                        (session?.hostName ?: "و").trim().firstOrNull()?.toString() ?: "و",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.goldText,
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        session?.title ?: StringsC.t("live.title"),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = c.text,
+                        maxLines = 1,
+                    )
+                    if (session?.live == true) {
+                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(c.red)
+                                .padding(horizontal = 7.dp, vertical = 1.dp),
+                        ) {
+                            Text(StringsC.t("council.live"), style = MaterialTheme.typography.bodySmall, color = c.background, fontSize = 9.sp)
+                        }
+                    }
+                }
+                Text(
+                    (session?.hostName ?: "…") + " · " + (session?.peakViewers ?: 0) + " " + StringsC.t("live.viewers"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                )
+            }
+            if (isHost) {
+                CInlineButton(
+                    label = if (voice.camOn) StringsC.t("voice.camOff") else StringsC.t("voice.camOn"),
+                    gold = voice.camOn,
+                    enabled = voice.status == "connected",
+                    desc = "تشغيل أو إيقاف الكاميرا",
+                ) { voice.setCamera(!voice.camOn, scope) }
+            }
+        }
+
+        // الفيديو
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(9f / 12f)
+                .background(c.surface2),
+            contentAlignment = Alignment.Center,
+        ) {
+            val remote = voice.remoteVideo
+            val local = voice.localVideo
+            when {
+                isHost && local != null -> VoiceVideo(local, Modifier.fillMaxSize())
+                remote != null -> VoiceVideo(remote, Modifier.fillMaxSize())
+                else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        when (voice.status) {
+                            "connected" -> StringsC.t("live.waitVideo")
+                            "connecting" -> StringsC.t("voice.connecting")
+                            "failed" -> voice.error ?: StringsC.t("voice.failed")
+                            else -> StringsC.t("voice.idle")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                    )
+                }
+            }
+            if (session?.live == false) {
+                Box(Modifier.fillMaxSize().background(c.background.copy(alpha = 0.75f)), contentAlignment = Alignment.Center) {
+                    Text(StringsC.t("live.ended"), style = MaterialTheme.typography.titleMedium, color = c.text)
+                }
+            }
+        }
+
+        // التعليقات
+        val state = rememberLazyListState()
+        LaunchedEffect(comments.size) {
+            if (comments.isNotEmpty()) state.animateScrollToItem(comments.size - 1)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (comments.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(StringsC.t("live.noComments"), style = MaterialTheme.typography.bodySmall, color = c.muted)
+                }
+            } else {
+                LazyColumn(state = state, modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+                    items(comments, key = { it.id }) { cm ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+                            Text(
+                                cm.name,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.goldText,
+                                modifier = Modifier.padding(end = 6.dp),
+                            )
+                            Text(cm.body, style = MaterialTheme.typography.bodyMedium, color = c.text)
+                        }
+                    }
+                }
+            }
+        }
+
+        // الإدخال
+        Column(Modifier.fillMaxWidth().background(c.surface).padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(c.surface2, RoundedCornerShape(999.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    if (draft.isEmpty()) {
+                        Text(StringsC.t("live.commentHint"), style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    }
+                    BasicTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.text),
+                        cursorBrush = SolidColor(c.gold),
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "نص تعليق اللايف" },
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                val canSend = draft.trim().isNotEmpty() && !busy && session?.commentsOn != false
+                Text(
+                    StringsC.t("council.send"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (canSend) c.background else c.muted,
+                    modifier = Modifier
+                        .background(if (canSend) c.gold else c.surface2, RoundedCornerShape(999.dp))
+                        .clickable(enabled = canSend) {
+                            val body = draft.trim()
+                            if (body.isEmpty()) return@clickable
+                            busy = true
+                            scope.launch {
+                                val (ok, msg) = withContext(Dispatchers.IO) { api.comment(sessionId, body) }
+                                busy = false
+                                if (ok) {
+                                    draft = ""
+                                    comments = withContext(Dispatchers.IO) { api.comments(sessionId) }
+                                } else {
+                                    note = msg
+                                }
+                            }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .semantics { contentDescription = "أرسل تعليق اللايف" },
+                )
+            }
+            note?.let {
+                Spacer(Modifier.height(6.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+        }
+    }
+}
