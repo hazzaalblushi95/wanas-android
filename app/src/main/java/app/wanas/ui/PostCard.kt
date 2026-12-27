@@ -430,13 +430,17 @@ fun PostCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(if (mine == "أحببته") "\u2764\uFE0F" else "\uD83E\uDD0D", fontSize = 14.sp)
-                Spacer(Modifier.width(2.dp))
-                Text(
-                    text = arDigits((counts["أحببته"] ?: 0).toString()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (mine == "أحببته") c.goldText else c.muted,
-                    fontSize = 12.sp,
-                )
+                // زي RN بالظبط: العدّاد بيظهر بس لما يكون أكبر من صفر (post-card.tsx: total > 0)
+                val likeCount = counts["أحببته"] ?: 0
+                if (likeCount > 0) {
+                    Spacer(Modifier.width(2.dp))
+                    Text(
+                        text = arDigits(likeCount.toString()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (mine == "أحببته") c.goldText else c.muted,
+                        fontSize = 12.sp,
+                    )
+                }
             }
             Row(
                 modifier = Modifier
@@ -446,8 +450,11 @@ fun PostCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = c.muted, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(2.dp))
-                Text(arDigits(post.comments.toString()), style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 12.sp)
+                // زي RN بالظبط: عدد التعليقات بيظهر بس لما يكون أكبر من صفر (post-card.tsx: comments_count > 0)
+                if (post.comments > 0) {
+                    Spacer(Modifier.width(2.dp))
+                    Text(arDigits(post.comments.toString()), style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 12.sp)
+                }
             }
             Row(
                 modifier = Modifier

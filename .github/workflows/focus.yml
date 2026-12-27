@@ -186,6 +186,7 @@ jobs:
           name: shots-routes
           path: |
             shots/route-*.png
+            shots/home-ui.xml
             shots/auth.txt
             shots/auth-start.txt
           if-no-files-found: warn

@@ -66,6 +66,14 @@ if [ "$END_OK" != "true" ]; then echo "FEED_END_REACHED ok=false swipes=25"; fi
 cp /tmp/feed-cur.png shots/route-00-home-end.png
 echo "ROUTE_SHOT / (end of feed) -> shots/route-00-home-end.png"
 
+# النص العربي من شجرة الواجهة نفسها، مش من صورة: اللقطات المصغّرة بتخلّي الحروف تلتحم
+adb shell am force-stop $PKG || true
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1 || true
+sleep 12
+adb shell uiautomator dump /sdcard/home.xml >/dev/null 2>&1 || true
+adb shell cat /sdcard/home.xml > shots/home-ui.xml 2>/dev/null || true
+if grep -q "تنزيل" shots/home-ui.xml; then echo "HOME_LABEL_DL ok=true"; else echo "HOME_LABEL_DL ok=false"; fi
+
 # رجوع الدخول: التطبيق يتفتح برابط فيه توكن حقيقي، ولازم يحفظ الجلسة ويفتح /auth-callback
 TOK=$(python3 scripts/get_token.py 2>/dev/null | head -1)
 if [ -n "$TOK" ]; then
