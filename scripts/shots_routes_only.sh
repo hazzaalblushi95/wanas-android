@@ -76,6 +76,8 @@ if [ -n "$TOK" ]; then
   # مفيش إعادة تشغيل هنا: التطبيق لازم يوجّه للرئيسية لوحده أول ما يحفظ الجلسة.
   # لو احتاج restart يبقى ده عطل في التطبيق، والماركر تحت هو اللي بيثبته.
   bash scripts/wait_home.sh >/dev/null 2>&1 || true
+  # البوابة ممكن تكون ظاهرة بعد الرابط (أول دخول) — بنمر منها قبل ما نحكم
+  pass_rules_gate
   dump_ui shots/after-link.xml
   if grep -q "الموجز" shots/after-link.xml 2>/dev/null; then
     mark "HOME_AFTER_LINK ok=true"
