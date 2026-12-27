@@ -260,11 +260,17 @@ fun PostCard(
             }
         }
 
-        if (pickerOpen) {
-            Spacer(Modifier.height(8.dp))
+        androidx.compose.animation.AnimatedVisibility(
+            visible = pickerOpen,
+            enter = androidx.compose.animation.fadeIn(wanasTween(WanasMotion.Base)) +
+                androidx.compose.animation.expandVertically(wanasTween(WanasMotion.Base), expandFrom = Alignment.Top),
+            exit = androidx.compose.animation.fadeOut(wanasTween(WanasMotion.Fast)) +
+                androidx.compose.animation.shrinkVertically(wanasTween(WanasMotion.Fast)),
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(top = 8.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(c.surface2)
                     .padding(horizontal = 8.dp, vertical = 6.dp),

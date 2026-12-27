@@ -462,6 +462,16 @@ jobs:
           set -o pipefail
           python3 scripts/check_live_comments_list.py 2>&1 | tee /tmp/lcl.log
           if grep -q 'LIVE_COMMENTS_LIST_OK=0' /tmp/lcl.log; then echo "MARKER_FAIL: live_comments_list"; exit 1; fi
+      - name: Check the motion durations (item 8)
+        if: always()
+        run: |
+          grep -a "MOTION_" logcat-suite.txt 2>/dev/null | tail -8 || true
+          if grep -aq "MOTION_SPEC ok=true" logcat-suite.txt && grep -aq "MOTION_TWEEN_MEASURED ok=true" logcat-suite.txt; then
+            echo "MOTION_OK ok=true"
+          else
+            echo "MOTION_OK ok=false"
+            exit 1
+          fi
       - name: Check the thank card the UI sent (database, not the screen)
         if: always()
         env:

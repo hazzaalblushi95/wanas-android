@@ -13,10 +13,24 @@ QA_ARGS=(
   "-Pandroid.testInstrumentationRunnerArguments.QA_PASSWORD=$QA_PASSWORD"
 )
 
-gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" \
-  -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.TypingTest,app.wanas.ComposerTest,app.wanas.UploadQueueTest,app.wanas.OfflineQueueUiTest,app.wanas.ThanksCardTest,app.wanas.MediaQueueTest,app.wanas.VideoQualityTest,app.wanas.VideoPrepTest,app.wanas.CreatorTest,app.wanas.MedalsTest,app.wanas.ModerationTest,app.wanas.LinksTest,app.wanas.AppUpdateTest,app.wanas.MaintenanceTest,app.wanas.CrashReportTest,app.wanas.FriendsTest,app.wanas.MutedWordsTest \
-  "${QA_ARGS[@]}" > instrumentation-suite.log 2>&1
-RC=$?
+ATTEMPT=1
+while : ; do
+  gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" \
+    -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.TypingTest,app.wanas.ComposerTest,app.wanas.UploadQueueTest,app.wanas.OfflineQueueUiTest,app.wanas.ThanksCardTest,app.wanas.MediaQueueTest,app.wanas.VideoQualityTest,app.wanas.VideoPrepTest,app.wanas.CreatorTest,app.wanas.MedalsTest,app.wanas.ModerationTest,app.wanas.LinksTest,app.wanas.AppUpdateTest,app.wanas.MaintenanceTest,app.wanas.CrashReportTest,app.wanas.FriendsTest,app.wanas.MutedWordsTest,app.wanas.MotionTest \
+    "${QA_ARGS[@]}" > instrumentation-suite.log 2>&1
+  RC=$?
+  # فشل تنزيل مكتبة من المستودع = مشكلة شبكة مش كود. بنعيد المحاولة قبل ما نعلّم أحمر.
+  if [ $RC -ne 0 ] && grep -qE "Could not resolve|Could not GET|Read timed out" instrumentation-suite.log && [ $ATTEMPT -lt 3 ]; then
+    echo "INSTR_RETRY attempt=$ATTEMPT reason=dependency_download"
+    ATTEMPT=$((ATTEMPT+1))
+    sleep 20
+    continue
+  fi
+  if [ $RC -eq 0 ] && [ $ATTEMPT -gt 1 ]; then
+    echo "INSTR_NETWORK_FLAKE ok=true attempts=$ATTEMPT"
+  fi
+  break
+done
 cat instrumentation-suite.log
 echo "===== INSTRUMENTATION_EXIT=$RC ====="
 # لوج السويت لازم يتسحب دلوقتي: الـbuffer بيتلف بعد مراحل الرفع الطويلة
