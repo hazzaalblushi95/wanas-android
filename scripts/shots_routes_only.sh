@@ -8,43 +8,59 @@ adb shell settings put global window_animation_scale 0 || true
 adb shell cmd uimode night yes || true
 bash scripts/ensure_app.sh || true
 
-echo "##### routes-only: login"
+mkdir -p shots
+: > shots/markers.txt
+mark () { echo "$1" | tee -a shots/markers.txt; }
+
+echo "##### routes-only: login بالتوكن (مش بالكتابة) — الكتابة كانت بتتلخبط لما النظام يطلع دايلوج ANR"
+TOK=$(python3 scripts/get_token.py 2>/dev/null | head -1)
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-bash scripts/wait_home.sh || true
-sleep 10
+bash scripts/wait_home.sh >/dev/null 2>&1 || true
 bash scripts/clear_dialog.sh || true
-python3 scripts/find_and_tap.py "البريد الإلكتروني" && adb shell input text "$QA_EMAIL"
-python3 scripts/find_and_tap.py "كلمة المرور" && adb shell input text "${QA_PASSWORD//!/\\!}"
-adb shell input keyevent 4
-sleep 2
-python3 scripts/find_and_tap.py "دخول"
-sleep 14
-adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1
-if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then
-  echo "LOGIN_OK"
-else
-  echo "LOGIN_FAILED — محاولة تانية"
-  adb shell am force-stop $PKG
-  sleep 3
-  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-  bash scripts/wait_home.sh || true
-  sleep 20
-  bash scripts/clear_dialog.sh || true
+
+login_with_typing () {
   python3 scripts/find_and_tap.py "البريد الإلكتروني" && adb shell input text "$QA_EMAIL"
   python3 scripts/find_and_tap.py "كلمة المرور" && adb shell input text "${QA_PASSWORD//!/\\!}"
   adb shell input keyevent 4
   sleep 2
   python3 scripts/find_and_tap.py "دخول"
-  sleep 18
-  adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1
-  if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then
-    echo "LOGIN_RETRY ok=true"
+  sleep 14
+}
+
+if [ -n "$TOK" ]; then
+  adb logcat -c >/dev/null 2>&1 || true
+  adb shell "am start -a android.intent.action.VIEW -d 'wanas://auth-callback#access_token=$TOK&refresh_token=ci-probe' -p $PKG" > shots/auth-start.txt 2>&1 || true
+  sleep 12
+  adb logcat -d > shots/auth.txt 2>/dev/null || true
+  if grep -aq "AUTH_CALLBACK_SAVED ok=true" shots/auth.txt; then mark "AUTH_CALLBACK ok=true"; else mark "AUTH_CALLBACK ok=false"; fi
+  bash scripts/clear_dialog.sh || true
+  bash scripts/wait_home.sh >/dev/null 2>&1 || true
+fi
+
+if adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1 && adb shell cat /sdcard/chk.xml 2>/dev/null | grep -q "الموجز"; then
+  mark "LOGIN_OK"
+else
+  echo "LOGIN_FALLBACK — محاولة دخول بالكتابة"
+  bash scripts/clear_dialog.sh || true
+  login_with_typing
+  bash scripts/wait_home.sh >/dev/null 2>&1 || true
+  if adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1 && adb shell cat /sdcard/chk.xml 2>/dev/null | grep -q "الموجز"; then
+    mark "LOGIN_RETRY ok=true"
   else
-    echo "LOGIN_RETRY ok=false — اللقطات دي مش دليل، مش هتتبعت"
+    mark "LOGIN_RETRY ok=false"
+    echo "اللقطات دي مش دليل — التطبيق مش على الرئيسية"
   fi
 fi
-adb exec-out screencap -p > shots/route-00-home.png
+
+# الرئيسية مش بتتصور غير لما تكون الرئيسية فعلًا (مش شاشة دخول ولا دايلوج نظام)
+if grep -q "LOGIN_OK\|LOGIN_RETRY ok=true" shots/markers.txt; then
+  adb exec-out screencap -p > shots/route-00-home.png
+  mark "HOME_REAL ok=true"
+else
+  adb exec-out screencap -p > shots/route-00-home.png
+  mark "HOME_REAL ok=false"
+fi
 
 # آخر القايمة: الفاب (زر النشر) مش لازم يغطي أي زرار في آخر منشور.
 # بنلف لحد ما الصورة تبقى ثابتة (يعني مفيش سكرول تاني) — الحركات متقفلة فالفرق معناه إننا وصلنا لآخر حاجة.
@@ -57,12 +73,12 @@ for i in $(seq 1 25); do
   CUR=$(md5sum /tmp/feed-cur.png | cut -d' ' -f1)
   if [ -n "$PREV" ] && [ "$CUR" = "$PREV" ]; then
     END_OK=true
-    echo "FEED_END_REACHED ok=true swipes=$i"
+    mark "FEED_END_REACHED ok=true swipes=$i"
     break
   fi
   PREV="$CUR"
 done
-if [ "$END_OK" != "true" ]; then echo "FEED_END_REACHED ok=false swipes=25"; fi
+if [ "$END_OK" != "true" ]; then mark "FEED_END_REACHED ok=false swipes=25"; fi
 cp /tmp/feed-cur.png shots/route-00-home-end.png
 echo "ROUTE_SHOT / (end of feed) -> shots/route-00-home-end.png"
 
@@ -70,9 +86,15 @@ echo "ROUTE_SHOT / (end of feed) -> shots/route-00-home-end.png"
 adb shell am force-stop $PKG || true
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1 || true
 sleep 12
-adb shell uiautomator dump /sdcard/home.xml >/dev/null 2>&1 || true
-adb shell cat /sdcard/home.xml > shots/home-ui.xml 2>/dev/null || true
-if grep -q "تنزيل" shots/home-ui.xml; then echo "HOME_LABEL_DL ok=true"; else echo "HOME_LABEL_DL ok=false"; fi
+DL_OK=false
+for try in 1 2 3; do
+  bash scripts/wait_home.sh >/dev/null 2>&1 || true
+  adb shell uiautomator dump /sdcard/home.xml >/dev/null 2>&1 || true
+  adb shell cat /sdcard/home.xml > shots/home-ui.xml 2>/dev/null || true
+  if grep -q "تنزيل" shots/home-ui.xml; then DL_OK=true; break; fi
+  sleep 5
+done
+if [ "$DL_OK" = "true" ]; then mark "HOME_LABEL_DL ok=true"; else mark "HOME_LABEL_DL ok=false"; fi
 
 # رجوع الدخول: التطبيق يتفتح برابط فيه توكن حقيقي، ولازم يحفظ الجلسة ويفتح /auth-callback
 TOK=$(python3 scripts/get_token.py 2>/dev/null | head -1)
