@@ -202,23 +202,26 @@ def main():
     st, res = rpc("mod_my_status")
     ok = st == 200 and isinstance(res, dict) and "cases" in res
     print("MOD_MY_STATUS_OK=%s (http_%d %s)" % ("1" if ok else "0", st, msg(res)))
-    st, cases = call("/rest/v1/mod_cases?select=id,state,appeal_state&author_id=eq." + uid +
-                     "&appeal_state=eq.none&limit=20")
-    target = None
-    if st == 200 and isinstance(cases, list):
-        for c in cases:
-            if c.get("state") in ("hidden", "banned", "review"):
-                target = c["id"]
-                break
-    if target:
-        st2, res2 = rpc("mod_appeal", {"p_case": target, "p_text": "ci probe appeal"})
-        st3, after = call("/rest/v1/mod_cases?select=id,appeal_state&id=eq." + target)
-        done = st2 == 200 and st3 == 200 and isinstance(after, list) and after \
-            and after[0].get("appeal_state") == "pending"
-        print("MOD_APPEAL_OK=%s (http_%d %s)" % ("1" if done else "0", st2, msg(res2)))
-        print("MOD_APPEAL_CASE=%s" % target)
-    else:
-        print("MOD_APPEAL_OK=0 (مفيش حالة قابلة للاستئناف — محتاج صف mod_cases بحالة review/hidden/banned وappeal_state=none)")
+    # mod_appeal: نحصل على الحالات من mod_my_status (REST على mod_cases بيرجع فاضي)،
+    # والنجاح = النداء الأول 200 + النداء التاني "already appealed" (يعني الحالة اتغيرت فعلًا).
+    st, ms = rpc("mod_my_status")
+    ids = []
+    if st == 200 and isinstance(ms, dict):
+        for c in (ms.get("cases") or []):
+            if isinstance(c, dict) and c.get("id"):
+                ids.append(c["id"])
+    appealed = None
+    for cid in ids:
+        st2, res2 = rpc("mod_appeal", {"p_case": cid, "p_text": "ci probe appeal"})
+        if st2 == 200:
+            st3, res3 = rpc("mod_appeal", {"p_case": cid, "p_text": "ci probe appeal again"})
+            confirmed = st3 not in (200, 201) and "already appealed" in msg(res3)
+            print("MOD_APPEAL_OK=%s (first http_%d, second http_%d %s)" % ("1" if confirmed else "0", st2, st3, msg(res3)))
+            print("MOD_APPEAL_CASE=%s" % cid)
+            appealed = cid if confirmed else None
+            break
+    if appealed is None:
+        print("MOD_APPEAL_OK=0 (مفيش حالة قابلة للاستئناف في mod_my_status)")
 
     for item in list(CLEANUP):
         table, rid = item.split(":", 1)
