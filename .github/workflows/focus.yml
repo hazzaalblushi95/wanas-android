@@ -38,10 +38,12 @@ jobs:
           name: apk
           path: apk
       - name: Clean up garbled QA rows
+        continue-on-error: true
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
-        run: python3 scripts/cleanup_test_rows.py
+        run: |
+          python3 scripts/cleanup_test_rows.py || echo "CLEANUP_NONFATAL=yes"
       - name: Seed QA video post
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
