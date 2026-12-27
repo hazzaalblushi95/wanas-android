@@ -233,8 +233,9 @@ def main():
             print("MAJLIS_QVOTE_OK=0")
         else:
             call("/rest/v1/majlis_question_votes?question_id=eq." + qid + "&user_id=eq." + UID, "DELETE")
-            st, made = call("/rest/v1/majlis_question_votes", "POST", {"question_id": qid, "user_id": UID})
-            print("MAJLIS_QVOTE_CREATE=%s" % verdict(st))
+            # التصويت مساره RPC مش إدخال مباشر (الجدول عليه mqv_read بس)
+            st, made = rpc("vote_question", {"p_question": qid})
+            print("MAJLIS_QVOTE_RPC=%s (%s)" % (verdict(st), str(made)[:80]))
             st, back = call("/rest/v1/majlis_question_votes?select=question_id&user_id=eq." + UID)
             ok = st == 200 and isinstance(back, list) and any(r.get("question_id") == qid for r in back)
             print("MAJLIS_QVOTE_READBACK=%s" % ("ok" if ok else "mismatch"))
@@ -289,9 +290,8 @@ def main():
             print("HIGHLIGHT_ITEM_OK=0")
         else:
             call("/rest/v1/wanas_highlight_items?owner_id=eq." + UID + "&highlight_id=eq." + h, "DELETE")
-            st, made = call("/rest/v1/wanas_highlight_items", "POST",
-                            {"highlight_id": h, "owner_id": UID, "kind": "ci_probe",
-                             "ref_id": UID, "caption": "ci probe item"})
+            # المسار الحقيقي: mark_highlight (إدخال مباشر مرفوض بالتصميم)
+            st, made = rpc("mark_highlight", {"p_room": room, "p_label": "ci probe item"})
             iid = first_id(made)
             print("HIGHLIGHT_ITEM_CREATE=%s" % verdict(st))
             st, back = call("/rest/v1/wanas_highlight_items?select=caption&owner_id=eq." + UID)
