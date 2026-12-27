@@ -46,13 +46,24 @@ else
 fi
 adb exec-out screencap -p > shots/route-00-home.png
 
-# آخر القايمة: الفاب (زر النشر) مش لازم يغطي أي زرار في آخر منشور
-for i in 1 2 3 4 5 6 7 8; do
-  adb shell input swipe 540 1700 540 500 250
+# آخر القايمة: الفاب (زر النشر) مش لازم يغطي أي زرار في آخر منشور.
+# بنلف لحد ما الصورة تبقى ثابتة (يعني مفيش سكرول تاني) — الحركات متقفلة فالفرق معناه إننا وصلنا لآخر حاجة.
+PREV=""
+END_OK=false
+for i in $(seq 1 25); do
+  adb shell input swipe 540 1700 540 600 200
   sleep 1
+  adb exec-out screencap -p > /tmp/feed-cur.png
+  CUR=$(md5sum /tmp/feed-cur.png | cut -d' ' -f1)
+  if [ -n "$PREV" ] && [ "$CUR" = "$PREV" ]; then
+    END_OK=true
+    echo "FEED_END_REACHED ok=true swipes=$i"
+    break
+  fi
+  PREV="$CUR"
 done
-sleep 2
-adb exec-out screencap -p > shots/route-00-home-end.png
+if [ "$END_OK" != "true" ]; then echo "FEED_END_REACHED ok=false swipes=25"; fi
+cp /tmp/feed-cur.png shots/route-00-home-end.png
 echo "ROUTE_SHOT / (end of feed) -> shots/route-00-home-end.png"
 
 # رجوع الدخول: التطبيق يتفتح برابط فيه توكن حقيقي، ولازم يحفظ الجلسة ويفتح /auth-callback
