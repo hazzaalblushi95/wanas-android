@@ -24,7 +24,8 @@ def main():
     req = urllib.request.Request(BASE + "/auth/v1/token?grant_type=password", data=body,
                                  headers={"apikey": ANON, "Content-Type": "application/json"})
     token = json.loads(urllib.request.urlopen(req, timeout=30).read().decode())["access_token"]
-    rooms = get("/rest/v1/majlis_rooms?select=id&status=neq.ended&limit=1", token)
+    fixed = os.environ.get("ROOM", "").strip()
+    rooms = get("/rest/v1/majlis_rooms?select=id&status=neq.ended&limit=1", token) if not fixed else [{"id": fixed}]
     posts = get("/rest/v1/posts?select=id&deleted_at=is.null&limit=1", token)
     print("ROOM=" + (rooms[0]["id"] if rooms else ""))
     print("POST=" + (posts[0]["id"] if posts else ""))
