@@ -44,12 +44,20 @@
                 <data android:scheme="https" android:host="wanas.surge.sh" android:pathPrefix="/" />
                 <data android:scheme="https" android:host="aiproaz2026-jpg.github.io" android:pathPrefix="/" />
             </intent-filter>
-            <!-- رجوع تسجيل الدخول الخارجي: wanas://auth-callback و wanas://oauth/callback -->
+            <!-- رجوع تسجيل الدخول الخارجي: wanas://auth-callback (مفيش path) -->
             <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="wanas" android:host="auth-callback" />
+            </intent-filter>
+            <!-- و wanas://oauth/callback (ليه path) — لازم فلتر لوحده:
+                 لو الاتنين في نفس الفلتر، أندرويد بيجمع attributes ويعمل cross-product
+                 فيبقى pathPrefix=/callback شرط على auth-callback كمان، والرابط مايتحلّش -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="wanas" android:host="oauth" android:pathPrefix="/callback" />
             </intent-filter>
             <!-- روابط الويب: https://wanas.app/p/<id> و /u/<username> -->
