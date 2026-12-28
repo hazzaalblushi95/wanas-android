@@ -42,8 +42,8 @@ class RemixComposeTest {
 
     @Test
     fun theStackedVideoIs1080x1920WithSound() {
-        val top = asset("hd.mp4")
-        val bottom = asset("hd.mp4")
+        val top = asset("av.mp4")
+        val bottom = asset("av.mp4")
         val topHash = top.readBytes().size
         val bottomHash = bottom.readBytes().size
         val out = File(ctx.cacheDir, "remix-stack-" + System.currentTimeMillis() + ".mp4")
@@ -58,9 +58,10 @@ class RemixComposeTest {
         val w = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
         val h = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
         val dur = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        val rot = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
         val hasAudio = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO)
         mmr.release()
-        Log.i(tag, "REMIX_COMPOSE size=${w}x$h durationMs=$dur hasAudio=$hasAudio")
+        Log.i(tag, "REMIX_COMPOSE size=${w}x$h rotation=$rot durationMs=$dur hasAudio=$hasAudio")
         assertEquals("العرض ١٠٨٠ زي RN", 1080, w)
         assertEquals("الطول ١٩٢٠ زي RN", 1920, h)
         assertTrue("المدة معقولة: $dur", dur > 500)
