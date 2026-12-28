@@ -80,6 +80,9 @@ class FxShaderTest {
             "mono لازم يطلّع رمادي (r=${mono.red} g=${mono.green} b=${mono.blue})",
             abs(mono.red - mono.green) < 0.02f && abs(mono.green - mono.blue) < 0.02f,
         )
+        // قاعدة (main، ٩:٣٦م): أي تأكيد على بكسل لازم يثبت إن الصورة اتغيّرت — مش إنها بقت
+        // لون معيّن. الأسود كان بيعدّي «رمادي»، فبنحط حد أدنى (luminance الأحمر ≈ 0.21).
+        assertTrue("mono لازم يبقى رمادي بدرجة luminance مش أسود (r=${mono.red})", mono.red > 0.12f)
         assertTrue("mono مش أحمر (r=${mono.red})", mono.red < 0.35f)
 
         rule.runOnIdle { filter = "invert" }
@@ -125,7 +128,12 @@ class FxShaderTest {
         assertEquals("لازم المسار البديل هو اللي يشتغل", "matrix", path)
         assertTrue(
             "المسار البديل لازم يطلّع رمادي كمان (r=${mono.red} g=${mono.green} b=${mono.blue})",
-            abs(mono.red - mono.green) < 0.02f && abs(mono.green - mono.blue) < 0.02f && mono.red < 0.35f,
+            abs(mono.red - mono.green) < 0.02f && abs(mono.green - mono.blue) < 0.02f,
+        )
+        // نفس القاعدة: لازم يكون فيه رسم فعلاً — الأسود مش دليل نجاح
+        assertTrue(
+            "المسار البديل لازم يرسم فعلاً مش يسيب الشاشة سودة (r=${mono.red})",
+            mono.red > 0.12f && mono.red < 0.35f,
         )
         rule.runOnIdle { filter = "invert" }
         rule.waitForIdle()
