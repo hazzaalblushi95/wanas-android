@@ -605,6 +605,23 @@ jobs:
             if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
           done
           if [ "$MISS" = "0" ]; then echo "VIDEO_ACTIONS_CHECK ok=true checks=4"; else echo "VIDEO_ACTIONS_CHECK ok=false missing=$MISS"; exit 1; fi
+      - name: Check the 15 verification badges render (items 512-526)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.BadgesTest; then
+            echo "BADGES skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "BADGES" logcat-suite.txt 2>/dev/null | sed 's/.*WanasBadges: //' | tail -4 || true
+          if grep -aq "BADGES ok=true count=15 decoded=15 rendered=15" logcat-suite.txt; then
+            echo "BADGES_CHECK ok=true count=15 decoded=15 rendered=15"
+          else
+            echo "BADGES_CHECK ok=false"
+            exit 1
+          fi
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

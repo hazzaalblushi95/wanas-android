@@ -1,3 +1,3 @@
-# نطاق الران الحالي: بند ٢٦١ — غلاف + فلاتر + أصدقاء.
-ITEM=261
-CLASSES=app.wanas.ProfileExtrasTest,app.wanas.FriendsTest
+# نطاق الران الحالي: بند ٥١٢–٥٢٦ — شارات التوثيق ١٥ لون.
+ITEM=512
+CLASSES=app.wanas.BadgesTest
