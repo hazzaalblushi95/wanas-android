@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,29 @@ fun WanasApp() {
             android.util.Log.i("WanasPush", "PUSH_TOKEN ok=" + ok + " prefix=" + token.take(12))
         } else {
             android.util.Log.i("WanasPush", "PUSH_TOKEN ok=false reason=no_fcm_token")
+        }
+    }
+
+    // بند ٦٩: نغمة الإشعارات وإنت فاتح ونس — نفس notification-sound.tsx
+    DisposableEffect(signedIn) {
+        if (!signedIn) {
+            onDispose { }
+        } else {
+            val uid = client.myId()
+            val notifWatcher = app.wanas.data.RealtimeWatcher(
+                baseUrl = app.wanas.data.WanasConfig.SUPABASE_URL,
+                anonKey = app.wanas.data.WanasConfig.SUPABASE_ANON,
+                accessToken = client.accessToken,
+                onUpdate = {
+                    app.wanas.data.NotificationSound.play(context.applicationContext)
+                },
+                table = "notifications",
+                event = "INSERT",
+                filter = uid?.let { "recipient_id=eq." + it },
+            )
+            notifWatcher.start()
+            android.util.Log.i("WanasNotifSound", "NOTIF_WATCH start filter=" + (uid != null))
+            onDispose { notifWatcher.stop() }
         }
     }
 

@@ -657,6 +657,29 @@ jobs:
             echo "PIN_LOCK_UI_CHECK ok=false"
             exit 1
           fi
+      - name: Check the notification sound respects the 900ms gap (row 69)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.NotificationSoundTest; then
+            echo "NOTIF_SOUND skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "NOTIF_SOUND" logcat-suite.txt 2>/dev/null | sed 's/.*WanasNotifSound: //' | tail -8 || true
+          if grep -aq "NOTIF_SOUND ok=true gap_ms=900 first=1 second_blocked=1 after_gap=1" logcat-suite.txt; then
+            echo "NOTIF_SOUND_CHECK ok=true"
+          else
+            echo "NOTIF_SOUND_CHECK ok=false"
+            exit 1
+          fi
+          if grep -aq "NOTIF_SOUND_FILE bytes=" logcat-suite.txt; then
+            echo "NOTIF_SOUND_FILE_CHECK ok=true"
+          else
+            echo "NOTIF_SOUND_FILE_CHECK ok=false"
+            exit 1
+          fi
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

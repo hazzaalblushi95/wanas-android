@@ -31,10 +31,11 @@ class SoundGuardTest {
         assertFalse("silent mode must not play", silent)
         assertFalse("vibrate mode must not play", vibrate)
 
-        // كل صوت من الأربعة موجود كملف فعلي في res/raw
+        // كل صوت موجود كملف فعلي في res/raw (بقوا ٥ بعد نغمة الإشعارات — بند ٦٩)
         val names = UiSounds.Name.values().map { it.name }.joinToString(",")
         Log.i(tag, "SOUND_FILES names=$names count=${UiSounds.Name.values().size}")
-        assertTrue("four ui sounds", UiSounds.Name.values().size == 4)
+        assertTrue("five ui sounds", UiSounds.Name.values().size == 5)
+        assertTrue("نغمة الإشعارات موجودة", names.contains("Notify"))
         Log.i(tag, "SOUND_GUARD ok=true")
     }
 }

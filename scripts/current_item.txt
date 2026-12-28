@@ -1,2 +1,2 @@
-ITEM=72
-CLASSES=app.wanas.PinLockTest
+ITEM=69
+CLASSES=app.wanas.NotificationSoundTest,app.wanas.SoundGuardTest

@@ -19,6 +19,12 @@ class RealtimeWatcher(
     private val anonKey: String,
     private val accessToken: String,
     private val onUpdate: () -> Unit,
+    /** الجدول اللي بنتابعه — افتراضيًا الرسائل المباشرة. */
+    private val table: String = "direct_messages",
+    /** نوع الحدث: UPDATE للرسائل، INSERT للإشعارات. */
+    private val event: String = "UPDATE",
+    /** فلتر اختياري زي recipient_id=eq.<uid> (نفس فلتر RN). */
+    private val filter: String? = null,
 ) {
     private val client = OkHttpClient()
     private val ref = AtomicInteger(1)
@@ -32,7 +38,7 @@ class RealtimeWatcher(
     var gotEvent: Boolean = false
         private set
 
-    private val topic = "realtime:public:direct_messages"
+    private val topic = "realtime:public:" + table
 
     fun start() {
         val wsUrl = baseUrl.replace("https://", "wss://").replace("http://", "ws://") +
@@ -42,12 +48,12 @@ class RealtimeWatcher(
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 connected = true
                 Log.i(TAG, "REALTIME_OPEN")
-                val changes = JSONArray().put(
-                    JSONObject()
-                        .put("event", "UPDATE")
-                        .put("schema", "public")
-                        .put("table", "direct_messages"),
-                )
+                val change = JSONObject()
+                    .put("event", event)
+                    .put("schema", "public")
+                    .put("table", table)
+                if (filter != null) change.put("filter", filter)
+                val changes = JSONArray().put(change)
                 val join = JSONObject()
                     .put("topic", topic)
                     .put("event", "phx_join")
