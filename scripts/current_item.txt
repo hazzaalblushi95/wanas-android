@@ -1,2 +1,2 @@
-ITEM=527
-CLASSES=app.wanas.ImageAssetsTest
+ITEM=594
+CLASSES=app.wanas.FontAssetsTest

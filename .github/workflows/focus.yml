@@ -767,6 +767,24 @@ jobs:
             echo "IMAGE_ASSETS_CHECK ok=false"
             exit 1
           fi
+      - name: Check the six Cairo weights load and render (row 594)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.FontAssetsTest; then
+            echo "FONT_ASSETS skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "FONT_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasFonts: //' | tail -8 || true
+          for m in "FONT_ASSETS ok=true weights=6 ttf=6 loaded=6 rendered=6" "FONT_RENDER ok=true weights=6"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "FONT_ASSETS_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "FONT_ASSETS_CHECK ok=true weights=6 ttf=6 loaded=6 rendered=6"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
