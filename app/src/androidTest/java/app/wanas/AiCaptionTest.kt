@@ -166,13 +166,15 @@ class AiCaptionTest {
             }
         }
         rule.waitForIdle()
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        val before = device.takeScreenshot()
+        val instr = InstrumentationRegistry.getInstrumentation()
+        val device = UiDevice.getInstance(instr)
+        val ui = instr.uiAutomation
+        val before = ui.takeScreenshot() ?: error("الشاشة مااتصورتش")
 
         rule.onNodeWithTag("composer-ai-caption").performClick()
         rule.waitForIdle()
         Thread.sleep(900)
-        val after = device.takeScreenshot()
+        val after = ui.takeScreenshot() ?: error("الشاشة مااتصورتش بعد الفتح")
         val opened = diffPixels(before, after)
         assertEquals("ضغطة الشيب بتبعت طلب الفتح", 1, opens)
         val area = before.width * before.height
@@ -181,7 +183,7 @@ class AiCaptionTest {
         device.pressBack()
         rule.waitForIdle()
         Thread.sleep(900)
-        val closed = device.takeScreenshot()
+        val closed = ui.takeScreenshot() ?: error("الشاشة مااتصورتش بعد القفل")
         val back = diffPixels(before, closed)
         assertEquals("قفل الشيت بيرجع الطلب", 1, closes)
         assertTrue("الشاشة رجعت زي الأول بعد القفل (فرق=$back)", back < area / 50)
