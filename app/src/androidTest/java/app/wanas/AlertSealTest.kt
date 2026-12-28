@@ -82,6 +82,10 @@ class AlertSealTest {
 
     @Test
     fun theThirteenSealsMatchRnVerbatim() {
+        rule.runOnUiThread { checkAgainstRn() }
+    }
+
+    private fun checkAgainstRn() {
         val json = InstrumentationRegistry.getInstrumentation().context.assets
             .open("alert_seals_rn.json").bufferedReader().readText()
         val o = JSONObject(json)
@@ -134,13 +138,16 @@ class AlertSealTest {
         val roundSpec = AlertSeals.of(AlertKind.reaction).color
         val squareSpec = AlertSeals.of(AlertKind.clip_ready).color
         // اللون لازم يكون اتدهن فعلًا في النص — مش أسود افتراضي
+        // نقطة جوّه الشكل وبعيد عن الإيموجي اللي في النص (الإيموجي بيتلوّن بلونه هو مش بلون الختم)
+        val sx = round.width / 4
+        val sy = round.height / 2
         assertTrue(
-            "نص الختم الدايرة بلون النوع ($roundSpec) وطلع ${Integer.toHexString(round.getPixel(round.width / 2, round.height / 2))}",
-            near(round.getPixel(round.width / 2, round.height / 2), roundSpec),
+            "خلفية الختم الدايرة بلون النوع ($roundSpec) وطلعت ${Integer.toHexString(round.getPixel(sx, sy))}",
+            near(round.getPixel(sx, sy), roundSpec),
         )
         assertTrue(
-            "نص الختم المربع بلون النوع",
-            near(square.getPixel(square.width / 2, square.height / 2), squareSpec),
+            "خلفية الختم المربع بلون النوع وطلعت ${Integer.toHexString(square.getPixel(square.width / 4, square.height / 2))}",
+            near(square.getPixel(square.width / 4, square.height / 2), squareSpec),
         )
         // الشكل: ركن الدايرة برّه الشكل (خلفية)، وركن المربع جوّه الشكل (لون النوع)
         assertFalse("ركن الدايرة لازم يكون خلفية", near(round.getPixel(4, 4), roundSpec))
@@ -162,7 +169,7 @@ class AlertSealTest {
                             preview = "من نورة",
                             time = "٣د",
                             avatar = {
-                                Box(Modifier.size(40.dp).background(Color.Gray).testTag("alert-avatar"))
+                                Box(Modifier.size(40.dp).background(Color.Gray))
                             },
                         )
                     }
