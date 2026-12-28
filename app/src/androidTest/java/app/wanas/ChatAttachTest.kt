@@ -111,6 +111,50 @@ class ChatAttachTest {
         )
     }
 
+    /** رسالة من حساب تاني → المحادثة تتفتح عندي → ✓✓ اتسلمت و✓✓ اتقرأت. */
+    @Test
+    fun openingTheThreadMarksDeliveredAndRead() {
+        val client = SupabaseClient(ctx)
+        if (!client.hasSession) {
+            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val me = client.userId ?: ""
+        val (peer, peerToken) = tokenFor(arg("QA2_EMAIL"), arg("QA2_PASSWORD"))
+        assertTrue("محتاج حساب تاني", peer.isNotEmpty() && peerToken.isNotEmpty())
+
+        // QA2 بيبعت لـQA — كتابة مباشرة بتوكين QA2 (زي ما تطبيقه بيعمل)
+        val stamp = System.currentTimeMillis()
+        val body = JSONObject()
+            .put("sender_id", peer)
+            .put("recipient_id", me)
+            .put("body", "رسالة قراءة $stamp")
+            .toString().toRequestBody("application/json".toMediaType())
+        val code = OkHttpClient().newCall(
+            Request.Builder()
+                .url(WanasConfig.SUPABASE_URL + "/rest/v1/direct_messages")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $peerToken")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=minimal")
+                .post(body)
+                .build(),
+        ).execute().use { it.code }
+        Log.i(tag, "CHAT_RECEIPT send_http=$code")
+        assertTrue("الرسالة لازم تتكتب", code == 201 || code == 200)
+
+        // نفس دالة التطبيق اللي المحادثة بتنادي عليها لما تتفتح
+        val marked = client.markThreadRead(peer)
+        Log.i(tag, "CHAT_RECEIPT marked=$marked")
+        assertTrue("تعليم المحادثة كمقروءة لازم ينجح", marked)
+
+        val row = client.thread(peer, 50).firstOrNull { it.body == "رسالة قراءة $stamp" }
+        Log.i(tag, "CHAT_RECEIPT row_found=${row != null} delivered=${row?.delivered} read=${row?.read}")
+        assertTrue("الرسالة موجودة في المحادثة", row != null)
+        assertTrue("✓✓ اتسلمت لازم تظهر", row?.delivered == true)
+        assertTrue("✓✓ اتقرأت لازم تظهر", row?.read == true)
+        Log.i(tag, "CHAT_RECEIPT ok=true delivered=1 read=1")
+    }
+
     @Test
     fun theAttachButtonOpensThePicker() {
         val client = SupabaseClient(ctx)

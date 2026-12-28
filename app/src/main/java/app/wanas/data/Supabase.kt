@@ -1607,7 +1607,10 @@ class SupabaseClient(context: Context) {
         if (!prefs.contains(KEY_USER)) netLog("markThreadRead", "no uid in session")
         val uid = prefs.getString(KEY_USER, null) ?: return false
         return try {
-            val payload = JSONObject().put("read_at", java.time.Instant.now().toString()).toString()
+            // RN بيكتب الاتنين مع بعض لما المحادثة تتفتح (chat/[id].tsx) —
+            // من غير delivered_at علامة ✓✓ مبتظهرش أبدًا
+            val now = java.time.Instant.now().toString()
+            val payload = JSONObject().put("read_at", now).put("delivered_at", now).toString()
             val request = Request.Builder()
                 .url("${WanasConfig.SUPABASE_URL}/rest/v1/direct_messages?sender_id=eq.$peerId&recipient_id=eq.$uid&read_at=is.null")
                 .addHeader("apikey", WanasConfig.SUPABASE_ANON)

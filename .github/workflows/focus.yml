@@ -619,8 +619,9 @@ jobs:
           MISS=""
           grep -aq "CHAT_ATTACH ok=true uploaded=1 row=1 signed=1 http=200" logcat-suite.txt || MISS="$MISS upload_row_signed"
           grep -aq "CHAT_ATTACH_PICKER ok=true clicked=1" logcat-suite.txt || MISS="$MISS picker_button"
+          grep -aq "CHAT_RECEIPT ok=true delivered=1 read=1" logcat-suite.txt || MISS="$MISS receipts"
           if [ -z "$MISS" ]; then
-            echo "CHAT_ATTACH_CHECK ok=true checks=2 upload=1 row=1 signed=200 picker=1"
+            echo "CHAT_ATTACH_CHECK ok=true checks=3 upload=1 row=1 signed=200 picker=1 receipts=1"
           else
             echo "CHAT_ATTACH_CHECK ok=false missing=$MISS"
             exit 1
