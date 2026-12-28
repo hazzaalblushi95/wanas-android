@@ -169,7 +169,7 @@ fun FxImage(
                 srcSize = IntSize(sw, sh),
                 dstOffset = IntOffset.Zero,
                 dstSize = IntSize(w.toInt(), h.toInt()),
-                colorFilter = ColorFilter.colorMatrix(ComposeColorMatrix(matrix.copyOf(20))),
+                colorFilter = ColorFilter.colorMatrix(composeMatrix(matrix)),
             )
         }
     }
@@ -197,6 +197,16 @@ private fun applyUniforms(
     shader.setFloatUniform("scan", p.scan)
     shader.setFloatUniform("split", p.split)
     shader.setInputShader("image", image)
+}
+
+/**
+ * مصفوفة RN (الإزاحة في 0..1 زي CSS) ← مصفوفة أندرويد/كومبوز (أعمدة الإزاحة في 0..255).
+ * من غير التحويل ده الإزاحة ١ كانت بتتحسب 1/255، فـ`invert` طلّع أسود بدل سماوي.
+ */
+private fun composeMatrix(m: FloatArray): ComposeColorMatrix {
+    val v = m.copyOf(20)
+    for (i in intArrayOf(4, 9, 14, 19)) v[i] = v[i] * 255f
+    return ComposeColorMatrix(v)
 }
 
 /** نفس `fit="cover"` في RN: الصورة بتغطي الصندوق من غير تشويه. */
