@@ -106,8 +106,9 @@ fun Zoomable(
         modifier
             .clipToBounds()
             .pointerInput(state) {
-                // requireUnconsumed = false: معالج الضغطات بياكل الـdown، ولازم التحويل يشوفه
-                detectTransformGestures(requireUnconsumed = false) { _, pan, zoom, _ ->
+                // detectTransformGestures بيستقبل الـdown حتى لو معالج الضغطات كله،
+                // فالإيماءة والضغطة المزدوجة بيشتغلوا على نفس الحاوية.
+                detectTransformGestures { _, pan, zoom, _ ->
                     if (zoom != 1f) {
                         state.scale = (state.scale * zoom).coerceIn(ZOOM_MIN, ZOOM_MAX)
                     }
