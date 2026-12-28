@@ -615,11 +615,17 @@ jobs:
             echo "BADGES skipped=out_of_scope scope=$(scope_label) item=$ITEM"
             exit 0
           fi
-          grep -a "BADGES" logcat-suite.txt 2>/dev/null | sed 's/.*WanasBadges: //' | tail -4 || true
+          grep -a "BADGES" logcat-suite.txt 2>/dev/null | sed 's/.*WanasBadges: //' | tail -6 || true
           if grep -aq "BADGES ok=true count=15 decoded=15 rendered=15" logcat-suite.txt; then
             echo "BADGES_CHECK ok=true count=15 decoded=15 rendered=15"
           else
             echo "BADGES_CHECK ok=false"
+            exit 1
+          fi
+          if grep -aq "BADGES_SCREEN ok=true count=15 painted=15" logcat-suite.txt; then
+            echo "BADGES_SCREEN_CHECK ok=true count=15 painted=15"
+          else
+            echo "BADGES_SCREEN_CHECK ok=false"
             exit 1
           fi
       - name: Check the layout direction follows the app language (item 602)

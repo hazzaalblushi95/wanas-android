@@ -63,7 +63,8 @@ echo "BG_PHASE_SKIPPED (RUN_BG_PHASE!=1)"
 fi
 
 # اللقطة من المعرض (MediaStore) — gradle بيلغي تثبيت التطبيق بعد الاختبار فمجلده بيختفي
-for s in item-132-compose.png item-132-compose-dark.png; do
+for s in "item-$ITEM-compose.png" "item-$ITEM-compose-dark.png" item-132-compose.png item-132-compose-dark.png; do
+  [ -e "shots/$s" ] && continue
   adb pull "/sdcard/Pictures/wanas/$s" "shots/$s" 2>/dev/null
   if [ -s "shots/$s" ]; then echo "ITEM_SHOT_PULLED name=$s bytes=$(wc -c < "shots/$s")"; else echo "ITEM_SHOT_PULL_FAILED name=$s"; rm -f "shots/$s"; fi
 done
