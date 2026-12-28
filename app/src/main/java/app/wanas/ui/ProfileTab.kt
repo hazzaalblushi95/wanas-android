@@ -698,15 +698,8 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                 }
             }
             val list = posts
-            val filtered = list?.filter { p ->
-                val byTab = when (tab) {
-                    "image" -> p.mediaType == "image"
-                    "video" -> p.mediaType == "video"
-                    "text" -> p.mediaType == null
-                    else -> true
-                }
-                byTab && (query.isBlank() || p.body.contains(query, ignoreCase = true))
-            }
+            // نفس المنطق في data/PostFilters عشان يتقاس باختبار
+            val filtered = list?.let { app.wanas.data.PostFilters.byKind(it, tab, query) }
             when {
                 list == null -> item {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {

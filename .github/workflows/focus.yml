@@ -605,6 +605,26 @@ jobs:
             if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
           done
           if [ "$MISS" = "0" ]; then echo "VIDEO_ACTIONS_CHECK ok=true checks=4"; else echo "VIDEO_ACTIONS_CHECK ok=false missing=$MISS"; exit 1; fi
+      - name: Check the profile cover upload and the post filters (item 261)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ProfileExtrasTest; then
+            echo "PROFILE_EXTRAS skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "PROFILE_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasProfileExtras: //' | tail -10 || true
+          MISS=""
+          grep -aq "PROFILE_COVER ok=true uploaded=1 saved=1 readback=1" logcat-suite.txt || MISS="$MISS cover"
+          grep -aq "PROFILE_FILTERS ok=true kinds=4 search=2" logcat-suite.txt || MISS="$MISS filters"
+          if [ -z "$MISS" ]; then
+            echo "PROFILE_EXTRAS_CHECK ok=true checks=2 cover=1 filters=4"
+          else
+            echo "PROFILE_EXTRAS_CHECK ok=false missing=$MISS"
+            exit 1
+          fi
       - name: Check the FCM device token and the receiving service (item 256)
         if: always()
         env:
