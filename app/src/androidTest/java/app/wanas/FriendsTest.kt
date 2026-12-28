@@ -2,7 +2,7 @@ package app.wanas
 
 import android.util.Log
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.Friends
@@ -170,9 +170,18 @@ class FriendsTest {
                 FriendsScreen(client = client, onBack = {})
             }
         }
-        rule.waitForIdle()
-        rule.onNodeWithText(StringsA.Friends.title).assertExists()
-        rule.onNodeWithText(StringsA.Friends.requests).assertExists()
+        // الشاشة بتحمّل القوايم من الشبكة، فبنستنى العنوان يظهر بدل ما نفترض إنه جاهز
+        val shown = runCatching {
+            rule.waitUntil(30_000) {
+                rule.onAllNodesWithText(StringsA.Friends.title).fetchSemanticsNodes().isNotEmpty()
+            }
+            true
+        }.getOrDefault(false)
+        Log.i(tag, "FRIENDS_SCREEN title_shown=$shown")
+        assertTrue("عنوان شاشة الأصدقاء لازم يظهر", shown)
+        val requestsShown = rule.onAllNodesWithText(StringsA.Friends.requests).fetchSemanticsNodes().isNotEmpty()
+        Log.i(tag, "FRIENDS_SCREEN requests_shown=$requestsShown")
+        assertTrue("قسم «طلبات صداقة» لازم يظهر", requestsShown)
         Log.i(tag, "FRIENDS_SCREEN ok=true title=1 requests=1")
     }
 }
