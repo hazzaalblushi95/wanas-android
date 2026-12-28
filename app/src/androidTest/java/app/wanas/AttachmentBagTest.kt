@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -153,21 +154,14 @@ class AttachmentBagTest {
                             visible = true,
                             onClose = {},
                             onSend = { sent = it },
-                            pickMedia = { PickedMedia("content://qa/1.jpg", "1.jpg", "image/jpeg", 1024L) },
+                            initialKind = BagKind.image,
+                            initialPicked = PickedMedia("content://qa/1.jpg", "1.jpg", "image/jpeg", 1024L),
                         )
                     }
                 }
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithTag("bag-option-image").performClick()
-        rule.waitForIdle()
-        // تشخيص: هل الشيت دخل شاشة المعاينة أصلًا؟
-        val pane = rule.onAllNodesWithTag("bag-change").fetchSemanticsNodes().size
-        Log.i(tag, "BAG_DIAG pane=$pane change=$pane caption=" + rule.onAllNodesWithTag("bag-caption").fetchSemanticsNodes().size +
-            " error=" + rule.onAllNodesWithTag("bag-error").fetchSemanticsNodes().size +
-            " file=" + rule.onAllNodesWithTag("bag-file-name").fetchSemanticsNodes().size +
-            " options=" + AttachmentBag.OPTIONS.count { rule.onAllNodesWithTag("bag-option-" + it.kind.key).fetchSemanticsNodes().isNotEmpty() })
         rule.waitUntil(8_000) { rule.onAllNodesWithTag("bag-file-name").fetchSemanticsNodes().isNotEmpty() }
         assertTrue("اسم الملف ظاهر في المعاينة", rule.onAllNodesWithTag("bag-file-name").fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithTag("bag-once").performClick()
@@ -241,15 +235,11 @@ class AttachmentBagTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithTag("bag-option-location").performClick()
+        rule.onNodeWithTag("bag-option-location").performScrollTo().performClick()
         rule.waitForIdle()
-        Log.i(tag, "BAG_DIAG2 change=" + rule.onAllNodesWithTag("bag-change").fetchSemanticsNodes().size +
-            " caption=" + rule.onAllNodesWithTag("bag-caption").fetchSemanticsNodes().size +
-            " error=" + rule.onAllNodesWithTag("bag-error").fetchSemanticsNodes().size +
-            " options=" + AttachmentBag.OPTIONS.count { rule.onAllNodesWithTag("bag-option-" + it.kind.key).fetchSemanticsNodes().isNotEmpty() })
         rule.waitUntil(8_000) { rule.onAllNodesWithTag("bag-error").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText(AttachmentBag.ERR_LOCATION_PERM).assertExists()
-        rule.onNodeWithTag("bag-option-contact").performClick()
+        rule.onNodeWithTag("bag-option-contact").performScrollTo().performClick()
         rule.waitUntil(8_000) { rule.onAllNodesWithText(AttachmentBag.ERR_CONTACTS_PERM).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText(AttachmentBag.ERR_CONTACTS_PERM).assertExists()
         assertEquals(

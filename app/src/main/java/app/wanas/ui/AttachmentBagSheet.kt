@@ -67,6 +67,8 @@ fun AttachmentBagSheet(
     modifier: Modifier = Modifier,
     sending: Boolean = false,
     initialKind: BagKind? = null,
+    /** ملف جاهز يتفتح عليه الشيت (بيستخدمه الاختبار بدل ما يشغّل منتقي النظام). */
+    initialPicked: PickedMedia? = null,
     pickMedia: suspend (BagKind) -> PickedMedia? = { null },
     locate: suspend () -> BagLocation? = { null },
     contacts: suspend () -> ContactsResult = { ContactsResult(false, emptyList()) },
@@ -76,8 +78,8 @@ fun AttachmentBagSheet(
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
 
-    var kind by remember { mutableStateOf<BagKind?>(null) }
-    var picked by remember { mutableStateOf<PickedMedia?>(null) }
+    var kind by remember { mutableStateOf<BagKind?>(if (initialPicked != null) initialKind else null) }
+    var picked by remember { mutableStateOf<PickedMedia?>(initialPicked) }
     var caption by remember { mutableStateOf("") }
     var onceView by remember { mutableStateOf(false) }
     var onceSeconds by remember { mutableStateOf(AttachmentBag.DEFAULT_ONCE_SECONDS) }
@@ -182,8 +184,8 @@ fun AttachmentBagSheet(
         }
     }
 
-    LaunchedEffect(visible, initialKind) {
-        if (visible && initialKind != null) choose(initialKind)
+    LaunchedEffect(visible, initialKind, initialPicked) {
+        if (visible && initialKind != null && initialPicked == null) choose(initialKind)
     }
 
     val canSubmit = AttachmentBag.canSubmit(
