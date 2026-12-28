@@ -472,6 +472,12 @@ fun PostCard(
                     Text(arDigits(post.comments.toString()), style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 12.sp)
                 }
             }
+            // زي RN بالظبط (post-card.tsx): شرائح «مين تفاعل» بتظهر بس لما يكون فيه تفاعلات.
+            // من غير الشرط ده كان فيه زر تفاعلات على بوست مفيهوش ولا تفاعل، ويفتح شيت فاضي.
+            val chipEntries = counts.entries
+                .filter { it.key != "أحببته" && it.value > 0 }
+                .take(3)
+            if (chipEntries.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
@@ -482,9 +488,7 @@ fun PostCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-            counts.entries
-                .filter { it.key != "أحببته" && it.value > 0 }
-                .take(3)
+            chipEntries
                 .forEach { entry ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(reactionEmoji(entry.key), fontSize = 12.sp)
@@ -497,6 +501,7 @@ fun PostCard(
                         )
                     }
                 }
+            }
             }
         }
     }
