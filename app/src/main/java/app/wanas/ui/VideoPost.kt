@@ -61,14 +61,22 @@ fun VideoPost(
     onProgress: ((Float) -> Unit)? = null,
     /** نسخ 720/480 (posts.music.rd بعد التوقيع) — الأصل بيفضل زي ما هو. */
     renditions: VideoRenditions? = null,
+    /** كتم الصوت — بيتطبّق على البلاير نفسه. */
+    muted: Boolean = false,
+    /** سرعة التشغيل (0.5× … 2×) — بتتطبّق على البلاير نفسه. */
+    speed: Float = 1f,
+    /** تكرار الفيديو — repeatMode على البلاير نفسه. */
+    loop: Boolean = false,
+    /** موفّر البيانات: بيجبر الأخف المتاح من غير أي ضغط للأصل. */
+    dataSaver: Boolean = false,
 ) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
     // الجودة: اختيار المستخدم، أو تلقائي حسب الشبكة — نفس منطق RN
     var choice by remember { mutableStateOf(VideoQuality.choice(context)) }
     val cellular = remember(url) { VideoQuality.isCellular(context) }
-    val playback = remember(url, renditions, choice, cellular) {
-        VideoQuality.pick(url, renditions, choice, cellular)
+    val playback = remember(url, renditions, choice, cellular, dataSaver) {
+        app.wanas.data.VideoPlayerControl.pickFor(dataSaver, url, renditions, choice, cellular)
     }
     val qualityLabel = remember(playback, url, renditions) { VideoQuality.label(playback, url, renditions) }
     LaunchedEffect(playback, choice) {
@@ -110,6 +118,16 @@ fun VideoPost(
 
     LaunchedEffect(autoPlay) {
         if (autoPlay) player.play() else player.pause()
+    }
+
+    // كل خيار في الشيت بيوصل للبلاير هنا — واللوج بيقول القيمة المقروءة من البلاير نفسه
+    LaunchedEffect(muted, speed, loop) {
+        app.wanas.data.VideoPlayerControl.apply(player, muted, speed, loop)
+        Log.i(
+            "WanasVideo",
+            "VIDEO_APPLY muted=" + muted + " speed=" + player.playbackParameters.speed +
+                " volume=" + player.volume + " repeat=" + player.repeatMode,
+        )
     }
 
     DisposableEffect(playback) {

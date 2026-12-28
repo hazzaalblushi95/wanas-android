@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -53,6 +54,15 @@ fun VideoTab(client: SupabaseClient) {
     var counts by remember { mutableStateOf<Map<String, Map<String, Int>>>(emptyMap()) }
     var mine by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val myId = remember { client.userId }
+    // خيارات المشغّل — بتتطبّق على البلاير نفسه (مش إعداد محفوظ وخلاص)
+    var muted by remember { mutableStateOf(false) }
+    var speed by remember { mutableStateOf(1f) }
+    var loop by remember { mutableStateOf(false) }
+    var dataSaver by remember { mutableStateOf(false) }
+    var sleepMin by remember { mutableStateOf(0) }
+    var optionsOpen by remember { mutableStateOf(false) }
+    var quality by remember { mutableStateOf(app.wanas.data.VideoQuality.choice(context)) }
+    var hidden by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     fun loadReactions(ids: List<String>) {
         scope.launch {
@@ -74,7 +84,8 @@ fun VideoTab(client: SupabaseClient) {
         loadReactions(loaded.map { it.id })
     }
 
-    val list = videos
+    // «مش مهتم»: الفيديو بيتشال من القائمة في الجلسة دي
+    val list = videos?.filter { it.id !in hidden }
     when {
         list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("بنجيب الفيديوهات…", style = MaterialTheme.typography.bodySmall, color = c.muted)
@@ -102,6 +113,10 @@ fun VideoTab(client: SupabaseClient) {
                         fillScreen = true,
                         autoPlay = pager.currentPage == page,
                         onProgress = { progress = it },
+                        muted = muted,
+                        speed = speed,
+                        loop = loop,
+                        dataSaver = dataSaver,
                     )
                     // شريط تقدم بيتحرك مع التشغيل — بيوري إن الفيديو شغال فعلًا
                     Box(
@@ -142,7 +157,18 @@ fun VideoTab(client: SupabaseClient) {
                             Spacer(Modifier.height(4.dp))
                             Text(post.body, style = MaterialTheme.typography.bodyMedium, color = Color.White)
                         }
+                        Spacer(Modifier.height(6.dp))
+                        // عدّاد المشاهدات — زي RN (views_count)
+                        Text(
+                            arDigits(post.views.toString()) + " مشاهدة",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.75f),
+                            modifier = Modifier
+                                .semantics { contentDescription = "مشاهدات الفيديو" }
+                                .testTag("video-views"),
+                        )
                         Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
@@ -169,9 +195,58 @@ fun VideoTab(client: SupabaseClient) {
                                 fontSize = 12.sp,
                             )
                         }
+                        Spacer(Modifier.width(10.dp))
+                        // «مش مهتم» — بيشيل الفيديو من التبويب زي RN
+                        Box(
+                            modifier = Modifier
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable { hidden = hidden + post.id }
+                                .padding(horizontal = 12.dp)
+                                .semantics { contentDescription = "مش مهتم" }
+                                .testTag("video-not-interested"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("مش مهتم", style = MaterialTheme.typography.bodySmall, color = Color.White)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable { optionsOpen = true }
+                                .padding(horizontal = 12.dp)
+                                .semantics { contentDescription = "خيارات الفيديو" }
+                                .testTag("video-options-button"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("خيارات", style = MaterialTheme.typography.bodySmall, color = Color.White)
+                        }
+                        }
                     }
                 }
             }
         }
     }
+
+    // شيت خيارات المشغّل — كل تغيير هنا بيروح للبلاير في نفس الجلسة
+    VideoOptionsSheet(
+        visible = optionsOpen,
+        muted = muted,
+        speed = speed,
+        loop = loop,
+        dataSaver = dataSaver,
+        sleepMin = sleepMin,
+        quality = quality,
+        onMuted = { muted = it },
+        onSpeed = { speed = it },
+        onLoop = { loop = it },
+        onDataSaver = { dataSaver = it },
+        onSleep = { sleepMin = it },
+        onQuality = {
+            quality = it
+            app.wanas.data.VideoQuality.setChoice(context, it)
+        },
+        onDismiss = { optionsOpen = false },
+    )
 }

@@ -1,0 +1,40 @@
+package app.wanas.data
+
+import androidx.media3.common.Player
+
+/**
+ * خيارات المشغّل بتتطبّق على ExoPlayer نفسه — مش بتتحفظ في إعداد وتتنسى.
+ *
+ * ده اللي الاختبار بيقيسه: بعد كل تغيير، بنقرا القيمة من البلاير نفسه
+ * (`player.volume` · `player.playbackParameters.speed` · `player.repeatMode`)
+ * مش من الـstate بتاعة الواجهة.
+ */
+object VideoPlayerControl {
+
+    /** كتم · سرعة · تكرار — كلهم على البلاير الحقيقي. */
+    fun apply(player: Player, muted: Boolean, speed: Float, loop: Boolean) {
+        player.volume = if (muted) 0f else 1f
+        player.setPlaybackSpeed(speed)
+        player.repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+    }
+
+    /**
+     * موفّر البيانات بيجبر الأخف المتاح (480 → 720 → الأصل).
+     * الأصل **مبيتضغطش أبدًا** — بنختار نسخة موجودة، ولو مفيش نسخ بنشغّل الأصل زي ما هو.
+     */
+    fun pickFor(
+        dataSaver: Boolean,
+        original: String?,
+        renditions: VideoRenditions?,
+        choice: VideoQualityChoice,
+        cellular: Boolean,
+    ): String? = if (dataSaver) {
+        VideoQuality.pick(original, renditions, VideoQualityChoice.P480, cellular)
+    } else {
+        VideoQuality.pick(original, renditions, choice, cellular)
+    }
+
+    /** مؤقّت النوم: الدقيقة اللي البلاير يقف عندها. صفر = مفيش مؤقّت. */
+    fun sleepStopAtMillis(minutes: Int, nowMillis: Long): Long? =
+        if (minutes <= 0) null else nowMillis + minutes * 60_000L
+}

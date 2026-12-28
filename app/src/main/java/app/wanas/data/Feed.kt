@@ -31,10 +31,12 @@ data class FeedPost(
     /** غلاف الفيديو (posts.music.vc) — مسار خام ثم موقّع. */
     val coverPath: String? = null,
     val coverUrl: String? = null,
+    /** عدّاد المشاهدات (posts.views_count) — بيظهر في تبويب الفيديو زي RN. */
+    val views: Int = 0,
 )
 
 internal const val FEED_SELECT =
-    "id,author_id,body,media_type,media_url,media,music,created_at,likes_count,comments_count,shared_post_id," +
+    "id,author_id,body,media_type,media_url,media,music,created_at,likes_count,comments_count,views_count,shared_post_id," +
         "profiles!posts_author_id_fkey(username,display_name,is_verified,verification_tone)"
 
 internal fun parsePost(o: JSONObject): FeedPost {
@@ -69,5 +71,7 @@ internal fun parsePost(o: JSONObject): FeedPost {
                 else -> null
             },
         ),
+        views = o.optInt("views_count"),
+
     )
 }
