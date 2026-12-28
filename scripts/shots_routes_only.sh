@@ -146,6 +146,38 @@ for try in 1 2 3; do
 done
 if [ "$DL_OK" = "true" ]; then mark "HOME_LABEL_DL ok=true"; else mark "HOME_LABEL_DL ok=false"; fi
 
+# شيت «مين تفاعل» من ضغطة حقيقية: المستخدم بيدوس على عدّاد التفاعلات في الموجز.
+# البوست اللي عنده تفاعلات بس هو اللي بيظهر فيه العدّاد (content-desc="مين تفاعل").
+# لو مفيش ولا بوست بتفاعلات، الران يبقى أحمر — مفيش تعدية بالصمت.
+adb shell am force-stop $PKG || true
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1 || true
+sleep 12
+bash scripts/wait_home.sh >/dev/null 2>&1 || true
+pass_rules_gate
+REACTORS_OK=false
+for try in 1 2 3 4 5 6; do
+  dump_ui shots/reactors-home.xml
+  if grep -q 'content-desc="مين تفاعل"' shots/reactors-home.xml; then
+    python3 scripts/find_and_tap.py "مين تفاعل" >/dev/null 2>&1 || true
+    sleep 4
+    dump_ui shots/reactors-sheet.xml
+    if grep -q "اللي تفاعلوا" shots/reactors-sheet.xml; then
+      REACTORS_OK=true
+      break
+    fi
+  fi
+  # مفيش عدّاد على الشاشة — ننزل لحد ما يظهر بوست عليه تفاعلات
+  adb shell input swipe 540 1700 540 800 200
+  sleep 3
+done
+adb exec-out screencap -p > shots/route-reactors.png || true
+if [ "$REACTORS_OK" = "true" ]; then
+  mark "REACTORS_SHEET ok=true"
+else
+  mark "REACTORS_NO_POST"
+  mark "REACTORS_SHEET ok=false"
+fi
+
 # رجوع الدخول: التطبيق يتفتح برابط فيه توكن حقيقي، ولازم يحفظ الجلسة ويفتح /auth-callback
 TOK=$(python3 scripts/get_token.py 2>/dev/null | head -1)
 if [ -n "$TOK" ]; then
