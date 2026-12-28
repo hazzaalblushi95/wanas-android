@@ -48,8 +48,9 @@ import coil.compose.AsyncImage
 import app.wanas.data.FeedPost
 
 /** الـ٩ تفاعلات بترتيبها في constants/wanas.ts */
+// نفس ترتيب rn/constants/wanas.ts بالحرف — الترتيب بيبان للمستخدم في شريط التفاعلات
 private val REACTIONS = listOf(
-    "أحببته", "ونسّتني", "ورود", "أثر فيّ", "مبهر", "أدعمه", "أبكاني", "سخسخني", "لا أوافقك الرأي",
+    "ونسّتني", "ورود", "أثر فيّ", "مبهر", "أحببته", "أدعمه", "أبكاني", "سخسخني", "لا أوافقك الرأي",
 )
 
 /** إيموجي كل نوع تفاعل — نفس اللي في constants/wanas.ts */
@@ -59,7 +60,7 @@ internal fun reactionEmoji(type: String): String = when (type) {
     "أثر فيّ" -> "\uD83E\uDD79"
     "مبهر" -> "\uD83E\uDD29"
     "أحببته" -> "\u2764\uFE0F"
-    "أدعمه" -> "\uD83E\uDEF2"
+    "أدعمه" -> "\uD83E\uDEC2"
     "أبكاني" -> "\uD83D\uDE2D"
     "سخسخني" -> "\uD83E\uDD23"
     "لا أوافقك الرأي" -> "\uD83D\uDC4E"

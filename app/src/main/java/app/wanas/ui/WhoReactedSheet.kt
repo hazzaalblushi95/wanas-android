@@ -18,7 +18,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -223,6 +225,39 @@ private fun ReactionTab(label: String, on: Boolean, tag: String, onClick: () -> 
             style = MaterialTheme.typography.bodySmall,
             color = if (on) c.background else c.text,
             textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * نفس الـhost اللي التطبيق بيفتح بيه الشيت (ModalBottomSheet + السكرِيم بتاعه).
+ * موجود هنا مش جوه HomeShell عشان الاختبار يرسم **نفس الـhost** فوق شاشة حقيقية،
+ * فاللقطة تبيّن اللي المستخدم بيشوفه فعلًا — ولو الشيت نفسه مالوش خلفية يبان.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReactorsSheetHost(
+    visible: Boolean,
+    reactors: List<Reactor>,
+    meId: String?,
+    following: Set<String>,
+    loading: Boolean = false,
+    initialTab: String? = null,
+    onToggleFollow: (String) -> Unit = {},
+    onOpenProfile: (String) -> Unit = {},
+    onDismiss: () -> Unit = {},
+) {
+    if (!visible) return
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        WhoReactedSheet(
+            reactors = reactors,
+            meId = meId,
+            following = following,
+            initialTab = initialTab,
+            loading = loading,
+            onToggleFollow = onToggleFollow,
+            onOpenProfile = onOpenProfile,
+            onDismiss = onDismiss,
         )
     }
 }

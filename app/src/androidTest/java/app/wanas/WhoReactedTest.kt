@@ -15,6 +15,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -22,6 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.Reactor
 import app.wanas.ui.LocalWanasColors
+import app.wanas.ui.PostCard
 import app.wanas.ui.WanasDirection
 import app.wanas.ui.WanasTheme
 import app.wanas.ui.WhoReactedSheet
@@ -200,20 +202,56 @@ class WhoReactedTest {
      * مش بنعمل crop ومش بنغيّر المقاس: بنصوّر الـroot كامل ونتأكد من المقاس بالبايت.
      */
     @Test
-    fun theSheetShotIsWrittenAtFullDeviceSize() {
-        content()
-        rule.waitForIdle()
+    fun theSheetShotIsWrittenInsideTheRealScreen() {
+        // البوست الحقيقي اللي المستخدم بيدوس على عدّاد التفاعلات بتاعه، والـhost الحقيقي
+        // (ModalBottomSheet + السكرِيم) فوقه — مش مستطيل لون ومش خلفية مصطنعة.
+        val post = app.wanas.data.FeedPost(
+            id = "p1",
+            authorName = "سالم",
+            authorUsername = "salem",
+            verified = false,
+            body = "أول بوست في الموجز — ده اللي شيت التفاعلات بيتفتح فوقه.",
+            mediaType = null,
+            mediaPath = null,
+            mediaUrl = null,
+            likes = 4,
+            comments = 0,
+            createdAt = "2026-12-28T00:00:00Z",
+        )
+        rule.setContent {
+            WanasTheme {
+                WanasDirection {
+                    val c = LocalWanasColors.current
+                    dir = androidx.compose.ui.platform.LocalLayoutDirection.current
+                    Box(modifier = Modifier.fillMaxSize().background(c.background)) {
+                        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                            PostCard(
+                                post = post,
+                                counts = mapOf("ونسّتني" to 2, "ورود" to 1, "لا أوافقك الرأي" to 1),
+                                mine = "u4",
+                            )
+                        }
+                        app.wanas.ui.ReactorsSheetHost(
+                            visible = true,
+                            reactors = demo,
+                            meId = "u4",
+                            following = emptySet(),
+                            loading = false,
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitUntil(20_000) {
+            rule.onAllNodesWithTag("who-reacted-sheet").fetchSemanticsNodes().isNotEmpty()
+        }
+        Thread.sleep(1_500) // الشيت بيفتح بأنيميشن — بنستناه يقف قبل اللقطة
         val inst = InstrumentationRegistry.getInstrumentation()
         val ctx = inst.targetContext
-        // الشاشة الكاملة: من غير ده الـcapture بيرجع نافذة التطبيق بس (١٠٨٠×٢٢٠٩ على Pixel 6)
-        // والفرق هو شريط الحالة وشريط التنقل. مش بنعمل crop ولا بنغيّر مقاس الصورة.
-        rule.activityRule.scenario.onActivity { a ->
-            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(a.window, false)
-        }
-        rule.waitForIdle()
+        // الشاشة كلها: الشيت نافذة تانية (Modal)، فـcaptureToImage على الـroot مش بيشوفه
+        val bmp = inst.uiAutomation.takeScreenshot()
         val dm = ctx.resources.displayMetrics
         Log.i(tag, "WHO_SHOT_DEVICE w=${dm.widthPixels} h=${dm.heightPixels} density=${dm.density}")
-        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
         Log.i(tag, "WHO_SHOT_SIZE w=${bmp.width} h=${bmp.height}")
         var written = 0L
         val values = android.content.ContentValues().apply {

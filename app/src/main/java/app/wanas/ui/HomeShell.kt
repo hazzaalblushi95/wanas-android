@@ -651,15 +651,15 @@ private fun HomeTab(
     }
 
     // شيت «مين تفاعل» — تبويبات بعدّادات، فعل التفاعل، متابعة، وفتح البروفايل
-    reactorSheetFor?.let { _ ->
-        ModalBottomSheet(onDismissRequest = { reactorSheetFor = null }) {
-            WhoReactedSheet(
-                reactors = reactorList,
-                meId = client.myUserId(),
-                following = followingReactors,
-                initialTab = reactorTab,
-                loading = reactorLoading,
-                onToggleFollow = { id ->
+    ReactorsSheetHost(
+        visible = reactorSheetFor != null,
+        reactors = reactorList,
+        meId = client.myUserId(),
+        following = followingReactors,
+        initialTab = reactorTab,
+        loading = reactorLoading,
+        onDismiss = { reactorSheetFor = null },
+        onToggleFollow = { id ->
                     val wasFollowing = followingReactors.contains(id)
                     // تفاؤلي: الشكل يتغيّر فورًا، وبيرجع لو الشبكة قالت لأ
                     followingReactors = if (wasFollowing) followingReactors - id else followingReactors + id
@@ -672,13 +672,11 @@ private fun HomeTab(
                         }
                     }
                 },
-                onOpenProfile = { id ->
-                    reactorSheetFor = null
-                    Nav.to("/user/$id")
-                },
-            )
-        }
-    }
+        onOpenProfile = { id ->
+            reactorSheetFor = null
+            Nav.to("/user/$id")
+        },
+    )
 }
 
 @Composable
