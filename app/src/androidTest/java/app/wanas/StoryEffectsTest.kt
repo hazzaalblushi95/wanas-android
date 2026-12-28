@@ -2,12 +2,14 @@ package app.wanas
 
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.StoryEffects
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
@@ -23,10 +25,19 @@ import kotlin.math.abs
 @RunWith(AndroidJUnit4::class)
 class StoryEffectsTest {
 
+    // نفس هارنس باقي اختبارات البنود: من غيره TouchTargetTest (اللي بيشتغل بعده في نفس السكوب)
+    // بيقع بـ"The current thread must have a looper!" جوه createAndroidComposeRule.
+    @get:Rule
+    val rule = createComposeRule()
+
     private val tag = "WanasStoryFx"
 
     @Test
     fun theSeventyTwoEffectsAreTheRnOnes() {
+        rule.runOnUiThread { checkAgainstRn() }
+    }
+
+    private fun checkAgainstRn() {
         val ctx = InstrumentationRegistry.getInstrumentation().context
         val raw = ctx.assets.open("story_effects_rn.json").bufferedReader().use { it.readText() }
         val rn = JSONObject(raw)
