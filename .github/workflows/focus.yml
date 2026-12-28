@@ -9,6 +9,10 @@ on:
         description: "صوّر كل الراوتس (٢٧) بدل المجموعة الأساسية"
         type: boolean
         default: false
+      full_suite:
+        description: "الران الكامل: السويت كله (nightly) — بيتغلب على scripts/current_item.txt"
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -322,6 +326,7 @@ jobs:
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
       - name: Revoke temporary moderation (always) and verify zero rows
         if: always()
         env:
@@ -486,7 +491,14 @@ jobs:
           if grep -q 'LIVE_COMMENTS_LIST_OK=0' /tmp/lcl.log; then echo "MARKER_FAIL: live_comments_list"; exit 1; fi
       - name: Check the 44dp touch targets (item 7)
         if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
         run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.TouchTargetTest; then
+            echo "TOUCH_CHECK ok=false reason=touch_class_missing_from_scope item=$ITEM"
+            exit 1
+          fi
           grep -aE "TOUCH_TARGETS|SMALL_TARGET|TOUCH_44" logcat-suite.txt 2>/dev/null | tail -25 || true
           if grep -aq "TOUCH_44 ok=true" logcat-suite.txt; then
             echo "TOUCH_CHECK ok=true"
@@ -496,7 +508,15 @@ jobs:
           fi
       - name: Check the sound guard (item 280)
         if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
         run: |
+          source scripts/item_scope.sh
+          grep -a "ITEM_SCOPE" instrumentation-suite.log 2>/dev/null | tail -1 || true
+          if ! in_scope app.wanas.SoundGuardTest; then
+            echo "SOUND_OK skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
           grep -aE "SOUND_GUARD|SOUND_FILES" logcat-suite.txt 2>/dev/null | tail -5 || true
           if grep -aq "SOUND_GUARD ok=true" logcat-suite.txt; then
             echo "SOUND_OK ok=true"
@@ -507,7 +527,14 @@ jobs:
 
       - name: Check the motion durations (item 8)
         if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
         run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.MotionTest; then
+            echo "MOTION_OK skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
           grep -a "MOTION_" logcat-suite.txt 2>/dev/null | tail -8 || true
           if grep -aq "MOTION_SPEC ok=true" logcat-suite.txt && grep -aq "MOTION_TWEEN_MEASURED ok=true" logcat-suite.txt; then
             echo "MOTION_OK ok=true"
@@ -518,11 +545,17 @@ jobs:
       - name: Check the thank card the UI sent (database, not the screen)
         if: always()
         env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
           QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
         run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ThanksCardTest; then
+            echo "THANKS_OK skipped=out_of_scope item=$ITEM"
+            exit 0
+          fi
           # العلامات بتطبع من الاختبار فبتظهر في logcat مش في مخرجات gradle
           # النص فيه مسافات، فبناخد السطر كله بعد العلامة مش أول كلمة
           T=$(grep -a 'THANKS_SENT_TEXT=' logcat-instr.txt 2>/dev/null | tail -1 | sed 's/.*THANKS_SENT_TEXT=//' | tr -d '\r')

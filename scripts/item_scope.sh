@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# نطاق ران البند (قرار main، ٢٨/١٢): ران البند بيشغّل كلاسات البند + دخان ثابت،
+# والران الكامل (السويت كله) مرة كل يوم.
+#
+# المصدر: scripts/current_item.txt
+#   ITEM=133
+#   CLASSES=app.wanas.WhoReactedTest          (أو CLASSES=full للسويت كله)
+#
+# INSTR_FULL=1 بيغلب الملف — ده اللي الران الليلي بيستخدمه.
+#
+# الدخان الثابت اللي مبيتشالش أبدًا في ران بند:
+#   الدخول والبوابة والموجز واللقطات = جوب screenshots + verify-shots (مش كلاسات)
+#   ٤٤dp = app.wanas.TouchTargetTest
+#   LTR audit = خطوة python في جوب build
+# فاللي بيتشال هو اختبارات البنود التانية بس.
+
+ITEM_FILE="${ITEM_FILE:-scripts/current_item.txt}"
+
+ITEM="$(grep -m1 '^ITEM=' "$ITEM_FILE" 2>/dev/null | cut -d= -f2- | tr -d '\r')"
+CLASSES="$(grep -m1 '^CLASSES=' "$ITEM_FILE" 2>/dev/null | cut -d= -f2- | tr -d '\r')"
+ITEM="${ITEM:-unknown}"
+CLASSES="${CLASSES:-full}"
+[ "${INSTR_FULL:-0}" = "1" ] && CLASSES="full"
+
+SMOKE_CLASS="app.wanas.TouchTargetTest"
+
+# السويت الكامل — المصدر الوحيد للقائمة (instrumentation.sh بيقرا منها)
+FULL_CLASSES="app.wanas.TypingTest,app.wanas.ComposerTest,app.wanas.UploadQueueTest,app.wanas.OfflineQueueUiTest,app.wanas.ThanksCardTest,app.wanas.MediaQueueTest,app.wanas.VideoQualityTest,app.wanas.VideoPrepTest,app.wanas.CreatorTest,app.wanas.MedalsTest,app.wanas.ModerationTest,app.wanas.LinksTest,app.wanas.AppUpdateTest,app.wanas.MaintenanceTest,app.wanas.CrashReportTest,app.wanas.FriendsTest,app.wanas.MutedWordsTest,app.wanas.MotionTest,app.wanas.TouchTargetTest,app.wanas.SoundGuardTest"
+
+scope_label() {
+  if [ "$CLASSES" = "full" ]; then echo "full"; else echo "item"; fi
+}
+
+run_classes() {
+  if [ "$CLASSES" = "full" ]; then
+    echo "$FULL_CLASSES"
+    return
+  fi
+  case ",$CLASSES," in
+    *",$SMOKE_CLASS,"*) echo "$CLASSES" ;;
+    *) echo "$CLASSES,$SMOKE_CLASS" ;;
+  esac
+}
+
+# in_scope <ClassName> — هل الكلاس ده بيشتغل في الران الحالي؟
+in_scope() {
+  if [ "$CLASSES" = "full" ]; then return 0; fi
+  local want="$1"
+  case ",$(run_classes)," in
+    *",$want,"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}

@@ -1,0 +1,3 @@
+# نطاق الران الحالي. CLASSES=full يعني السويت كله (الران الليلي).
+ITEM=scope-selftest
+CLASSES=

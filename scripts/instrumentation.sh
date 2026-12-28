@@ -13,10 +13,16 @@ QA_ARGS=(
   "-Pandroid.testInstrumentationRunnerArguments.QA_PASSWORD=$QA_PASSWORD"
 )
 
+# نطاق الران (scripts/item_scope.sh): كلاسات البند + دخان ثابت، أو السويت كله.
+# shellcheck source=scripts/item_scope.sh
+source scripts/item_scope.sh
+RUN_CLASSES="$(run_classes)"
+echo "ITEM_SCOPE scope=$(scope_label) item=$ITEM classes=$RUN_CLASSES"
+
 ATTEMPT=1
 while : ; do
   gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" \
-    -Pandroid.testInstrumentationRunnerArguments.class=app.wanas.TypingTest,app.wanas.ComposerTest,app.wanas.UploadQueueTest,app.wanas.OfflineQueueUiTest,app.wanas.ThanksCardTest,app.wanas.MediaQueueTest,app.wanas.VideoQualityTest,app.wanas.VideoPrepTest,app.wanas.CreatorTest,app.wanas.MedalsTest,app.wanas.ModerationTest,app.wanas.LinksTest,app.wanas.AppUpdateTest,app.wanas.MaintenanceTest,app.wanas.CrashReportTest,app.wanas.FriendsTest,app.wanas.MutedWordsTest,app.wanas.MotionTest,app.wanas.TouchTargetTest,app.wanas.SoundGuardTest \
+    -Pandroid.testInstrumentationRunnerArguments.class="$RUN_CLASSES" \
     "${QA_ARGS[@]}" > instrumentation-suite.log 2>&1
   RC=$?
   # فشل تنزيل مكتبة من المستودع = مشكلة شبكة مش كود. بنعيد المحاولة قبل ما نعلّم أحمر.
