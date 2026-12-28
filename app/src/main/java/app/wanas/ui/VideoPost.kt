@@ -70,6 +70,8 @@ fun VideoPost(
     loop: Boolean = false,
     /** موفّر البيانات: بيجبر الأخف المتاح من غير أي ضغط للأصل. */
     dataSaver: Boolean = false,
+    /** «عرض نضيف» — بيخفي طبقات المشغّل (الجودة · ±١٠ث · زر التشغيل) فعلًا. */
+    purity: Boolean = false,
     /** لما الفيديو يخلص — التبويب بيستخدمه في «التالي تلقائي». */
     onEnded: (() -> Unit)? = null,
     /** البلاير نفسه بره — التبويب بيستخدمه في السحب على شريط التقدم. */
@@ -230,7 +232,8 @@ fun VideoPost(
                 },
         )
         // شريحة الجودة: بتوريك اللي شغال فعلًا، والضغط بيلفّ بين تلقائي/الأصلي/720/480
-        Text(
+        // «عرض نضيف» بيخفيها — مش بيتخزن الإعداد وخلاص
+        if (!purity) Text(
             text = qualityLabel,
             style = MaterialTheme.typography.labelSmall,
             color = Color.White,
@@ -247,7 +250,7 @@ fun VideoPost(
                 .semantics { contentDescription = "جودة الفيديو " + qualityLabel },
         )
         // ±١٠ ثواني — نفس أزرار RN بالظبط (skip(-10) / skip(10))
-        androidx.compose.foundation.layout.Row(
+        if (!purity) androidx.compose.foundation.layout.Row(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 8.dp, bottom = 8.dp),
@@ -280,7 +283,7 @@ fun VideoPost(
                 )
             }
         }
-        if (!isPlaying) {
+        if (!isPlaying && !purity) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,

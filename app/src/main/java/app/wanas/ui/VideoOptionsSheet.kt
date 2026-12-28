@@ -50,6 +50,20 @@ fun VideoOptionsSheet(
     remixLabel: String = "",
     onDownload: () -> Unit = {},
     onRemix: () -> Unit = {},
+    /** «تشغيل التالي» — زي autoNext في RN. */
+    autoNext: Boolean = false,
+    /** «تشغيل تلقائي» — محفوظ في MediaPrefs. */
+    autoplay: Boolean = true,
+    /** «التشغيل التلقائي على داتا الموبايل» — عكس wifiOnly عند RN. */
+    cellularAutoplay: Boolean = true,
+    /** «عرض نضيف» — بيخفي طبقات المشغّل فعلًا. */
+    purity: Boolean = false,
+    onAutoNext: (Boolean) -> Unit = {},
+    onAutoplay: (Boolean) -> Unit = {},
+    onCellularAutoplay: (Boolean) -> Unit = {},
+    onPurity: (Boolean) -> Unit = {},
+    onShare: () -> Unit = {},
+    onLanguage: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     if (!visible) return
@@ -102,6 +116,38 @@ fun VideoOptionsSheet(
                 VideoQualityChoice.values().forEach { q ->
                     Pill(label = q.label, on = quality == q, tag = "video-opt-quality-${q.key}") { onQuality(q) }
                 }
+            }
+            Spacer(Modifier.height(12.dp))
+
+            // صفوف RN اللي كانت ناقصة — بنفس نصوصها
+            OptionRow("تشغيل التالي", onLabel = "شغّال", on = autoNext, tag = "video-opt-autonext") { onAutoNext(!autoNext) }
+            OptionRow("تشغيل تلقائي", onLabel = "شغّال", on = autoplay, tag = "video-opt-autoplay") { onAutoplay(!autoplay) }
+            OptionRow(
+                "التشغيل التلقائي على داتا الموبايل",
+                onLabel = "شغّال",
+                on = cellularAutoplay,
+                tag = "video-opt-cellular",
+            ) { onCellularAutoplay(!cellularAutoplay) }
+            OptionRow("عرض نضيف", onLabel = "شغّال", on = purity, tag = "video-opt-pure") { onPurity(!purity) }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clickable { onLanguage() }
+                    .testTag("video-opt-lang"),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text("الترجمة والصوت", style = MaterialTheme.typography.bodyMedium, color = c.text)
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clickable { onShare() }
+                    .testTag("video-opt-share"),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text("شارك", style = MaterialTheme.typography.bodyMedium, color = c.text)
             }
             Spacer(Modifier.height(12.dp))
 

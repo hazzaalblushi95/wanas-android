@@ -1,2 +1,2 @@
-ITEM=69
-CLASSES=app.wanas.NotificationSoundTest,app.wanas.SoundGuardTest
+ITEM=123
+CLASSES=app.wanas.VideoOptionsTest

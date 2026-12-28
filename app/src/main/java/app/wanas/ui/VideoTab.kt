@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.pointer.pointerInput
@@ -71,6 +72,11 @@ fun VideoTab(client: SupabaseClient) {
     var remixStates by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     // «التالي تلقائي» — زي autoNext في media-prefs عند RN (مقفول افتراضيًا)
     var autoNext by remember { mutableStateOf(false) }
+    // تفضيلات محفوظة (rn/lib/media-prefs.ts) + «عرض نضيف» (حالة جلسة زي RN)
+    var autoplay by remember { mutableStateOf(app.wanas.data.MediaPrefs.autoplay(context)) }
+    var cellularAutoplay by remember { mutableStateOf(app.wanas.data.MediaPrefs.cellularAutoplay(context)) }
+    var purity by remember { mutableStateOf(false) }
+    val onCellular = remember { app.wanas.data.VideoQuality.isCellular(context) }
     // سحب للتحديث
     var refreshing by remember { mutableStateOf(false) }
     // تصنيف + بحث — نفس تبويب الفيديو في RN (VIDEO_CATEGORIES + SearchField)
@@ -218,7 +224,9 @@ fun VideoTab(client: SupabaseClient) {
                         url = post.mediaUrl,
                         modifier = Modifier.fillMaxSize(),
                         fillScreen = true,
-                        autoPlay = pager.currentPage == page,
+                        autoPlay = pager.currentPage == page &&
+                            app.wanas.data.MediaPrefs.shouldAutoPlay(context, onCellular),
+                        purity = purity,
                         onProgress = { progress = it },
                         muted = muted,
                         speed = speed,
@@ -278,6 +286,7 @@ fun VideoTab(client: SupabaseClient) {
                             .align(Alignment.BottomStart)
                             .fillMaxWidth()
                             .background(Color.Black.copy(alpha = 0.45f))
+                            .graphicsLayer { alpha = if (purity) 0f else 1f }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -389,6 +398,47 @@ fun VideoTab(client: SupabaseClient) {
         onQuality = {
             quality = it
             app.wanas.data.VideoQuality.setChoice(context, it)
+        },
+        autoNext = autoNext,
+        autoplay = autoplay,
+        cellularAutoplay = cellularAutoplay,
+        purity = purity,
+        onAutoNext = {
+            autoNext = it
+            android.util.Log.i("WanasVideoTab", "VIDEO_OPT_AUTONEXT on=" + it)
+        },
+        onAutoplay = {
+            autoplay = it
+            app.wanas.data.MediaPrefs.setAutoplay(context, it)
+            android.util.Log.i("WanasVideoTab", "VIDEO_OPT_AUTOPLAY on=" + it)
+        },
+        onCellularAutoplay = {
+            cellularAutoplay = it
+            app.wanas.data.MediaPrefs.setCellularAutoplay(context, it)
+            android.util.Log.i(
+                "WanasVideoTab",
+                "VIDEO_OPT_CELLULAR on=" + it + " autoPlayNow=" +
+                    app.wanas.data.MediaPrefs.shouldAutoPlay(context, true),
+            )
+        },
+        onPurity = {
+            purity = it
+            android.util.Log.i("WanasVideoTab", "VIDEO_PURITY on=" + it)
+        },
+        onShare = {
+            val p = openPost
+            if (p != null) {
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_TEXT, p.mediaUrl ?: "")
+                }
+                context.startActivity(android.content.Intent.createChooser(send, "شارك"))
+                android.util.Log.i("WanasVideoTab", "VIDEO_SHARE ok=true post=" + p.id)
+            }
+        },
+        onLanguage = {
+            android.util.Log.i("WanasVideoTab", "VIDEO_OPT_LANG open=/settings-media")
+            app.wanas.ui.Nav.to("/settings-media")
         },
         remixLabel = app.wanas.data.VideoActions.remixLabel(openPostId?.let { remixStates[it] }),
         onDownload = {

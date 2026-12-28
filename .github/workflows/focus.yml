@@ -680,6 +680,23 @@ jobs:
             echo "NOTIF_SOUND_FILE_CHECK ok=false"
             exit 1
           fi
+      - name: Check the six missing video options work (row 123)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.VideoOptionsTest; then
+            echo "VIDEO_OPTIONS skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "VIDEO_OPTIONS" logcat-suite.txt 2>/dev/null | sed 's/.*WanasVideoOptions: //' | tail -4 || true
+          if grep -aq "VIDEO_OPTIONS ok=true labels=13 autonext=1 autoplay=0 cellular=0 pure=1 lang=1 share=1" logcat-suite.txt; then
+            echo "VIDEO_OPTIONS_CHECK ok=true"
+          else
+            echo "VIDEO_OPTIONS_CHECK ok=false"
+            exit 1
+          fi
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
