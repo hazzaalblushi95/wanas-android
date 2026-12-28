@@ -1,2 +1,2 @@
-ITEM=604
-CLASSES=app.wanas.RemixComposerTest
+ITEM=543
+CLASSES=app.wanas.SoundAssetsTest

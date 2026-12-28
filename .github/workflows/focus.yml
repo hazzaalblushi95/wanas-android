@@ -733,6 +733,23 @@ jobs:
             fi
           done
           echo "REMIX_EMBED_CHECK ok=true credit=1 music=1 queued=1"
+      - name: Check the 51 RN sounds open and load (rows 543-593)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.SoundAssetsTest; then
+            echo "SOUND_ASSETS skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "SOUND_ASSETS" logcat-suite.txt 2>/dev/null | sed 's/.*WanasSoundAssets: //' | tail -4 || true
+          if grep -aq "SOUND_ASSETS ok=true rows=51 files=51 wav=51 loaded=51" logcat-suite.txt; then
+            echo "SOUND_ASSETS_CHECK ok=true"
+          else
+            echo "SOUND_ASSETS_CHECK ok=false"
+            exit 1
+          fi
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
