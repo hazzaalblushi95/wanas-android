@@ -286,6 +286,8 @@ object Routes {
         if (route.startsWith("/chat/")) return ChatIdScreen(client, onBack, route.removePrefix("/chat/").trim('/').ifEmpty { null })
         if (route.startsWith("/post/")) return PostIdScreen(client, onBack, route.removePrefix("/post/").trim('/').ifEmpty { null })
         if (route.startsWith("/call/")) return CallIdScreen(client, onBack, route.removePrefix("/call/").trim('/').ifEmpty { null })
+        // مكالمة صوت واردة: لازم الطرف التاني يفضل معروف في المسار
+        if (route.startsWith("/voice-call/")) return VoiceCallScreen(client, onBack, route.removePrefix("/voice-call/").trim('/').ifEmpty { null })
         if (route.startsWith("/live/")) return LiveIdScreen(client, onBack, route.removePrefix("/live/").trim('/').ifEmpty { null })
         if (route.startsWith("/u/")) return UUsernameScreen(client, onBack, route.removePrefix("/u/").trim('/').ifEmpty { null })
                 PlaceholderScreen(route = route, onBack = onBack)

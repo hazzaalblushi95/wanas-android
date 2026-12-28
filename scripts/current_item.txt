@@ -1,3 +1,3 @@
-# نطاق الران الحالي: بند ٢٤٥ — مسرح المجلس (ضيوف/متحدثون/أدوار).
-ITEM=245
-CLASSES=app.wanas.CouncilStageTest
+# نطاق الران الحالي: بند ٢٤٨ — شاشة مكالمة واردة + بث حقيقي بين حسابين.
+ITEM=248
+CLASSES=app.wanas.IncomingCallTest

@@ -99,10 +99,16 @@ fun WanasApp() {
                         rulesNeeded = false
                         app.wanas.data.DebugGates.forceRulesGate = false
                     })
-                    else -> HomeShell(client = client, onSignOut = {
-                        client.signOut()
-                        signedIn = false
-                    })
+                    else -> androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        HomeShell(client = client, onSignOut = {
+                            client.signOut()
+                            signedIn = false
+                        })
+                        // بند ٢٤٨: المكالمة الواردة بتظهر فوق أي شاشة
+                        IncomingCallHost(client = client)
+                    }
                 }
                 }
                 }
