@@ -1,3 +1,3 @@
-# نطاق الران الحالي: بند ٢٤١ — شريحة ٣ (ريميكس + تنزيل الأصل). CLASSES=full = الران الكامل.
+# نطاق الران الحالي: بند ٢٤١ — شريحة ٤ (التالي تلقائي + تحديث). CLASSES=full = الران الكامل.
 ITEM=241
-CLASSES=app.wanas.VideoActionsTest
+CLASSES=app.wanas.VideoPlayerTest

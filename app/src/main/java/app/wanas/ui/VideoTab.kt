@@ -67,6 +67,10 @@ fun VideoTab(client: SupabaseClient) {
     var hidden by remember { mutableStateOf<Set<String>>(emptySet()) }
     // ريميكس: الحالة اللي جاية من السيرفر لكل فيديو (زي remix_status في RN)
     var remixStates by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    // «التالي تلقائي» — زي autoNext في media-prefs عند RN (مقفول افتراضيًا)
+    var autoNext by remember { mutableStateOf(false) }
+    // سحب للتحديث
+    var refreshing by remember { mutableStateOf(false) }
     // تصنيف + بحث — نفس تبويب الفيديو في RN (VIDEO_CATEGORIES + SearchField)
     var category by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
@@ -167,6 +171,17 @@ fun VideoTab(client: SupabaseClient) {
                     app.wanas.data.VideoFilter.CATEGORIES.take(4).forEach { (key, label) ->
                         CategoryChip(label, category == key, "video-cat-" + key) { category = key }
                     }
+                    // سحب للتحديث: زر واضح في نفس الشريط (الحركة نفسها على الـpager تحت)
+                    CategoryChip("تحديث", refreshing, "video-refresh") {
+                        refreshing = true
+                        scope.launch {
+                            val loaded = withContext(Dispatchers.IO) { client.videos(category = category) }
+                            videos = loaded
+                            loadReactions(loaded.map { it.id })
+                            refreshing = false
+                            android.util.Log.i("WanasVideoTab", "VIDEO_REFRESH ok=true count=" + loaded.size)
+                        }
+                    }
                 }
             }
             VerticalPager(
@@ -186,6 +201,11 @@ fun VideoTab(client: SupabaseClient) {
                         speed = speed,
                         loop = loop,
                         dataSaver = dataSaver,
+                        onEnded = {
+                            val next = app.wanas.data.VideoPlayerControl.nextPage(pager.currentPage, list.size, autoNext)
+                            android.util.Log.i("WanasVideoTab", "VIDEO_AUTONEXT ok=" + (next != null) + " from=" + pager.currentPage + " to=" + (next ?: -1))
+                            if (next != null) scope.launch { pager.animateScrollToPage(next) }
+                        },
                     )
                     // شريط تقدم بيتحرك مع التشغيل — بيوري إن الفيديو شغال فعلًا
                     Box(

@@ -69,6 +69,8 @@ fun VideoPost(
     loop: Boolean = false,
     /** موفّر البيانات: بيجبر الأخف المتاح من غير أي ضغط للأصل. */
     dataSaver: Boolean = false,
+    /** لما الفيديو يخلص — التبويب بيستخدمه في «التالي تلقائي». */
+    onEnded: (() -> Unit)? = null,
 ) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
@@ -138,6 +140,10 @@ fun VideoPost(
 
             override fun onPlaybackStateChanged(state: Int) {
                 ready = state == Player.STATE_READY
+                if (state == Player.STATE_ENDED) {
+                    Log.i("WanasVideo", "VIDEO_ENDED url=" + playback)
+                    onEnded?.invoke()
+                }
             }
 
 

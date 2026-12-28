@@ -34,6 +34,17 @@ object VideoPlayerControl {
         VideoQuality.pick(original, renditions, choice, cellular)
     }
 
+    /**
+     * «التالي تلقائي» — زي `setEndedHandler` في RN: لما الفيديو يخلص، بنروح للي بعده.
+     * بيرجّع رقم الصفحة الجديدة، أو null لو «التالي» مقفول أو إحنا في آخر فيديو.
+     */
+    fun nextPage(current: Int, total: Int, autoNext: Boolean): Int? {
+        if (!autoNext) return null
+        if (total <= 0) return null
+        if (current < 0 || current >= total - 1) return null
+        return current + 1
+    }
+
     /** مؤقّت النوم: الدقيقة اللي البلاير يقف عندها. صفر = مفيش مؤقّت. */
     fun sleepStopAtMillis(minutes: Int, nowMillis: Long): Long? =
         if (minutes <= 0) null else nowMillis + minutes * 60_000L

@@ -567,10 +567,10 @@ jobs:
           fi
           grep -a "VIDEO_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasVideoOptions: //' | tail -20 || true
           MISS=0
-          for m in VIDEO_MUTE VIDEO_SPEED VIDEO_LOOP VIDEO_DATASAVER VIDEO_SLEEP; do
+          for m in VIDEO_MUTE VIDEO_SPEED VIDEO_LOOP VIDEO_DATASAVER VIDEO_SLEEP VIDEO_NEXT; do
             if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
           done
-          if [ "$MISS" = "0" ]; then echo "VIDEO_OPTIONS ok=true checks=5"; else echo "VIDEO_OPTIONS ok=false missing=$MISS"; exit 1; fi
+          if [ "$MISS" = "0" ]; then echo "VIDEO_OPTIONS ok=true checks=6"; else echo "VIDEO_OPTIONS ok=false missing=$MISS"; exit 1; fi
       - name: Check the video tab categories and search (item 241)
         if: always()
         env:

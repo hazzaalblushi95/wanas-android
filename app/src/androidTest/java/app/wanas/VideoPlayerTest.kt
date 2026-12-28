@@ -96,4 +96,18 @@ class VideoPlayerTest {
         assertTrue((at ?: 0) > now)
         Log.i(tag, "VIDEO_SLEEP ok=true minutes=15 off_when_zero=true")
     }
+
+    @Test
+    fun autoNextOnlyMovesForwardWhenItIsOn() {
+        // مقفول: مايتحركش
+        assertNull(VideoPlayerControl.nextPage(0, 5, autoNext = false))
+        // مفتوح: 0 → 1
+        assertEquals(1, VideoPlayerControl.nextPage(0, 5, autoNext = true))
+        assertEquals(4, VideoPlayerControl.nextPage(3, 5, autoNext = true))
+        // آخر فيديو: مايتحركش (مفيش اللي بعده)
+        assertNull(VideoPlayerControl.nextPage(4, 5, autoNext = true))
+        // قايمة فاضية
+        assertNull(VideoPlayerControl.nextPage(0, 0, autoNext = true))
+        Log.i(tag, "VIDEO_NEXT ok=true off=null 0to1=1 last=null empty=null")
+    }
 }
