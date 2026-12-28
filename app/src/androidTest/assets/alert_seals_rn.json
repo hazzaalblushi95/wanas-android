@@ -1,0 +1,121 @@
+{
+ "kinds": [
+  "reaction",
+  "reply_comment",
+  "voice_comment",
+  "text_comment",
+  "mention",
+  "message",
+  "live_council",
+  "council_invite",
+  "friend_request",
+  "new_version",
+  "verified",
+  "clip_ready",
+  "post_shared"
+ ],
+ "specs": {
+  "reaction": {
+   "emoji": "❤️",
+   "color": "#ED5565",
+   "shape": "circle",
+   "label": "تفاعل"
+  },
+  "reply_comment": {
+   "emoji": "↩",
+   "color": "#4FC3C7",
+   "shape": "pentagon",
+   "label": "رد على تعليقك"
+  },
+  "voice_comment": {
+   "emoji": "🎙",
+   "color": "#9B6DE8",
+   "shape": "squircle",
+   "label": "تعليق صوتي"
+  },
+  "text_comment": {
+   "emoji": "💬",
+   "color": "#6FD593",
+   "shape": "octagon",
+   "label": "تعليق نصي"
+  },
+  "mention": {
+   "emoji": "@",
+   "color": "#F0A152",
+   "shape": "hexagon",
+   "label": "إشارة"
+  },
+  "message": {
+   "emoji": "✉",
+   "color": "#E8C96A",
+   "shape": "squircle",
+   "label": "رسالة جديدة"
+  },
+  "live_council": {
+   "emoji": "LIVE",
+   "color": "#ED5565",
+   "shape": "circle",
+   "label": "مجلس مباشر الآن"
+  },
+  "council_invite": {
+   "emoji": "🎧",
+   "color": "#9B6DE8",
+   "shape": "shield",
+   "label": "دعوة مجلس"
+  },
+  "friend_request": {
+   "emoji": "👤",
+   "color": "#5B8DEF",
+   "shape": "shield",
+   "label": "طلب صداقة"
+  },
+  "new_version": {
+   "emoji": "⬇",
+   "color": "#E8C96A",
+   "shape": "circle",
+   "label": "جديد ونس"
+  },
+  "verified": {
+   "emoji": "✓",
+   "color": "#E8C96A",
+   "shape": "hexagon",
+   "label": "توثيق الحساب"
+  },
+  "clip_ready": {
+   "emoji": "▶",
+   "color": "#ED5565",
+   "shape": "square",
+   "label": "لقطة جاهزة"
+  },
+  "post_shared": {
+   "emoji": "↗",
+   "color": "#F07BA8",
+   "shape": "squircle",
+   "label": "مشاركة منشور"
+  }
+ },
+ "radius": {
+  "circle": 999,
+  "squircle": 10,
+  "hexagon": 4,
+  "star": 6,
+  "diamond": 6,
+  "octagon": 6,
+  "pentagon": 6,
+  "shield": 8,
+  "drop": 12,
+  "square": 5
+ },
+ "num": {
+  "sealFontLive": 0.34,
+  "sealFontOther": 0.5,
+  "wrapRight": -2,
+  "wrapBottom": -2,
+  "rowGap": 12,
+  "rowPad": 12,
+  "rowRadius": 18,
+  "rowBorder": 1,
+  "defaultSize": 22,
+  "heroSize": 44
+ }
+}

@@ -1,2 +1,1 @@
-ITEM=20
-CLASSES=app.wanas.AiCaptionTest
+ITEM=21 CLASSES=app.wanas.AlertSealTest

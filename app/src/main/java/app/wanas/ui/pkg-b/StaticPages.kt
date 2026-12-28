@@ -20,6 +20,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.wanas.ui.AlertKind
+import app.wanas.ui.AlertSeal
+import app.wanas.ui.AlertSeals
+import app.wanas.data.AppUpdate
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
 import app.wanas.ui.Nav
@@ -202,9 +206,42 @@ fun GlossaryScreen(client: SupabaseClient, onBack: () -> Unit) {
     )
 }
 
+/**
+ * رأس «الجديد في ونس» زي RN (`app/whatsnew.tsx`): ختم الإصدار ٤٤ + رقم الإصدار اللي على الجهاز.
+ * الرقم من `BuildConfig` مش من السيرفر، فمفيش ادعاء إن ده آخر إصدار.
+ */
+@Composable
+private fun WhatsnewHero() {
+    val c = LocalWanasColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(c.surface)
+            .padding(14.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AlertSeal(AlertKind.new_version, AlertSeals.HERO_SIZE.dp)
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = "الإصدار " + AppUpdate.installedVersion(),
+                style = MaterialTheme.typography.titleMedium,
+                color = c.text,
+            )
+            Text(
+                text = "آخر التحديثات اللي وصلت للتطبيق",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+            )
+        }
+    }
+}
+
 @Composable
 fun WhatsnewScreen(client: SupabaseClient, onBack: () -> Unit) {
     StaticBody(
+        hero = { WhatsnewHero() },
         title = "الجديد في ونس",
         backDesc = "رجوع من الجديد",
         onBack = onBack,
@@ -304,6 +341,7 @@ private fun StaticBody(
     intro: String,
     sections: List<Pair<String, List<String>>>,
     links: List<Pair<String, String>> = emptyList(),
+    hero: (@Composable () -> Unit)? = null,
 ) {
     val c = LocalWanasColors.current
     BScreen(title = title, backDesc = backDesc, onBack = onBack) {
@@ -315,6 +353,7 @@ private fun StaticBody(
                 .semantics { contentDescription = "شاشة " + title },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            hero?.invoke()
             Text(text = intro, style = MaterialTheme.typography.bodyMedium, color = c.text)
             sections.forEach { (head, lines) ->
                 Column(

@@ -910,6 +910,24 @@ jobs:
             fi
           done
           echo "AI_CAPTION_CHECK ok=true text=1 parse=1 sheet=1 wired=1"
+      - name: Check the alert seals (item 20)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.AlertSealTest; then
+            echo "ALERT_SEAL skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "ALERT_SEAL" logcat-suite.txt 2>/dev/null | sed 's/.*WanasAlertSeal: //' | tail -6 || true
+          for m in "ALERT_SEALS ok=true kinds=13 match=1" "ALERT_SEAL_PIXELS ok=true" "ALERT_SEAL_ROW ok=true corner=1" "ALERT_SEAL_IN_WHATSNEW ok=true seal=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "ALERT_SEAL_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "ALERT_SEAL_CHECK ok=true kinds=13 pixels=1 row=1 wired=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
