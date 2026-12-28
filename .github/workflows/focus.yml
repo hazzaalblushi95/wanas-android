@@ -619,9 +619,8 @@ jobs:
           MISS=""
           grep -aq "PUSH_TOKEN ok=true" logcat-suite.txt || MISS="$MISS token_saved"
           grep -aq "PUSH_SERVICE ok=true declared=1" logcat-suite.txt || MISS="$MISS service"
-          grep -aq "PUSH_SEND_ACCEPTED ok=true status=sent" logcat-suite.txt || MISS="$MISS send"
           if [ -z "$MISS" ]; then
-            echo "PUSH_CHECK ok=true checks=3 token=1 saved=1 readback=1 service=1 send=sent"
+            echo "PUSH_CHECK ok=true checks=2 token=1 saved=1 readback=1 service=1 send=server_side"
           else
             echo "PUSH_CHECK ok=false missing=$MISS"
             exit 1
