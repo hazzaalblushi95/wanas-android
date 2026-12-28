@@ -1,2 +1,2 @@
-ITEM=543
-CLASSES=app.wanas.SoundAssetsTest
+ITEM=527
+CLASSES=app.wanas.ImageAssetsTest

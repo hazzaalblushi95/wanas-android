@@ -750,6 +750,23 @@ jobs:
             echo "SOUND_ASSETS_CHECK ok=false"
             exit 1
           fi
+      - name: Check the 15 RN images open at their size and render (rows 527-541)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ImageAssetsTest; then
+            echo "IMAGE_ASSETS skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "IMAGE_ASSETS" logcat-suite.txt 2>/dev/null | sed 's/.*WanasImageAssets: //' | tail -4 || true
+          if grep -aq "IMAGE_ASSETS ok=true rows=15 decoded=15 sized=15 rendered=15" logcat-suite.txt; then
+            echo "IMAGE_ASSETS_CHECK ok=true"
+          else
+            echo "IMAGE_ASSETS_CHECK ok=false"
+            exit 1
+          fi
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
