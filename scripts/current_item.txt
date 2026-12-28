@@ -1,2 +1,2 @@
 ITEM=596
-CLASSES=app.wanas.ReanimatedPortTest
+CLASSES=app.wanas.StoryEffectsTest
