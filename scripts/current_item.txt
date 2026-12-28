@@ -1,3 +1,2 @@
-# نطاق الران الحالي: بند ٥١٢–٥٢٦ — شارات التوثيق ١٥ لون.
-ITEM=512
-CLASSES=app.wanas.BadgesTest
+ITEM=72
+CLASSES=app.wanas.PinLockTest

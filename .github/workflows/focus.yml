@@ -628,6 +628,35 @@ jobs:
             echo "BADGES_SCREEN_CHECK ok=false"
             exit 1
           fi
+      - name: Check the PIN lock waits after three wrong tries (row 72)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.PinLockTest; then
+            echo "PIN_LOCK skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "PIN_LOCK" logcat-suite.txt 2>/dev/null | sed 's/.*WanasPinLock: //' | tail -8 || true
+          if grep -aq "PIN_LOCK ok=true wrong_blocked=1 right_unlocked=1 cleared=1" logcat-suite.txt; then
+            echo "PIN_LOCK_CHECK ok=true"
+          else
+            echo "PIN_LOCK_CHECK ok=false"
+            exit 1
+          fi
+          if grep -aq "PIN_LOCKOUT ok=true free=3 wait1=30000 wait2=60000 wait3=300000 blocked=1 correct_still_blocked=1 opens_after_wait=1" logcat-suite.txt; then
+            echo "PIN_LOCKOUT_CHECK ok=true"
+          else
+            echo "PIN_LOCKOUT_CHECK ok=false"
+            exit 1
+          fi
+          if grep -aq "PIN_LOCK_UI ok=true wait_msg=1 wrong_msg=0 unlocked=0" logcat-suite.txt; then
+            echo "PIN_LOCK_UI_CHECK ok=true"
+          else
+            echo "PIN_LOCK_UI_CHECK ok=false"
+            exit 1
+          fi
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

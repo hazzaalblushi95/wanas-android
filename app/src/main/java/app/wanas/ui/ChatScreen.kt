@@ -273,11 +273,16 @@ fun ChatScreen(
                     .background(theme.accent, RoundedCornerShape(999.dp))
                     .clickable {
                         android.util.Log.i("WanasChatLock", "unlock tapped digits=${value.length}")
-                        if (pin.verify(value)) {
+                        val check = pin.verify(value)
+                        if (check.ok) {
                             lockStore.grantAccess(peerId)
                             unlockedNow = true
                         } else {
-                            err = "الرمز غلط"
+                            err = if (check.waitMs > 0) {
+                                "استنى " + ((check.waitMs + 999) / 1000) + " ثانية وجرّب تاني"
+                            } else {
+                                "الرمز غلط"
+                            }
                             value = ""
                         }
                     }

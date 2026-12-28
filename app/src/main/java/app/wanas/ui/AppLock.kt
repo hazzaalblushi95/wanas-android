@@ -86,10 +86,16 @@ fun AppLockScreen(pin: PinStore, onUnlocked: () -> Unit) {
                 .height(48.dp)
                 .background(c.gold, RoundedCornerShape(999.dp))
                 .clickable {
-                    if (pin.verify(value)) {
+                    val r = pin.verify(value)
+                    if (r.ok) {
                         onUnlocked()
                     } else {
-                        error = "الرمز غلط، جرّب تاني"
+                        // نفس رسالة RN: «استنى X ثانية وجرّب تاني» (Math.ceil)
+                        error = if (r.waitMs > 0) {
+                            "استنى " + ((r.waitMs + 999) / 1000) + " ثانية وجرّب تاني"
+                        } else {
+                            "الرمز غلط، جرّب تاني"
+                        }
                         value = ""
                     }
                 }

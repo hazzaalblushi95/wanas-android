@@ -27,6 +27,9 @@ class PinStore(private val context: Context) {
         context.getSharedPreferences("wanas.pin.plain", Context.MODE_PRIVATE)
     }
 
+    /** نتيجة التحقق — نفس عقد RN: فتح؟ ولا محظور مع مدة انتظار؟ */
+    data class PinCheck(val ok: Boolean, val waitMs: Long = 0)
+
     fun hasPin(): Boolean = !prefs.getString(K_HASH, null).isNullOrBlank()
 
     fun setPin(pin: String): Boolean {
@@ -39,25 +42,42 @@ class PinStore(private val context: Context) {
             .putString(K_SALT, salt.joinToString("") { "%02x".format(it) })
             .putString(K_HASH, hash(pin, salt))
             .putInt(K_FAIL, 0)
+            .putLong(K_FAIL_AT, 0L)
             .apply()
         android.util.Log.i("WanasPin", "pin set")
         return true
     }
 
     fun clear() {
-        prefs.edit().remove(K_HASH).remove(K_SALT).putInt(K_FAIL, 0).apply()
+        prefs.edit().remove(K_HASH).remove(K_SALT).putInt(K_FAIL, 0).putLong(K_FAIL_AT, 0L).apply()
         android.util.Log.i("WanasPin", "pin cleared")
     }
 
-    fun verify(pin: String): Boolean {
-        val saltHex = prefs.getString(K_SALT, null) ?: return false
-        val stored = prefs.getString(K_HASH, null) ?: return false
+    /**
+     * التحقق — بنفس منطق `verifyPin` في RN حرفيًا:
+     * ٣ محاولات حرة، وبعدها قفل: ٣٠ ثانية ثم دقيقة ثم ٥ دقايق.
+     * القفل بيتحسب من آخر محاولة غلط، والرمز الصح مايفتحش وهو محظور.
+     */
+    fun verify(pin: String, now: Long = System.currentTimeMillis()): PinCheck {
+        val saltHex = prefs.getString(K_SALT, null) ?: return PinCheck(false)
+        val stored = prefs.getString(K_HASH, null) ?: return PinCheck(false)
+        val fails = prefs.getInt(K_FAIL, 0)
+        val at = prefs.getLong(K_FAIL_AT, 0L)
+        val wait = at + lockoutMs(fails) - now
+        if (fails >= 3 && wait > 0) {
+            android.util.Log.i("WanasPin", "verify blocked fails=$fails waitMs=$wait")
+            return PinCheck(false, wait)
+        }
         val salt = ByteArray(saltHex.length / 2) { saltHex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
-        val ok = hash(pin, salt) == stored
-        val fails = prefs.getInt(K_FAIL, 0) + if (ok) 0 else 1
-        prefs.edit().putInt(K_FAIL, if (ok) 0 else fails).apply()
-        android.util.Log.i("WanasPin", "verify ok=$ok fails=$fails")
-        return ok
+        if (hash(pin, salt) == stored) {
+            prefs.edit().putInt(K_FAIL, 0).putLong(K_FAIL_AT, 0L).apply()
+            android.util.Log.i("WanasPin", "verify ok=true fails=0")
+            return PinCheck(true)
+        }
+        val n = fails + 1
+        prefs.edit().putInt(K_FAIL, n).putLong(K_FAIL_AT, now).apply()
+        android.util.Log.i("WanasPin", "verify ok=false fails=$n lockoutMs=${lockoutMs(n)}")
+        return PinCheck(false, lockoutMs(n))
     }
 
     private fun hash(pin: String, salt: ByteArray): String {
@@ -68,9 +88,18 @@ class PinStore(private val context: Context) {
         return digest.joinToString("") { "%02x".format(it) }
     }
 
-    private companion object {
-        const val K_HASH = "wanas.pin.hash"
-        const val K_SALT = "wanas.pin.salt"
-        const val K_FAIL = "wanas.pin.fail"
+    companion object {
+        private const val K_HASH = "wanas.pin.hash"
+        private const val K_SALT = "wanas.pin.salt"
+        private const val K_FAIL = "wanas.pin.fail"
+        private const val K_FAIL_AT = "wanas.pin.fail.at"
+
+        /** نفس أرقام RN بالحرف: `lockoutMs` في lib/app-pin.ts. */
+        fun lockoutMs(fails: Int): Long = when {
+            fails < 3 -> 0L
+            fails < 5 -> 30_000L
+            fails < 7 -> 60_000L
+            else -> 300_000L
+        }
     }
 }
