@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.StoryEffects
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -53,7 +54,8 @@ class StoryEffectsTest {
             assertEquals("مجموعة $key", e.getString("group"), kt.group)
             assertEquals("لون تقييم $key", e.getString("swatch"), kt.swatch)
 
-            val fxRn = e.getJSONArray("fx")
+            // ٢٧ تأثير من غير fx خالص في RN، فالمفتاح مش موجود في الـJSON
+            val fxRn = e.optJSONArray("fx") ?: JSONArray()
             assertEquals("عدد fx في $key", fxRn.length(), kt.fx.size)
             for (j in 0 until fxRn.length()) {
                 assertEquals("fx $j في $key", fxRn.getString(j), kt.fx[j])
