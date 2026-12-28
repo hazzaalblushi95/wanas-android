@@ -228,6 +228,10 @@ fun ComposerSheet(
                                 busy = false
                                 progress = -1
                                 if (drained >= 1) {
+                                    app.wanas.sound.UiSounds.play(
+                                        context,
+                                        app.wanas.sound.UiSounds.Name.Publish,
+                                    )
                                     onPosted()
                                 } else {
                                     error = if (picked.isEmpty()) {

@@ -725,6 +725,7 @@ private fun WanasBottomBar(selected: Int, onSelect: (Int) -> Unit, badges: Map<I
 @Composable
 private fun BottomTab(item: TabItem, selected: Boolean, modifier: Modifier, badge: Int = 0, onClick: () -> Unit) {
     val c = LocalWanasColors.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     // تبديل التبويب بيتحرك في ٢٠٠ms بدل ما يقلب فجأة
     val tabBg by androidx.compose.animation.animateColorAsState(
         targetValue = if (selected) c.goldSoft else c.background,
@@ -740,7 +741,10 @@ private fun BottomTab(item: TabItem, selected: Boolean, modifier: Modifier, badg
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(tabBg)
-            .clickable(onClick = onClick)
+            .clickable {
+                app.wanas.sound.UiSounds.play(context, app.wanas.sound.UiSounds.Name.Tab)
+                onClick()
+            }
             .padding(vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {

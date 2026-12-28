@@ -369,7 +369,10 @@ fun PostCard(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-                    .clickable { onShare() }
+                    .clickable {
+                        app.wanas.sound.UiSounds.play(ctx, app.wanas.sound.UiSounds.Name.Share)
+                        onShare()
+                    }
                     .semantics { contentDescription = "مشاركة" }
                     .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,

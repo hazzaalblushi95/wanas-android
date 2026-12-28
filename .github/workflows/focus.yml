@@ -484,6 +484,17 @@ jobs:
             echo "TOUCH_CHECK ok=false"
             exit 1
           fi
+      - name: Check the sound guard (item 280)
+        if: always()
+        run: |
+          grep -aE "SOUND_GUARD|SOUND_FILES" logcat-suite.txt 2>/dev/null | tail -5 || true
+          if grep -aq "SOUND_GUARD ok=true" logcat-suite.txt; then
+            echo "SOUND_OK ok=true"
+          else
+            echo "SOUND_OK ok=false"
+            exit 1
+          fi
+
       - name: Check the motion durations (item 8)
         if: always()
         run: |
