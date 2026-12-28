@@ -892,6 +892,24 @@ jobs:
             fi
           done
           echo "PICKER_CHECK ok=true order=9 tap=1 drag=1 tip=1 dot=1 wired=1"
+      - name: Check the caption writer (item 19)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.AiCaptionTest; then
+            echo "AI_CAPTION skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "AI_CAPTION" logcat-suite.txt 2>/dev/null | sed 's/.*WanasAiCaption: //' | tail -6 || true
+          for m in "AI_CAPTION_TEXT ok=true tones=5" "AI_CAPTION_PARSE ok=true" "AI_CAPTION_SHEET ok=true" "AI_CAPTION_WIRED ok=true"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "AI_CAPTION_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "AI_CAPTION_CHECK ok=true text=1 parse=1 sheet=1 wired=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

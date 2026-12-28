@@ -68,6 +68,8 @@ fun ComposerSheet(
     /** ريميكس: الفيديو الأصلي وهاندل صاحبه — النشر بيربط بالأصل وبيكتب الكريدت (من غير تركيب). */
     remixOf: String? = null,
     remixHandle: String? = null,
+    /** حقن للاختبار: مولّد الكابشن. الافتراضي بيروح لدالة ai-chat على السيرفر. */
+    aiGenerate: (suspend (String) -> String?)? = null,
 ) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
@@ -77,6 +79,7 @@ fun ComposerSheet(
     var error by remember { mutableStateOf<String?>(null) }
     var picked by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var progress by remember { mutableIntStateOf(-1) }
+    var aiOpen by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(PostMedia.MAX),
@@ -203,6 +206,18 @@ fun ComposerSheet(
                 ) {
                     Text("ميديا", style = MaterialTheme.typography.labelLarge, color = c.text)
                 }
+                Spacer(Modifier.size(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(c.surface2)
+                        .clickable(enabled = !busy) { aiOpen = true }
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .semantics { contentDescription = "اكتبلي كابشن" }
+                        .testTag("composer-ai-caption"),
+                ) {
+                    Text("كابشن ذكي", style = MaterialTheme.typography.labelLarge, color = c.goldText)
+                }
                 Spacer(Modifier.weight(1f))
                 val canPost = text.isNotBlank() || picked.isNotEmpty() || sharedPost != null
                 Box(
@@ -290,5 +305,18 @@ fun ComposerSheet(
             }
             Spacer(Modifier.height(18.dp))
         }
+        // شيت «اكتبلي كابشن» — Dialog فبيطفو فوق الشيت (زي Modal في RN)
+        AiCaptionSheet(
+            visible = aiOpen,
+            seed = text,
+            onClose = { aiOpen = false },
+            onPick = {
+                text = it
+                aiOpen = false
+            },
+            generate = aiGenerate ?: { prompt ->
+                withContext(Dispatchers.IO) { client.aiChat(listOf("user" to prompt)) }
+            },
+        )
     }
 }
