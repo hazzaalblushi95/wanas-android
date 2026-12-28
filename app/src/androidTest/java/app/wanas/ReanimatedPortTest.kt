@@ -158,7 +158,8 @@ class ReanimatedPortTest {
                                 )
                             }
                         }
-                        repeat(8) {
+                        // لازم المحتوى يطول الشاشة، وإلا مفيش سكرول أصلاً (اتقاست offset=0)
+                        repeat(16) {
                             Box(Modifier.fillMaxWidth().height(80.dp).background(Color(0xFF102040)))
                         }
                     }
