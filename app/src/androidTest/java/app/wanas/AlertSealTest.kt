@@ -177,7 +177,7 @@ class AlertSealTest {
         rule.onNodeWithText("ونسة جديدة").assertExists()
         rule.onNodeWithText("من نورة").assertExists()
         rule.onNodeWithText("٣د").assertExists()
-        Log.i(tag, "ALERT_SEAL_ROW ok=true corner=1 seal=${s.width.value}x${s.height.value}")
+        Log.i(tag, "ALERT_SEAL_ROW ok=true corner=1 seal=${(s.right.value - s.left.value)}x${(s.bottom.value - s.top.value)}")
     }
 
     @Test

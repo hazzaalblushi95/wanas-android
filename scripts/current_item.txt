@@ -1,1 +1,2 @@
-ITEM=21 CLASSES=app.wanas.AlertSealTest
+ITEM=21
+CLASSES=app.wanas.AlertSealTest
