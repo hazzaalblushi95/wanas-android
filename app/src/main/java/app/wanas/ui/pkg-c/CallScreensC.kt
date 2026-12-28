@@ -176,7 +176,7 @@ private fun CallScreen(client: SupabaseClient, onBack: () -> Unit, peerId: Strin
                     style = MaterialTheme.typography.titleMedium,
                     color = c.text,
                 )
-                peer?.username?.let { LtrLtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
+                peer?.username?.let { LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
             }
 
             Spacer(Modifier.height(10.dp))

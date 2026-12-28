@@ -126,7 +126,7 @@ fun PeopleListScreen(client: SupabaseClient, kind: String, onBack: () -> Unit) {
                                 color = c.text,
                             )
                             p.username?.let {
-                                LtrLtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                                LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
                             }
                         }
                         val following = kind == "following"

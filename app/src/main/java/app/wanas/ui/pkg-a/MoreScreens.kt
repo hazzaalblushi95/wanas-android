@@ -405,7 +405,7 @@ fun ThankCardScreen(client: SupabaseClient, onBack: () -> Unit) {
                             maxLines = 1,
                         )
                         p.username?.let {
-                            LtrLtrText("@" + it, style = MaterialTheme.typography.labelSmall, color = c.muted)
+                            LtrText("@" + it, style = MaterialTheme.typography.labelSmall, color = c.muted)
                         }
                     }
                     if (target?.id == p.id) {

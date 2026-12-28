@@ -412,7 +412,7 @@ fun SquadIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = nul
                                             maxLines = 1,
                                         )
                                         mem.username?.let {
-                                            LtrLtrText("@" + it, style = MaterialTheme.typography.labelSmall, color = c.muted)
+                                            LtrText("@" + it, style = MaterialTheme.typography.labelSmall, color = c.muted)
                                         }
                                     }
                                     Text(
