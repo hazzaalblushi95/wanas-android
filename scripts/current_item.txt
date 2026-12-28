@@ -1,3 +1,3 @@
-# نطاق الران الحالي: بند ٢٦١ — غلاف الركن + فلاتر منشوراتي.
+# نطاق الران الحالي: بند ٢٦١ — غلاف + فلاتر + أصدقاء.
 ITEM=261
-CLASSES=app.wanas.ProfileExtrasTest
+CLASSES=app.wanas.ProfileExtrasTest,app.wanas.FriendsTest
