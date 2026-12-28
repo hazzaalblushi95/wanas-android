@@ -802,6 +802,24 @@ jobs:
             echo "REMIX_COMPOSE_CHECK ok=false"
             exit 1
           fi
+      - name: Check the reaction burst moves (row 596)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ReactionBurstTest; then
+            echo "BURST skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "BURST" logcat-suite.txt 2>/dev/null | sed 's/.*WanasBurst: //' | tail -6 || true
+          for m in "BURST_RECIPES ok=true types=9" "BURST ok=true types=9 motion=1 done=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "BURST_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "BURST_CHECK ok=true types=9 motion=1 done=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

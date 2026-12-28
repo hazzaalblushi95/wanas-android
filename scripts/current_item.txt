@@ -1,2 +1,2 @@
-ITEM=605
-CLASSES=app.wanas.RemixComposeTest
+ITEM=596
+CLASSES=app.wanas.ReactionBurstTest
