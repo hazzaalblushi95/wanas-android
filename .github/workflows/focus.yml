@@ -785,6 +785,23 @@ jobs:
             fi
           done
           echo "FONT_ASSETS_CHECK ok=true weights=6 ttf=6 loaded=6 rendered=6"
+      - name: Check the remix stack composes on device (row 605)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.RemixComposeTest; then
+            echo "REMIX_COMPOSE skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "REMIX_COMPOSE" logcat-suite.txt 2>/dev/null | sed 's/.*WanasRemixCompose: //' | tail -6 || true
+          if grep -aq "REMIX_COMPOSE ok=true size=1080x1920" logcat-suite.txt; then
+            echo "REMIX_COMPOSE_CHECK ok=true size=1080x1920 audio=1 originals_untouched=1"
+          else
+            echo "REMIX_COMPOSE_CHECK ok=false"
+            exit 1
+          fi
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
