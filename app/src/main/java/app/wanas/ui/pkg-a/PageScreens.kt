@@ -156,7 +156,7 @@ private fun PageRowItem(pg: PageRow, onOpen: (String) -> Unit) {
                     VerifiedBadge(tone = "yellow", size = 14.dp)
                 }
             }
-            LtrText(
+            LtrLtrText(
                 "@" + pg.handle + (pg.category?.let { " · " + it } ?: ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
@@ -270,7 +270,7 @@ private fun PageDetailA(client: SupabaseClient, pageId: String, onBack: () -> Un
                                             VerifiedBadge(tone = "yellow", size = 15.dp)
                                         }
                                     }
-                                    LtrText(
+                                    LtrLtrText(
                                         "@" + pg.handle + " · " + (pg.category ?: StringsA.Page.category),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = c.muted,
@@ -488,7 +488,7 @@ fun PageNewScreen(client: SupabaseClient, onBack: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 PkgCard {
                     Text(pg.name, style = MaterialTheme.typography.bodyMedium, color = c.text)
-                    LtrText("@" + pg.handle, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    LtrLtrText("@" + pg.handle, style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }
             }
             Spacer(Modifier.height(24.dp))

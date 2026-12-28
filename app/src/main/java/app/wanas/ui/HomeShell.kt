@@ -663,7 +663,7 @@ private fun HomeTab(
                             Column {
                                 Text(r.name, style = MaterialTheme.typography.bodyMedium, color = c.text)
                                 if (r.username.isNotEmpty()) {
-                                    Text(
+                                    LtrText(
                                         "@" + r.username,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = c.muted,

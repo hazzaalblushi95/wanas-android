@@ -1,5 +1,7 @@
 package app.wanas.ui.pkg_c
 
+import app.wanas.ui.LtrText
+
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -474,7 +476,7 @@ fun AccountContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = nu
             CCard {
                 Text(name ?: StringsC.t("account.noProfile"), style = MaterialTheme.typography.titleMedium, color = c.text)
                 username?.let {
-                    Text("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }
                 stats?.let { s ->
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

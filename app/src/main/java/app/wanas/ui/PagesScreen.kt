@@ -245,7 +245,7 @@ fun PagesScreen(client: SupabaseClient, onBack: () -> Unit) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(pg.name, style = MaterialTheme.typography.bodyMedium, color = c.text)
-                        Text(
+                        LtrText(
                             "@" + pg.handle + (pg.category?.let { " · " + it } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
                             color = c.muted,
@@ -278,7 +278,7 @@ fun PagesScreen(client: SupabaseClient, onBack: () -> Unit) {
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(pg.name, style = MaterialTheme.typography.bodyMedium, color = c.text)
-                        Text(
+                        LtrText(
                             "@" + pg.handle + (pg.category?.let { " · " + it } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
                             color = c.muted,

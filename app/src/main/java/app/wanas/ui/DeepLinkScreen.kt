@@ -154,7 +154,7 @@ fun PublicProfileScreen(
                     color = c.text,
                 )
                 if (!p.username.isNullOrBlank()) {
-                    Text("@" + p.username, style = MaterialTheme.typography.bodySmall, color = c.goldText)
+                    LtrText("@" + p.username, style = MaterialTheme.typography.bodySmall, color = c.goldText)
                 }
                 if (!p.bio.isNullOrBlank()) {
                     Spacer(Modifier.height(8.dp))

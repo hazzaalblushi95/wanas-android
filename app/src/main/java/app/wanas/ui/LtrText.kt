@@ -46,10 +46,11 @@ fun LtrText(
     color: Color,
     modifier: Modifier = Modifier,
     maxLines: Int = 1,
+    fontSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
 ) {
     Text(
         text = ltr(text),
-        style = style,
+        style = if (fontSize == androidx.compose.ui.unit.TextUnit.Unspecified) style else style.copy(fontSize = fontSize),
         color = color,
         modifier = modifier,
         maxLines = maxLines,

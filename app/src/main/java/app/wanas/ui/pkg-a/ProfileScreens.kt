@@ -469,7 +469,7 @@ fun PeopleListScreen(client: SupabaseClient, onBack: () -> Unit) {
                                 maxLines = 1,
                             )
                             p.username?.let {
-                                LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                                LtrLtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
                             }
                         }
                         if (tab != "friends") {
@@ -639,7 +639,7 @@ fun FriendsScreen(client: SupabaseClient, onBack: () -> Unit) {
                                     maxLines = 1,
                                 )
                                 p?.username?.let {
-                                    LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                                    LtrLtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
                                 }
                             }
                             Text(
@@ -697,7 +697,7 @@ fun FriendsScreen(client: SupabaseClient, onBack: () -> Unit) {
                                     }
                                 }
                                 p.username?.let {
-                                    LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                                    LtrLtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
                                 }
                             }
                         }
@@ -738,7 +738,7 @@ fun FriendsScreen(client: SupabaseClient, onBack: () -> Unit) {
                                     maxLines = 1,
                                 )
                                 p.username?.let {
-                                    LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                                    LtrLtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
                                 }
                             }
                             Text(

@@ -131,7 +131,7 @@ fun VideoTab(client: SupabaseClient) {
                             Text(post.authorName, style = MaterialTheme.typography.titleSmall, color = Color.White)
                             Spacer(Modifier.width(8.dp))
                             post.authorUsername?.let { handle ->
-                                LtrText(
+                                LtrLtrText(
                                     "@" + handle,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.White.copy(alpha = 0.7f),

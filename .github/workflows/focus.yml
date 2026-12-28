@@ -25,6 +25,16 @@ jobs:
           gradle-version: "8.9"
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx3g"
+      - name: Latin text audit (item 596) - every username and handle goes through LtrText
+        run: |
+          python3 scripts/ltr_audit.py | tee /tmp/ltr.log
+          if grep -q "LTR_AUDIT" /tmp/ltr.log && grep -q "concat=0" /tmp/ltr.log; then
+            echo "LTR_AUDIT ok=true"
+          else
+            echo "LTR_AUDIT ok=false"
+            exit 1
+          fi
+
       - name: Compile the instrumentation tests (catches test-code errors before the emulator)
         run: gradle :app:assembleDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g"
       - uses: actions/upload-artifact@v4

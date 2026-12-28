@@ -621,7 +621,7 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(p.name, style = MaterialTheme.typography.bodyMedium, color = c.text)
-                            p.username?.let { LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
+                            p.username?.let { LtrLtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
                         }
                         ActionPill(StringsC.t("council.approve"), true, !busy, "اقبل ${p.username ?: p.name}") {
                             perform({ api.joinDecide(roomId, p.userId, true) }) { requests = requests.filterNot { it.userId == p.userId } }
@@ -694,7 +694,7 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
                                 color = c.text,
                             )
                             person.username?.let {
-                                LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                                LtrLtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
                             }
                         }
                         if (person.id in invited) {
@@ -1132,7 +1132,7 @@ private fun MemberList(
                         style = MaterialTheme.typography.bodyMedium,
                         color = c.text,
                     )
-                    p.username?.let { LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
+                    p.username?.let { LtrLtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
                 }
                 if (p.userId == hostId) {
                     Text(StringsC.t("council.host"), style = MaterialTheme.typography.bodySmall, color = c.goldText, fontSize = 10.sp)

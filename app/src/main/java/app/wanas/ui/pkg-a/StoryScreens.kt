@@ -100,7 +100,7 @@ private fun StoryCard(
                         maxLines = 1,
                     )
                     authorUsername?.let {
-                        LtrText("@" + it, style = MaterialTheme.typography.labelSmall, color = c.muted)
+                        LtrLtrText("@" + it, style = MaterialTheme.typography.labelSmall, color = c.muted)
                     }
                 }
             }

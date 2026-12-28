@@ -238,7 +238,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                     }
                     handle?.let {
                         Spacer(Modifier.height(2.dp))
-                        LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                        LtrLtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
                     }
                     me?.bio?.takeIf { it.isNotBlank() }?.let {
                         Spacer(Modifier.height(6.dp))

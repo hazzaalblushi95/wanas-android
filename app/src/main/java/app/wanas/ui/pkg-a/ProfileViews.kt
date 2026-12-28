@@ -130,7 +130,7 @@ private fun UserProfileBody(
                                 }
                             }
                             profile.username?.let {
-                                LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                                LtrLtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
                             }
                         }
                     }
@@ -477,7 +477,7 @@ fun ProfileExtrasScreen(client: SupabaseClient, onBack: () -> Unit) {
                                     }
                                 }
                                 p.username?.let {
-                                    LtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+                                    LtrLtrText("@" + it, style = MaterialTheme.typography.bodySmall, color = c.muted)
                                 }
                             }
                         }
@@ -631,7 +631,7 @@ fun MyCardScreen(client: SupabaseClient, onBack: () -> Unit) {
                             }
                         }
                         p.username?.let {
-                            LtrText("@" + it, style = MaterialTheme.typography.bodyMedium, color = c.muted)
+                            LtrLtrText("@" + it, style = MaterialTheme.typography.bodyMedium, color = c.muted)
                         }
                         p.bio?.takeIf { it.isNotBlank() }?.let {
                             Spacer(Modifier.height(8.dp))
