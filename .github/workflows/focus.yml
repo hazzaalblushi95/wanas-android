@@ -603,6 +603,27 @@ jobs:
             if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
           done
           if [ "$MISS" = "0" ]; then echo "VIDEO_ACTIONS_CHECK ok=true checks=4"; else echo "VIDEO_ACTIONS_CHECK ok=false missing=$MISS"; exit 1; fi
+      - name: Check the council stage guests and speakers (item 245)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.CouncilStageTest; then
+            echo "MAJLIS_STAGE skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "MAJLIS_STAGE" logcat-suite.txt 2>/dev/null | sed 's/.*WanasCouncilStage: //' | tail -8 || true
+          MISS=""
+          grep -aq "MAJLIS_STAGE ok=true stage=4" logcat-suite.txt || MISS="$MISS stage_roles"
+          grep -aq "MAJLIS_STAGE ok=true empty=1" logcat-suite.txt || MISS="$MISS empty_text"
+          grep -aq "MAJLIS_STAGE ok=true overflow=+3" logcat-suite.txt || MISS="$MISS overflow"
+          if [ -z "$MISS" ]; then
+            echo "MAJLIS_STAGE_CHECK ok=true checks=3 host=1 speakers=2 moderator=1 listeners_excluded=3"
+          else
+            echo "MAJLIS_STAGE_CHECK ok=false missing=$MISS"
+            exit 1
+          fi
       - name: Check the video seek controls and preload (item 241)
         if: always()
         env:

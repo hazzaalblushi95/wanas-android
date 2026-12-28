@@ -45,6 +45,8 @@ internal data class CouncilPerson(
     val name: String,
     val username: String?,
     val avatar: String?,
+    /** دور العضو في المجلس: host · moderator · speaker · listener (زي majlis_members.role) */
+    val role: String = "listener",
 )
 
 internal data class CouncilMessage(
@@ -357,18 +359,23 @@ internal class CouncilApi(private val ctx: Context) {
     fun members(roomId: String): List<CouncilPerson> {
         val (code, text) = req(
             "GET",
-            "/rest/v1/majlis_members?select=room_id,user_id,left_at&room_id=eq.$roomId&left_at=is.null&limit=500",
+            "/rest/v1/majlis_members?select=room_id,user_id,role,left_at&room_id=eq.$roomId&left_at=is.null&limit=500",
         )
         if (code != 200) return emptyList()
         val a = arr(text)
         val ids = ArrayList<String>()
+        val roles = HashMap<String, String>()
         for (i in 0 until a.length()) {
-            val uid = a.optJSONObject(i)?.optString("user_id").orEmpty()
-            if (uid.isNotEmpty()) ids.add(uid)
+            val o = a.optJSONObject(i) ?: continue
+            val uid = o.optString("user_id")
+            if (uid.isEmpty()) continue
+            ids.add(uid)
+            roles[uid] = o.optString("role").ifEmpty { "listener" }
         }
         val people = profiles(ids)
         return ids.map { uid ->
-            people[uid] ?: CouncilPerson(uid, "ونس", null, null)
+            val p = people[uid] ?: CouncilPerson(uid, "ونس", null, null)
+            p.copy(role = roles[uid] ?: p.role)
         }
     }
 

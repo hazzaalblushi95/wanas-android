@@ -823,7 +823,7 @@ private fun Avatar(name: String, url: String?, size: Int, ring: Boolean = false)
 }
 
 @Composable
-private fun Stage(
+internal fun Stage(
     info: CouncilInfo?,
     members: List<CouncilPerson>,
     me: String?,
@@ -832,7 +832,11 @@ private fun Stage(
     avatarUrl: (String?) -> String?,
 ) {
     val c = LocalWanasColors.current
-    val shown = members.take(7)
+    // المسرح = المضيف + المشرفين + المتحدثين بس (زي RN) — المستمعين في المدرّج
+    val onStage = members.filter {
+        it.role == "host" || it.role == "moderator" || it.role == "speaker"
+    }
+    val shown = onStage.take(7)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -845,11 +849,15 @@ private fun Stage(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (info != null) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val hostLabel = info.hostName + " · مضيف"
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.semantics { contentDescription = "على المسرح " + hostLabel },
+                ) {
                     Avatar(name = info.hostName, url = avatarUrl(info.hostAvatar), size = 56, ring = true)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        info.hostName,
+                        hostLabel,
                         style = MaterialTheme.typography.bodySmall,
                         color = c.goldText,
                         maxLines = 1,
@@ -859,11 +867,21 @@ private fun Stage(
             }
             shown.forEach { p ->
                 if (info == null || p.userId != info.hostId) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val who = if (me != null && p.userId == me) "انت" else p.name
+                    // نفس لواحق الأدوار في RN: «· مضيف» و«· مشرف»
+                    val label = when (p.role) {
+                        "host" -> who + " · مضيف"
+                        "moderator" -> who + " · مشرف"
+                        else -> who
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.semantics { contentDescription = "على المسرح " + label },
+                    ) {
                         Avatar(name = p.name, url = avatarUrl(p.avatar), size = 44, ring = p.userId in speakers)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            if (me != null && p.userId == me) "انت" else p.name,
+                            label,
                             style = MaterialTheme.typography.bodySmall,
                             color = c.muted,
                             maxLines = 1,
@@ -872,13 +890,27 @@ private fun Stage(
                     }
                 }
             }
-            if (members.size > shown.size) {
+            if (onStage.size > shown.size) {
                 Text(
-                    "+" + arNum(members.size - shown.size),
+                    "+" + arNum(onStage.size - shown.size),
                     style = MaterialTheme.typography.labelLarge,
                     color = c.muted,
+                    modifier = Modifier.semantics {
+                        contentDescription = "باقي على المسرح " + arNum(onStage.size - shown.size)
+                    },
                 )
             }
+        }
+        if (onStage.isEmpty()) {
+            Text(
+                "مفيش متحدثين على المرسح لسه",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .semantics { contentDescription = "المسرح فاضي" },
+            )
         }
         if (picked != null) {
             Spacer(Modifier.height(10.dp))
