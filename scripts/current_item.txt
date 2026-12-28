@@ -1,2 +1,2 @@
 ITEM=596
-CLASSES=app.wanas.ReactionBurstTest
+CLASSES=app.wanas.ReanimatedPortTest
