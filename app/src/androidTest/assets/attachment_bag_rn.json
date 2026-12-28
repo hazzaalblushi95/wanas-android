@@ -1,0 +1,123 @@
+{
+ "kinds": [
+  "image",
+  "camera",
+  "video",
+  "file",
+  "location",
+  "contact",
+  "audio",
+  "poll",
+  "stamp",
+  "scheduled",
+  "temporary",
+  "translate"
+ ],
+ "options": [
+  {
+   "kind": "image",
+   "label": "صورة",
+   "emoji": "🖼"
+  },
+  {
+   "kind": "camera",
+   "label": "كاميرا",
+   "emoji": "📷"
+  },
+  {
+   "kind": "video",
+   "label": "فيديو",
+   "emoji": "🎬"
+  },
+  {
+   "kind": "file",
+   "label": "ملف",
+   "emoji": "📄"
+  },
+  {
+   "kind": "location",
+   "label": "موقعي",
+   "emoji": "📍"
+  },
+  {
+   "kind": "contact",
+   "label": "جهة اتصال",
+   "emoji": "👤"
+  },
+  {
+   "kind": "scheduled",
+   "label": "رسالة مجدولة",
+   "emoji": "🕒"
+  },
+  {
+   "kind": "temporary",
+   "label": "رسالة مؤقتة",
+   "emoji": "⏱"
+  },
+  {
+   "kind": "translate",
+   "label": "ترجمة قبل الإرسال",
+   "emoji": "🌐"
+  }
+ ],
+ "accent": {
+  "image": {
+   "icon": "image-outline",
+   "color": "#F2C85B"
+  },
+  "camera": {
+   "icon": "camera-outline",
+   "color": "#E8923A"
+  },
+  "video": {
+   "icon": "videocam-outline",
+   "color": "#E0607E"
+  },
+  "file": {
+   "icon": "document-outline",
+   "color": "#5B9BE6"
+  },
+  "location": {
+   "icon": "location-outline",
+   "color": "#3CC59B"
+  },
+  "contact": {
+   "icon": "person-outline",
+   "color": "#A66BDF"
+  },
+  "scheduled": {
+   "icon": "time-outline",
+   "color": "#F2C85B"
+  },
+  "temporary": {
+   "icon": "timer-outline",
+   "color": "#E07A4F"
+  },
+  "translate": {
+   "icon": "language-outline",
+   "color": "#38C1C9"
+  }
+ },
+ "onceSeconds": [
+  10,
+  15,
+  30,
+  60
+ ],
+ "scheduledMinutes": [
+  1,
+  10,
+  60,
+  1440
+ ],
+ "temporary": [
+  {
+   "value": "01:00:00",
+   "label": "تختفي بعد ساعة"
+  },
+  {
+   "value": "24:00:00",
+   "label": "تختفي بعد يوم"
+  }
+ ]
+}

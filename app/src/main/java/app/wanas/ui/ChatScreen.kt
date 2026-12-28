@@ -54,11 +54,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import app.wanas.data.ChatMessage
 import app.wanas.data.Conversation
 import app.wanas.data.RealtimeWatcher
+import app.wanas.data.AttachmentBag
+import app.wanas.data.BagContact
+import app.wanas.data.BagKind
+import app.wanas.data.BagLocation
+import app.wanas.data.BagPayload
+import app.wanas.data.PickedMedia
 import app.wanas.data.SupabaseClient
 import app.wanas.data.TypingSignal
 import kotlinx.coroutines.Dispatchers
@@ -129,6 +138,61 @@ fun ChatScreen(
             sending = false
             reload()
         }
+    }
+
+    // «الحقيبة» (بند ٢١): الشيت بيطلب ملف، إحنا بنفتح المنتقي ونرجّع النتيجة ليه
+    var bagOpen by remember { mutableStateOf(false) }
+    var bagPending by remember { mutableStateOf<kotlinx.coroutines.CompletableDeferred<PickedMedia?>?>(null) }
+
+    fun pickedFromUri(uri: android.net.Uri?): PickedMedia? {
+        if (uri == null) return null
+        val mime = context.contentResolver.getType(uri) ?: "application/octet-stream"
+        val name = uri.lastPathSegment?.substringAfterLast('/') ?: "ملف"
+        val size = runCatching {
+            context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length }
+        }.getOrNull()
+        return PickedMedia(uri.toString(), name, mime, size)
+    }
+
+    val bagImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val d = bagPending
+        bagPending = null
+        d?.complete(pickedFromUri(uri))
+    }
+    val bagFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val d = bagPending
+        bagPending = null
+        d?.complete(pickedFromUri(uri))
+    }
+
+    suspend fun sendFromBag(p: BagPayload) {
+        if (p.kind == BagKind.scheduled) {
+            val at = p.scheduledAt?.let {
+                runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull()
+            } ?: throw IllegalStateException("حدد موعد الإرسال الأول")
+            scheduled.add(peerId, p.body, at)
+            android.util.Log.i("WanasBag", "BAG_SENT kind=scheduled at=$at")
+            return
+        }
+        var url: String? = null
+        val m = p.media
+        if (m != null) {
+            val bytes = withContext(Dispatchers.IO) {
+                context.contentResolver.openInputStream(android.net.Uri.parse(m.uri))?.use { it.readBytes() }
+            } ?: throw IllegalStateException("مقدرناش نقرا الملف")
+            val ext = m.name.substringAfterLast('.', "bin")
+            url = withContext(Dispatchers.IO) { client.uploadDmMedia(bytes, ext, m.mime) }
+                ?: throw IllegalStateException("الرفع فشل")
+        }
+        val body = AttachmentBag.bodyFor(p)
+        val type = AttachmentBag.mediaTypeFor(p)
+        val ok = withContext(Dispatchers.IO) { client.sendMessage(peerId, body, replyTo?.id, type, url) }
+        if (!ok) throw IllegalStateException(client.lastSendError ?: "مقدرناش نبعت الرسالة")
+        android.util.Log.i(
+            "WanasBag",
+            "BAG_SENT kind=${p.kind.key} type=$type media=${url != null} once=${p.onceView} secs=${p.onceSeconds} disappear=${p.disappearAfter}",
+        )
+        reload()
     }
 
     // قائمة الضغطة الطويلة: ردّ / تثبيت / تمييز / تحويل
@@ -538,6 +602,48 @@ fun ChatScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("\uD83D\uDCCE", fontSize = 16.sp)
+                }
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(theme.inputBg)
+                        .clickable(enabled = !sending) { bagOpen = true }
+                        .testTag("bag-open")
+                        .semantics { contentDescription = "الحقيبة" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("\uD83C\uDF92", fontSize = 16.sp)
+                }
+                if (bagOpen) {
+                    Dialog(
+                        onDismissRequest = { bagOpen = false },
+                        properties = DialogProperties(usePlatformDefaultWidth = false),
+                    ) {
+                        AttachmentBagSheet(
+                            visible = true,
+                            onClose = { bagOpen = false },
+                            onSend = { payload -> sendFromBag(payload) },
+                            sending = sending,
+                            pickMedia = { k ->
+                                val d = kotlinx.coroutines.CompletableDeferred<PickedMedia?>()
+                                bagPending = d
+                                when (k) {
+                                    BagKind.image, BagKind.camera ->
+                                        bagImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                    BagKind.video -> bagFile.launch(arrayOf("video/*"))
+                                    BagKind.audio -> bagFile.launch(arrayOf("audio/*"))
+                                    else -> bagFile.launch(arrayOf("*/*"))
+                                }
+                                d.await()
+                            },
+                            // مفيش أذونات موقع/جهات اتصال في المانيفست، فالشيت بيقول نفس رسالة RN
+                            locate = { null as BagLocation? },
+                            contacts = { emptyList<BagContact>() },
+                            translate = { null },
+                        )
+                    }
                 }
                 Spacer(Modifier.width(6.dp))
                 OutlinedTextField(

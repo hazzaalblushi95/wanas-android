@@ -1,2 +1,2 @@
-ITEM=21
-CLASSES=app.wanas.AlertSealTest
+ITEM=22
+CLASSES=app.wanas.AttachmentBagTest

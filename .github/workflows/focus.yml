@@ -928,6 +928,24 @@ jobs:
             fi
           done
           echo "ALERT_SEAL_CHECK ok=true kinds=13 pixels=1 row=1 wired=1"
+      - name: Check the attachment bag (item 21)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.AttachmentBagTest; then
+            echo "BAG skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "BAG_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasBag: //' | tail -8 || true
+          for m in "BAG_OPTIONS ok=true options=9 accent=9" "BAG_RULES ok=true" "BAG_TEMPORARY ok=true" "BAG_ONCE ok=true" "BAG_IN_CHAT ok=true"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "BAG_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "BAG_CHECK ok=true options=9 rules=1 temporary=1 once=1 wired=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
