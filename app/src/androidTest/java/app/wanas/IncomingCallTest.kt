@@ -140,6 +140,38 @@ class IncomingCallTest {
         Log.i(tag, "CALL_SIGNAL_PARSE ok=true kinds=5 unknown=0 self=1 blocked=1 busy=1 ring=1")
     }
 
+    @Test
+    fun theRingPlaysTheRealFileAndVibrates() {
+        // الملف نفسه اللي في RN اتحط في res/raw — بنتأكد إنه موجود وبيتشغّل فعلًا
+        val stream = ctx.resources.openRawResource(app.wanas.R.raw.ring)
+        val bytes = stream.use { it.readBytes().size }
+        var player: android.media.MediaPlayer? = null
+        var playing = false
+        try {
+            player = app.wanas.data.CallRing.play(ctx)
+            for (i in 0 until 30) {
+                if (player?.isPlaying == true) { playing = true; break }
+                Thread.sleep(100)
+            }
+            Log.i(
+                tag,
+                "CALL_RING sound_bytes=" + bytes + " playing=" + playing +
+                    " looping=" + (player?.isLooping == true),
+            )
+            assertTrue("نغمة الرنين لازم تكون في التطبيق", bytes > 10_000)
+            assertTrue("النغمة لازم تتشغّل فعلًا", playing)
+            assertTrue("النغمة بتتكرر", player?.isLooping == true)
+        } finally {
+            app.wanas.data.CallRing.stop(player)
+        }
+        assertEquals(listOf(0L, 600L, 700L), app.wanas.data.CallRing.PATTERN.toList())
+        val has = app.wanas.data.CallRing.vibrator(ctx)?.hasVibrator() == true
+        app.wanas.data.CallRing.vibrate(ctx)
+        app.wanas.data.CallRing.stopVibrate(ctx)
+        Log.i(tag, "CALL_RING vibrator=$has pattern=" + app.wanas.data.CallRing.PATTERN.joinToString(","))
+        Log.i(tag, "CALL_RING ok=true sound=1 looping=1 pattern=0,600,700 vibrator=$has")
+    }
+
     /** توكين حساب تاني من غير ما نلمس جلسة التطبيق. */
     private fun tokenFor(email: String, password: String): Pair<String, String> {
         val body = JSONObject().put("email", email).put("password", password)

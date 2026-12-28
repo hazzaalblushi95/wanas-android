@@ -198,6 +198,26 @@ fun IncomingCallHost(client: SupabaseClient) {
         onDispose { signals.close() }
     }
 
+    // النغمة والاهتزاز بيشتغلوا مع ظهور الشاشة وبيقفوا أول ما تتحل (رد/رفض/فايتة)
+    val ringPlayer = remember { androidx.compose.runtime.mutableStateOf<android.media.MediaPlayer?>(null) }
+    LaunchedEffect(incoming) {
+        val cur = incoming
+        if (cur != null) {
+            ringPlayer.value = app.wanas.data.CallRing.play(context)
+            app.wanas.data.CallRing.vibrate(context)
+        } else {
+            app.wanas.data.CallRing.stop(ringPlayer.value)
+            ringPlayer.value = null
+            app.wanas.data.CallRing.stopVibrate(context)
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            app.wanas.data.CallRing.stop(ringPlayer.value)
+            app.wanas.data.CallRing.stopVibrate(context)
+        }
+    }
+
     val ring = incoming ?: return
     val me = client.userId ?: ""
     IncomingCallScreen(

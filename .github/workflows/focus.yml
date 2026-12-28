@@ -621,8 +621,9 @@ jobs:
           grep -aq "CALL_INCOMING ok=true timeout=1" logcat-suite.txt || MISS="$MISS missed"
           grep -aq "CALL_SIGNAL_PARSE ok=true kinds=5" logcat-suite.txt || MISS="$MISS parse"
           grep -aq "CALL_SIGNAL_LIVE ok=true" logcat-suite.txt || MISS="$MISS live_ring"
+          grep -aq "CALL_RING ok=true sound=1" logcat-suite.txt || MISS="$MISS ringtone"
           if [ -z "$MISS" ]; then
-            echo "CALL_INCOMING_CHECK ok=true checks=4 screen=1 missed=1 parse=5 live=1"
+            echo "CALL_INCOMING_CHECK ok=true checks=5 screen=1 missed=1 parse=5 live=1 ring=1"
           else
             echo "CALL_INCOMING_CHECK ok=false missing=$MISS"
             exit 1
