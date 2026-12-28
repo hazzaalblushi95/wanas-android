@@ -135,7 +135,7 @@ class CallSignals(
         fun parseEnvelope(text: String): CallSignal? = try {
             val payload = JSONObject(text).optJSONObject("payload")
                 ?.optJSONObject("payload") ?: return null
-            parseSignal(payload.toString())
+            CallSignal.parse(payload.toString())
         } catch (e: Exception) {
             Log.e(TAG, "CALLS_PARSE " + e.message)
             null
