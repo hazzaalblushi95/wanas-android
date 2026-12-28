@@ -17,13 +17,16 @@ object Nav {
  * HomeShell بيسمع الحالة دي ويفتح الشيت بالمرجع.
  */
 object ComposerRequest {
-    var remixPost by androidx.compose.runtime.mutableStateOf<Pair<String, String?>?>(null)
+    private val state = androidx.compose.runtime.mutableStateOf<Pair<String, String?>?>(null)
+
+    /** بيتقرا جوه الكومبوزيشن — أي تغيير بيعيد الرسم. */
+    val remixPost: Pair<String, String?>? get() = state.value
 
     fun openRemix(postId: String, handle: String?) {
-        remixPost = postId to handle
+        state.value = postId to handle
     }
 
     fun clear() {
-        remixPost = null
+        state.value = null
     }
 }
