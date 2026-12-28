@@ -170,7 +170,7 @@ fun ChatScreen(
             val at = p.scheduledAt?.let {
                 runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull()
             } ?: throw IllegalStateException("حدد موعد الإرسال الأول")
-            scheduled.add(peerId, p.body, at)
+            app.wanas.data.ScheduledStore(context.applicationContext).add(peerId, p.body, at)
             android.util.Log.i("WanasBag", "BAG_SENT kind=scheduled at=$at")
             return
         }
