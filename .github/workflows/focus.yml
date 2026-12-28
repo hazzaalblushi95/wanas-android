@@ -84,6 +84,12 @@ jobs:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         run: python3 scripts/seed_dm_image.py
+      - name: Seed one reaction so the who-reacted sheet has real rows
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_reaction.py
       - name: Seed a memory post (one year ago today)
         continue-on-error: true
         env:
