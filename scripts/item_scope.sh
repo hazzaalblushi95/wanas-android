@@ -19,7 +19,8 @@ ITEM_FILE="${ITEM_FILE:-scripts/current_item.txt}"
 ITEM="$(grep -m1 '^ITEM=' "$ITEM_FILE" 2>/dev/null | cut -d= -f2- | tr -d '\r')"
 CLASSES="$(grep -m1 '^CLASSES=' "$ITEM_FILE" 2>/dev/null | cut -d= -f2- | tr -d '\r')"
 ITEM="${ITEM:-unknown}"
-CLASSES="${CLASSES:-full}"
+# فاضي أو smoke = دخان بس (TouchTargetTest). full = السويت كله. غير كده = قائمة كلاسات البند.
+CLASSES="${CLASSES:-smoke}"
 [ "${INSTR_FULL:-0}" = "1" ] && CLASSES="full"
 
 SMOKE_CLASS="app.wanas.TouchTargetTest"
@@ -34,6 +35,10 @@ scope_label() {
 run_classes() {
   if [ "$CLASSES" = "full" ]; then
     echo "$FULL_CLASSES"
+    return
+  fi
+  if [ -z "$CLASSES" ] || [ "$CLASSES" = "smoke" ]; then
+    echo "$SMOKE_CLASS"
     return
   fi
   case ",$CLASSES," in
