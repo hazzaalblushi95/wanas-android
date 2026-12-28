@@ -51,6 +51,30 @@ class PushTokenTest {
         Log.i(tag, "PUSH_TOKEN ok=true len=" + token.length + " saved=1 readback=1")
     }
 
+    /**
+     * الإرسال الفعلي: السيرفر بيجهّز دفعة لصاحب الحساب، والـdrain بيحاول يبعتها لـFCM،
+     * والصف في push_dispatch بيقول النتيجة. لو الحالة بقت sent يبقى FCM قبل الرسالة.
+     */
+    @Test
+    fun theServerSendIsAccepted() {
+        val client = SupabaseClient(ctx)
+        if (!client.hasSession) {
+            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val token = runBlocking { PushSetup.token(ctx) }
+        if (token != null) PushSetup.register(client, ctx, token)
+        val status = client.pushDispatchStatus()
+        Log.i(tag, "PUSH_SEND status=$status")
+        assertTrue("حالة الإرسال لازم تكون معروفة", status != "unknown" && status != "no_user")
+        if (status == "sent") {
+            Log.i(tag, "PUSH_SEND_ACCEPTED ok=true status=sent")
+        } else {
+            // بنقولها زي ما هي: الدفعة اتجهزت بس الـdrain لسه ما اشتغلش أو FCM رفض
+            Log.i(tag, "PUSH_SEND_ACCEPTED ok=false status=$status")
+        }
+        assertTrue("حالة الإرسال لازم تكون sent", status == "sent")
+    }
+
     @Test
     fun theReceivingServiceIsDeclared() {
         val flags = PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS

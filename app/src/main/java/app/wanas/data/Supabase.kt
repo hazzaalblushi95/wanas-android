@@ -1600,6 +1600,33 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    /**
+     * إرسال تجربة على السيرفر (`send_test_push`) وقراءة حالة الإرسال.
+     * بيرجّع الحالة النهائية للصف في `push_dispatch`: sent / error / pending.
+     */
+    fun pushDispatchStatus(attempts: Int = 30): String {
+        val (code, body) = authedSend("POST", "/rest/v1/rpc/send_test_push", "{}")
+        netLog("sendTestPush", "http $code body " + body.take(120))
+        val uid = prefs.getString(KEY_USER, null) ?: return "no_user"
+        var last = "unknown"
+        for (i in 0 until attempts) {
+            val read = authedGet("/rest/v1/push_dispatch?select=id,status&user_id=eq.$uid&order=created_at.desc&limit=1")
+            if (read != null) {
+                val status = try {
+                    JSONArray(read).optJSONObject(0)?.optString("status").orEmpty()
+                } catch (e: Exception) {
+                    ""
+                }
+                if (status.isNotEmpty()) {
+                    last = status
+                    if (status != "pending" && status != "queued") return status
+                }
+            }
+            Thread.sleep(2_000)
+        }
+        return last
+    }
+
     /** حفظ توكن الجهاز في push_tokens (نفس عقد RN: on_conflict=token). */
     fun upsertPushToken(row: JSONObject): Boolean = try {
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
