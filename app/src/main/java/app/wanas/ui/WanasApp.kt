@@ -87,7 +87,7 @@ fun WanasApp() {
     android.util.Log.i("WanasTheme", "mode=$themeMode dark=$dark")
     SecureWindow(enabled = pin.hasPin())
     WanasTheme(darkTheme = dark) {
-        CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        WanasDirection(code = langCode) {
             Surface(modifier = Modifier.fillMaxSize(), color = LocalWanasColors.current.background) {
                 UpdateGate(client = client) {
                 MaintenanceGate(client = client) {

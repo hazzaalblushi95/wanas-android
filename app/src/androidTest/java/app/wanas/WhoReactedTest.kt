@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.Reactor
 import app.wanas.ui.LocalWanasColors
+import app.wanas.ui.WanasDirection
 import app.wanas.ui.WanasTheme
 import app.wanas.ui.WhoReactedSheet
 import app.wanas.ui.reactionVerb
@@ -67,20 +68,22 @@ class WhoReactedTest {
     ) {
         rule.setContent {
             WanasTheme {
-                // الشيت بيقعد تحت زي الحقيقي، والخلفية بلون التطبيق عشان اللقطة تبقى مقروءة
-                val c = LocalWanasColors.current
-                dir = androidx.compose.ui.platform.LocalLayoutDirection.current
-                Box(
-                    modifier = Modifier.fillMaxSize().background(c.background),
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
-                    WhoReactedSheet(
-                        reactors = demo,
-                        meId = "u4",
-                        following = following,
-                        onToggleFollow = onToggleFollow,
-                        onOpenProfile = onOpenProfile,
-                    )
+                // نفس الـroot اللي التطبيق بيستخدمه: الاتجاه من لغة التطبيق مش من لغة النظام
+                WanasDirection {
+                    val c = LocalWanasColors.current
+                    dir = androidx.compose.ui.platform.LocalLayoutDirection.current
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(c.background),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        WhoReactedSheet(
+                            reactors = demo,
+                            meId = "u4",
+                            following = following,
+                            onToggleFollow = onToggleFollow,
+                            onOpenProfile = onOpenProfile,
+                        )
+                    }
                 }
             }
         }
@@ -176,7 +179,10 @@ class WhoReactedTest {
             .boundsInRoot.left
         val countSecond = rule.onNodeWithTag("who-reacted-tab-لا أوافقك الرأي").fetchSemanticsNode()
             .boundsInRoot.left
-        Log.i(tag, "WHO_TAB_ORDER dir=$dir first_left=$countFirst second_left=$countSecond")
+        val sysLocale = java.util.Locale.getDefault().toLanguageTag()
+        Log.i(tag, "WHO_TAB_ORDER dir=$dir app_lang=${app.wanas.ui.LangMode.code} sys_locale=$sysLocale first_left=$countFirst second_left=$countSecond")
+        // الواجهة عربية افتراضيًا → لازم RTL حتى لو لغة الجهاز إنجليزية
+        assertEquals("الاتجاه لازم يتبع لغة التطبيق (ar) مش لغة النظام ($sysLocale)", androidx.compose.ui.unit.LayoutDirection.Rtl, dir)
         // «الأول» في القراءة = ناحية البداية: يمين في RTL، شمال في LTR.
         val ok = if (dir == androidx.compose.ui.unit.LayoutDirection.Rtl) {
             countFirst > countSecond
@@ -187,7 +193,7 @@ class WhoReactedTest {
             "التبويب الأكثر عدًّا لازم يبقى أول في اتجاه القراءة ($dir) — مش أبجديًا",
             ok,
         )
-        Log.i(tag, "WHO_TAB_ORDER ok=true by=count not_alphabetical=true")
+        Log.i(tag, "WHO_TAB_ORDER ok=true by=count not_alphabetical=true dir=Rtl sys_locale=$sysLocale")
     }
     /**
      * لقطة الشيت على الجهاز — بنفس مقاس شاشة الجهاز (Pixel 6 = 1080×2400).
