@@ -852,7 +852,7 @@ internal fun Stage(
                 val hostLabel = info.hostName + " · مضيف"
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.semantics { contentDescription = "على المسرح " + hostLabel },
+                    modifier = Modifier.semantics { contentDescription = "على المسرح · " + hostLabel },
                 ) {
                     Avatar(name = info.hostName, url = avatarUrl(info.hostAvatar), size = 56, ring = true)
                     Spacer(Modifier.height(4.dp))
@@ -876,7 +876,7 @@ internal fun Stage(
                     }
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.semantics { contentDescription = "على المسرح " + label },
+                        modifier = Modifier.semantics { contentDescription = "على المسرح · " + label },
                     ) {
                         Avatar(name = p.name, url = avatarUrl(p.avatar), size = 44, ring = p.userId in speakers)
                         Spacer(Modifier.height(4.dp))

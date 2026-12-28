@@ -49,8 +49,13 @@ class CouncilStageTest {
     private fun person(id: String, name: String, role: String) =
         CouncilPerson(userId = id, name = name, username = null, avatar = null, role = role)
 
+    /**
+     * كل واحد على المسرح بياخد وصف «على المسرح · <الاسم>».
+     * الفاصل «· » مقصود: من غيره العدّاد بيلقط كمان «السؤال المطروح على المسرح»
+     * و«باقي على المسرح ٣» — وده كان بيخلي العدد +١ (اتكشف في ران 52270884881).
+     */
     private fun stageNodes(): Int =
-        rule.onAllNodesWithContentDescription("على المسرح", substring = true)
+        rule.onAllNodesWithContentDescription("على المسرح · ", substring = true)
             .fetchSemanticsNodes().size
 
     @Test
@@ -84,9 +89,9 @@ class CouncilStageTest {
         assertEquals("المسرح لازم يكون المضيف + متحدثين + مشرف بس", 4, onStage)
 
         // «انت» بدل اسمي أنا، ولاحقة «· مشرف» موجودة
-        rule.onNodeWithContentDescription("على المسرح انت", substring = true).assertExists()
-        rule.onNodeWithContentDescription("على المسرح خالد · مشرف", substring = true).assertExists()
-        rule.onNodeWithContentDescription("على المسرح أبو محمد · مضيف", substring = true).assertExists()
+        rule.onNodeWithContentDescription("على المسرح · انت", substring = true).assertExists()
+        rule.onNodeWithContentDescription("على المسرح · خالد · مشرف", substring = true).assertExists()
+        rule.onNodeWithContentDescription("على المسرح · أبو محمد · مضيف", substring = true).assertExists()
         // السؤال المطروح على المسرح
         rule.onNodeWithContentDescription("السؤال المطروح على المسرح").assertExists()
         // مفيش مستمع ظاهر على المسرح
