@@ -61,9 +61,17 @@ class RemixComposeTest {
         val rot = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
         val hasAudio = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO)
         mmr.release()
-        Log.i(tag, "REMIX_COMPOSE size=${w}x$h rotation=$rot durationMs=$dur hasAudio=$hasAudio")
-        assertEquals("العرض ١٠٨٠ زي RN", 1080, w)
-        assertEquals("الطول ١٩٢٠ زي RN", 1920, h)
+        // الملف ممكن يتخزن ١٩٢٠×١٠٨٠ مع rotation=90 (زي ما بيحصل مع إنكودر أندرويد) —
+        // اللي يهم هو المقاس المعروض، وده اللي بيتقاس هنا
+        val swap = rot == 90 || rot == 270
+        val dispW = if (swap) h else w
+        val dispH = if (swap) w else h
+        Log.i(
+            tag,
+            "REMIX_COMPOSE raw=${w}x$h rotation=$rot display=${dispW}x$dispH durationMs=$dur hasAudio=$hasAudio",
+        )
+        assertEquals("العرض المعروض ١٠٨٠ زي RN", 1080, dispW)
+        assertEquals("الطول المعروض ١٩٢٠ زي RN", 1920, dispH)
         assertTrue("المدة معقولة: $dur", dur > 500)
 
         // مسار الصوت موجود فعلًا في الملف
