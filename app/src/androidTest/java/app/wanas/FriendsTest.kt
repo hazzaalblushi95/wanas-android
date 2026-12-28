@@ -171,14 +171,18 @@ class FriendsTest {
             }
         }
         // الشاشة بتحمّل القوايم من الشبكة، فبنستنى العنوان يظهر بدل ما نفترض إنه جاهز
-        val shown = runCatching {
-            rule.waitUntil(30_000) {
-                rule.onAllNodesWithText(StringsA.Friends.title).fetchSemanticsNodes().isNotEmpty()
+        // العنوان ثابت في الهيدر، فبنستنى **تحميل القوايم** نفسها: قسم «أصدقاؤك» بيظهر
+        // بعد ما الشبكة ترجع (وده اللي وقع قبل كده: استنيت العنوان فحسب)
+        val loaded = runCatching {
+            rule.waitUntil(40_000) {
+                rule.onAllNodesWithText(StringsA.Friends.list, substring = true)
+                    .fetchSemanticsNodes().isNotEmpty()
             }
             true
         }.getOrDefault(false)
-        Log.i(tag, "FRIENDS_SCREEN title_shown=$shown")
-        assertTrue("عنوان شاشة الأصدقاء لازم يظهر", shown)
+        Log.i(tag, "FRIENDS_SCREEN loaded=$loaded")
+        assertTrue("قسم «أصدقاؤك» لازم يظهر بعد التحميل", loaded)
+        rule.onAllNodesWithText(StringsA.Friends.title).fetchSemanticsNodes()
         val requestsShown = rule.onAllNodesWithText(StringsA.Friends.requests).fetchSemanticsNodes().isNotEmpty()
         Log.i(tag, "FRIENDS_SCREEN requests_shown=$requestsShown")
         assertTrue("قسم «طلبات صداقة» لازم يظهر", requestsShown)
