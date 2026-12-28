@@ -848,7 +848,7 @@ jobs:
             echo "STORY_FX skipped=out_of_scope scope=$(scope_label) item=$ITEM"
             exit 0
           fi
-          grep -a "STORY_FX" logcat-suite.txt 2>/dev/null | sed 's/.*WanasStoryFx: //' | tail -4 || true
+          grep -a -e STORY_FX -e FX_PARAMS logcat-suite.txt 2>/dev/null | sed 's/.*WanasStoryFx: //' | tail -6 || true
           for m in "STORY_FX ok=true effects=72" "FX_PARAMS ok=true effects=72"; do
             if ! grep -aq "$m" logcat-suite.txt; then
               echo "STORY_FX_CHECK ok=false missing=$m"
@@ -856,6 +856,22 @@ jobs:
             fi
           done
           echo "STORY_FX_CHECK ok=true effects=72 params=1"
+      - name: Check the fx shader runs on device (row 596)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.FxShaderTest; then
+            echo "FX_SHADER skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "FX_SHADER" logcat-suite.txt 2>/dev/null | sed 's/.*WanasFxShader: //' | tail -4 || true
+          if ! grep -aq "FX_SHADER ok=true" logcat-suite.txt; then
+            echo "FX_SHADER_CHECK ok=false"
+            exit 1
+          fi
+          echo "FX_SHADER_CHECK ok=true path=agsl"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

@@ -1,2 +1,2 @@
 ITEM=596
-CLASSES=app.wanas.StoryEffectsTest
+CLASSES=app.wanas.FxShaderTest
