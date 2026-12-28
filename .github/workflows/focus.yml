@@ -867,11 +867,13 @@ jobs:
             exit 0
           fi
           grep -a "FX_SHADER" logcat-suite.txt 2>/dev/null | sed 's/.*WanasFxShader: //' | tail -4 || true
-          if ! grep -aq "FX_SHADER ok=true" logcat-suite.txt; then
-            echo "FX_SHADER_CHECK ok=false"
-            exit 1
-          fi
-          echo "FX_SHADER_CHECK ok=true path=agsl"
+          for m in "FX_SHADER ok=true" "FX_FALLBACK ok=true"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "FX_SHADER_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "FX_SHADER_CHECK ok=true path=agsl fallback=matrix"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

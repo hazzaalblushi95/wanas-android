@@ -96,6 +96,47 @@ class FxShaderTest {
         )
     }
 
+    @Test
+    fun theMatrixFallbackRendersTheSameColours() {
+        var path = ""
+        var filter by mutableStateOf("mono")
+        val red = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(android.graphics.Color.RED)
+        }
+        rule.setContent {
+            WanasTheme {
+                WanasDirection {
+                    Box(Modifier.size(120.dp).background(Color.Black).testTag("fx")) {
+                        FxImage(
+                            bitmap = red,
+                            filter = filter,
+                            strength = 1f,
+                            animated = false,
+                            modifier = Modifier.fillMaxSize(),
+                            onPath = { path = it },
+                            pathOverride = "matrix",
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val mono = centerPixel()
+        assertEquals("لازم المسار البديل هو اللي يشتغل", "matrix", path)
+        assertTrue(
+            "المسار البديل لازم يطلّع رمادي كمان (r=${mono.red} g=${mono.green} b=${mono.blue})",
+            abs(mono.red - mono.green) < 0.02f && abs(mono.green - mono.blue) < 0.02f && mono.red < 0.35f,
+        )
+        rule.runOnIdle { filter = "invert" }
+        rule.waitForIdle()
+        val inv = centerPixel()
+        assertTrue(
+            "المسار البديل لازم يقلب كمان (r=${inv.red} g=${inv.green} b=${inv.blue})",
+            inv.red < 0.1f && inv.green > 0.9f && inv.blue > 0.9f,
+        )
+        Log.i(tag, "FX_FALLBACK ok=true path=matrix mono=${fmt(mono)} invert=${fmt(inv)}")
+    }
+
     private fun centerPixel(): androidx.compose.ui.graphics.Color {
         val map = rule.onNodeWithTag("fx").captureToImage().toPixelMap()
         return map[map.width / 2, map.height / 2]

@@ -113,6 +113,8 @@ fun FxImage(
     strength: Float = 1f,
     animated: Boolean = true,
     onPath: (String) -> Unit = {},
+    /** للاختبار: يجبر مسار معيّن (`agsl` أو `matrix`) عشان المسار البديل يتقاس على جهاز حديث. */
+    pathOverride: String? = null,
 ) {
     val params = remember(filter, strength) { FxParams.of(filter, strength) }
     val matrix = remember(filter, strength) {
@@ -129,7 +131,7 @@ fun FxImage(
             withFrameNanos { now -> t = (now - start) / 1_000_000_000f }
         }
     }
-    val path = if (fxShaderSupported) FX_PATH_AGSL else FX_FALLBACK_MATRIX
+    val path = pathOverride ?: if (fxShaderSupported) FX_PATH_AGSL else FX_FALLBACK_MATRIX
     LaunchedEffect(path) { onPath(path) }
     val shader = remember(path) {
         if (path == FX_PATH_AGSL) runCatching { RuntimeShader(AGSL_FX) }.getOrNull() else null
