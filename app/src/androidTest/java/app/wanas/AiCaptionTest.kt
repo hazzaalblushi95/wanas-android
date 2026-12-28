@@ -138,17 +138,18 @@ class AiCaptionTest {
         rule.waitForIdle()
         assertEquals("الشيت مقفول في الأول", 0, rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().size)
         rule.onNodeWithTag("composer-ai-caption").performClick()
-        rule.waitForIdle()
+        // الشيت نافذة تانية: بتتكوّن على الفريم اللي بعد الضغطة، فبنستنى ظهورها مش بنفترضه
+        rule.waitUntil(8_000) { rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().isNotEmpty() }
         val opened = rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().size
         assertEquals("شيب «كابشن ذكي» بيفتح الشيت", 1, opened)
         rule.onNodeWithTag("ai-caption-topic").performTextInput("غروب")
         rule.onNodeWithTag("ai-caption-go").performClick()
-        rule.waitForIdle()
+        rule.waitUntil(8_000) { rule.onAllNodesWithTag("ai-caption-opt-0").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("ai-caption-opt-0").performClick()
-        rule.waitForIdle()
+        rule.waitUntil(8_000) { rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().isEmpty() }
         assertEquals("الكابشن المختار بيرجع لصاحب الشيب", "كابشن من الكاتب", caption)
         assertEquals("الشيت بيتقفل بعد الاختيار", 0, rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().size)
-        Log.i(tag, "AI_CAPTION_WIRED ok=true opened=$opened picked=1")
+        Log.i(tag, "AI_CAPTION_WIRED ok=true opened=$opened picked=1 closed=1")
     }
 
     @Test
