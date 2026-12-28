@@ -3,6 +3,7 @@ package app.wanas.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -97,8 +98,9 @@ fun PostCard(
     var giftOpen by remember { mutableStateOf(false) }
     val c = LocalWanasColors.current
     if (downloadOpen) DownloadSheet(post = post, onClose = { downloadOpen = false })
+    Box(modifier) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(c.surface)
@@ -257,41 +259,6 @@ fun PostCard(
                             .aspectRatio(16f / 9f)
                             .clip(RoundedCornerShape(12.dp))
                             .background(c.surface),
-                    )
-                }
-            }
-        }
-
-        androidx.compose.animation.AnimatedVisibility(
-            visible = pickerOpen,
-            enter = androidx.compose.animation.fadeIn(wanasTween(WanasMotion.Base)) +
-                androidx.compose.animation.expandVertically(wanasTween(WanasMotion.Base), expandFrom = Alignment.Top),
-            exit = androidx.compose.animation.fadeOut(wanasTween(WanasMotion.Fast)) +
-                androidx.compose.animation.shrinkVertically(wanasTween(WanasMotion.Fast)),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(c.surface2)
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                REACTIONS.forEach { type ->
-                    Text(
-                        text = reactionEmoji(type),
-                        fontSize = 20.sp,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable {
-                                app.wanas.data.Haptics.select(ctx)
-                                pickerOpen = false
-                                onToggleReaction(if (mine == type) null else type)
-                            }
-                            .semantics { contentDescription = "تفاعل $type" }
-                            .padding(4.dp),
                     )
                 }
             }
@@ -503,6 +470,29 @@ fun PostCard(
                 }
             }
             }
+        }
+    }
+        if (pickerOpen) {
+            // الخلفية بتقفل الشريط، والكبسولة بتختار التفاعل اللي تحت الصباع
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { pickerOpen = false },
+            )
+            ReactionCapsule(
+                onSelect = { type ->
+                    app.wanas.data.Haptics.select(ctx)
+                    pickerOpen = false
+                    onToggleReaction(if (mine == type) null else type)
+                },
+                current = mine,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 64.dp, start = 8.dp, end = 8.dp),
+            )
         }
     }
 }

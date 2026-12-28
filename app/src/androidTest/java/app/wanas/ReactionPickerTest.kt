@@ -7,12 +7,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.wanas.data.FeedPost
 import app.wanas.ui.PICKER_PAD_DP
+import app.wanas.ui.PostCard
 import app.wanas.ui.REACTION_PICKER_ORDER
 import app.wanas.ui.ReactionPicker
 import app.wanas.ui.WanasDirection
@@ -110,5 +114,57 @@ class ReactionPickerTest {
         assertEquals("اسم التفاعل بيظهر أثناء اللمس", 1, tips)
 
         Log.i(tag, "PICKER ok=true order=9 tap=4 drag=0to8 tip=$tips dot=1")
+    }
+
+    @Test
+    fun theLongPressInPostCardOpensTheCapsule() {
+        val picked = mutableListOf<String?>()
+        val post = FeedPost(
+            id = "p1",
+            authorName = "ونس تجريبي",
+            authorUsername = "wanas",
+            verified = false,
+            body = "منشور للاختبار",
+            mediaType = null,
+            mediaPath = null,
+            mediaUrl = null,
+            likes = 0,
+            comments = 0,
+            createdAt = null,
+        )
+        rule.setContent {
+            WanasTheme {
+                WanasDirection {
+                    Box(Modifier.fillMaxSize()) {
+                        PostCard(post = post, onToggleReaction = { picked.add(it) })
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertEquals(
+            "الشريط مقفول في الأول",
+            0,
+            rule.onAllNodesWithTag("reaction-picker").fetchSemanticsNodes().size,
+        )
+
+        rule.onNodeWithContentDescription("زر التفاعل").performTouchInput { longClick() }
+        rule.waitForIdle()
+        val opened = rule.onAllNodesWithTag("reaction-picker").fetchSemanticsNodes().size
+        assertEquals("الضغط الطويل في الكارت بيفتح الكبسولة", 1, opened)
+
+        val node = rule.onNodeWithTag("reaction-picker").fetchSemanticsNode()
+        val barW = node.size.width.toFloat()
+        val barH = node.size.height.toFloat()
+        val pad = with(rule.density) { PICKER_PAD_DP.dp.toPx() }
+        val itemW = (barW - pad * 2f) / 9f
+        rule.onNodeWithTag("reaction-picker").performTouchInput {
+            click(Offset(pad + 4 * itemW + itemW / 2f, barH / 2f))
+        }
+        rule.waitForIdle()
+        assertEquals("الاختيار من الكبسولة بيوصل للكارت", listOf<String?>("أحببته"), picked)
+        val closed = rule.onAllNodesWithTag("reaction-picker").fetchSemanticsNodes().size
+        assertEquals("الكبسولة بتقفل بعد الاختيار", 0, closed)
+        Log.i(tag, "PICKER_WIRED ok=true opened=$opened picked=${picked.firstOrNull()} closed=1")
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -99,93 +100,129 @@ fun ReactionPicker(
     }
     val top = if (anchor != null) max(topLimit, anchor.y - barHeight - gap) else screenH / 2f - barHeight / 2f
 
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(Color(0x33000000))
+            .testTag("reaction-picker-backdrop")
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    val up = awaitPointerEvent()
+                    if (up.changes.none { it.pressed }) onClose()
+                }
+            },
+    ) {
+        ReactionCapsule(
+            onSelect = onSelect,
+            current = current,
+            reducedMotion = reducedMotion,
+            modifier = Modifier
+                .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
+                .width(with(density) { barWidth.toDp() }),
+        )
+    }
+}
+
+/**
+ * الكبسولة نفسها (بدون خلفية) — بتاخد عرضها من [modifier] أو من الشاشة، بنفس حساب RN:
+ * العرض = min(المتاح، ٩×٤٤ + ٢×١٤) والارتفاع ٦٠.
+ */
+@Composable
+fun ReactionCapsule(
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    current: String? = null,
+    reducedMotion: Boolean = false,
+) {
+    val density = LocalDensity.current
     var hover by remember { mutableStateOf<String?>(null) }
     val pop = remember { Animatable(if (reducedMotion) 1f else 0.7f) }
     LaunchedEffect(Unit) {
         if (!reducedMotion) pop.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 900f))
     }
-
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(Color(0x33000000))
-            .testTag("reaction-picker-backdrop"),
-    ) {
-        hover?.let { name ->
-            val idx = REACTION_PICKER_ORDER.indexOf(name)
-            if (idx >= 0) {
-                Box(
-                    Modifier
-                        .offset {
-                            IntOffset(
-                                (left + pad + idx * itemW + itemW / 2f - with(density) { 60.dp.toPx() }).roundToInt(),
-                                (top - with(density) { 46.dp.toPx() }).roundToInt(),
-                            )
-                        }
-                        .width(120.dp)
-                        .testTag("picker-tip"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(name, fontSize = 12.sp, textAlign = TextAlign.Center)
+    BoxWithConstraints(modifier) {
+        val pad = with(density) { PICKER_PAD_DP.dp.toPx() }
+        val itemMin = with(density) { PICKER_ITEM_MIN_DP.dp.toPx() }
+        val maxW = with(density) { maxWidth.toPx() }
+        val barWidth = min(maxW, 9 * itemMin + pad * 2)
+        val itemW = (barWidth - pad * 2) / 9f
+        Box {
+            hover?.let { name ->
+                val idx = REACTION_PICKER_ORDER.indexOf(name)
+                if (idx >= 0) {
+                    Box(
+                        Modifier
+                            .offset {
+                                IntOffset(
+                                    (pad + idx * itemW + itemW / 2f - with(density) { 60.dp.toPx() }).roundToInt(),
+                                    (-with(density) { 34.dp.toPx() }).roundToInt(),
+                                )
+                            }
+                            .width(120.dp)
+                            .testTag("picker-tip"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(name, fontSize = 12.sp, textAlign = TextAlign.Center)
+                    }
                 }
             }
-        }
-        Box(
-            Modifier
-                .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
-                .width(with(density) { barWidth.toDp() })
-                .height(PICKER_HEIGHT_DP.dp)
-                .graphicsLayer {
-                    scaleX = pop.value
-                    scaleY = pop.value
-                    translationY = (1f - pop.value) / 0.3f * with(density) { 14.dp.toPx() }
-                }
-                .clip(RoundedCornerShape(percent = 50))
-                .background(Color(0xF21A1A22))
-                .testTag("reaction-picker")
-                .pointerInput(itemW, pad) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        hover = pickerTypeAt(down.position.x, itemW, pad)
-                        var last = down
-                        while (true) {
-                            val ev = awaitPointerEvent()
-                            val ch = ev.changes.firstOrNull() ?: break
-                            last = ch
-                            if (!ch.pressed) break
-                            hover = pickerTypeAt(ch.position.x, itemW, pad)
-                        }
-                        val picked = hover
-                        hover = null
-                        if (picked != null && last.position.x >= 0f && last.position.x <= size.width.toFloat()) {
-                            onSelect(picked)
-                        }
+            Box(
+                Modifier
+                    .width(with(density) { barWidth.toDp() })
+                    .height(PICKER_HEIGHT_DP.dp)
+                    .graphicsLayer {
+                        scaleX = pop.value
+                        scaleY = pop.value
+                        translationY = (1f - pop.value) / 0.3f * with(density) { 14.dp.toPx() }
                     }
-                },
-        ) {
-            REACTION_PICKER_ORDER.forEachIndexed { i, type ->
-                val on = hover == type
-                Box(
-                    Modifier
-                        .offset { IntOffset((pad + i * itemW).roundToInt(), 0) }
-                        .width(with(density) { itemW.toDp() })
-                        .height(PICKER_HEIGHT_DP.dp)
-                        .testTag("picker-item-$i"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        reactionEmoji(type),
-                        fontSize = if (on) 22.sp else 16.sp,
-                        modifier = Modifier.testTag("picker-emoji-$i"),
-                    )
-                    if (current == type) {
-                        Box(
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .size(4.dp)
-                                .background(Color.White)
-                                .testTag("picker-dot"),
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(Color(0xF21A1A22))
+                    .testTag("reaction-picker")
+                    .pointerInput(itemW, pad) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            hover = pickerTypeAt(down.position.x, itemW, pad)
+                            var last = down
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                val ch = ev.changes.firstOrNull() ?: break
+                                last = ch
+                                if (!ch.pressed) break
+                                hover = pickerTypeAt(ch.position.x, itemW, pad)
+                            }
+                            val picked = hover
+                            hover = null
+                            if (picked != null && last.position.x >= 0f && last.position.x <= size.width.toFloat()) {
+                                onSelect(picked)
+                            }
+                        }
+                    },
+            ) {
+                REACTION_PICKER_ORDER.forEachIndexed { i, type ->
+                    val on = hover == type
+                    Box(
+                        Modifier
+                            .offset { IntOffset((pad + i * itemW).roundToInt(), 0) }
+                            .width(with(density) { itemW.toDp() })
+                            .height(PICKER_HEIGHT_DP.dp)
+                            .testTag("picker-item-$i"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            reactionEmoji(type),
+                            fontSize = if (on) 22.sp else 16.sp,
+                            modifier = Modifier.testTag("picker-emoji-$i"),
                         )
+                        if (current == type) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .size(4.dp)
+                                    .background(Color.White)
+                                    .testTag("picker-dot"),
+                            )
+                        }
                     }
                 }
             }

@@ -885,13 +885,13 @@ jobs:
             exit 0
           fi
           grep -a "PICKER" logcat-suite.txt 2>/dev/null | sed 's/.*WanasPicker: //' | tail -4 || true
-          for m in "PICKER_ORDER ok=true types=9" "PICKER ok=true order=9"; do
+          for m in "PICKER_ORDER ok=true types=9" "PICKER ok=true order=9" "PICKER_WIRED ok=true"; do
             if ! grep -aq "$m" logcat-suite.txt; then
               echo "PICKER_CHECK ok=false missing=$m"
               exit 1
             fi
           done
-          echo "PICKER_CHECK ok=true order=9 tap=1 drag=1 tip=1 dot=1"
+          echo "PICKER_CHECK ok=true order=9 tap=1 drag=1 tip=1 dot=1 wired=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
