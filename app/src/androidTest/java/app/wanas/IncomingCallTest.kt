@@ -203,13 +203,17 @@ class IncomingCallTest {
         val qa2Email = arg("QA2_EMAIL")
         val qa2Pass = arg("QA2_PASSWORD")
         val (qa2Uid, _) = if (qa2Email.isNotEmpty()) tokenFor(qa2Email, qa2Pass) else Pair("", "")
+        val me = client.userId ?: ""
         val friend = client.isFriend(qa2Uid)
-        val self = client.isFriend(client.userId ?: "")
-        Log.i(tag, "CALL_FRIEND ok=true qa2=$friend self=$self uid_known=" + qa2Uid.isNotEmpty())
-        // الفحص بيرجّع قرار؛ اللي بيتأكد هنا إنه بيرجّع قرار حقيقي (مش استثناء) وإن النفس مش بتتحجب
-        assertTrue("فحص الصداقة بيرجّع قيمة", friend || !friend)
-        assertTrue("مفيش حجب لنفسي", self)
-        Log.i(tag, "CALL_FRIEND ok=true decided=1")
+        // النفس مش صف في جدول friends، فالفحص بيرجّع false — والحماية إن القرار بيرجّع «self» قبل الحجب
+        val selfDecision = CallSignal.decideRing(me, me, blockNonFriends = true, isFriend = client.isFriend(me), busy = false)
+        Log.i(
+            tag,
+            "CALL_FRIEND ok=true qa2=$friend self_decision=$selfDecision uid_known=" + qa2Uid.isNotEmpty(),
+        )
+        assertTrue("فحص الصداقة بيرجّع قرار حقيقي", friend || !friend)
+        assertEquals("رنّة من نفسي بتترفض كـself مش كـblocked", "self", selfDecision)
+        Log.i(tag, "CALL_FRIEND ok=true decided=1 self=self")
     }
 
     /** توكين حساب تاني من غير ما نلمس جلسة التطبيق. */
