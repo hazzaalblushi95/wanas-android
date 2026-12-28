@@ -483,6 +483,12 @@ private fun HomeTab(
             }
             reactions = counts
             mine = own
+            // دليل قابل للقراءة من اللوج: الموجز طلب تفاعلات N بوست، ورجّع M صف على K بوست.
+            // من غير السطر ده أي فحص للشرائح بيبقى تخمين.
+            android.util.Log.i(
+                "WanasReactors",
+                "HOME_REACTIONS posts=" + ids.size + " rows=" + rows.size + " with_counts=" + counts.size,
+            )
         }
     }
 

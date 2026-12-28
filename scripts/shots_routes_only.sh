@@ -171,6 +171,9 @@ for try in 1 2 3 4 5 6; do
   sleep 3
 done
 adb exec-out screencap -p > shots/route-reactors.png || true
+# لوج التطبيق: بيثبت هل الموجز شاف تفاعلات أصلًا ولا لأ (HOME_REACTIONS)
+adb logcat -d > shots/routes-logcat.txt 2>/dev/null || true
+grep -a "HOME_REACTIONS" shots/routes-logcat.txt | tail -3 || true
 if [ "$REACTORS_OK" = "true" ]; then
   mark "REACTORS_SHEET ok=true"
 else
