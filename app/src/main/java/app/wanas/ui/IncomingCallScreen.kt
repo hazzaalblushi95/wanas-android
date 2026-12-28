@@ -42,6 +42,7 @@ import app.wanas.data.WanasConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -172,21 +173,33 @@ fun IncomingCallHost(client: SupabaseClient) {
                 handler.post {
                     when (s.type) {
                         "ring" -> {
-                            // الأصدقاء مش متحققين هنا لسه — بنيرن ونسجّل القرار بدل ما نرفض غلط
-                            val decision = CallSignal.decideRing(
-                                me = uid,
-                                from = s.from,
-                                blockNonFriends = blockNonFriends,
-                                isFriend = true,
-                                busy = incoming != null,
-                            )
-                            Log.i(
-                                "WanasIncomingCall",
-                                "CALL_RING from=" + s.from + " mode=" + s.mode +
-                                    " decision=" + decision + " block_non_friends=" + blockNonFriends,
-                            )
-                            if (decision == "ring") incoming = s
-                            else signals.send(s.from, CallSignal("rejected", uid))
+                            if (incoming != null) {
+                                Log.i("WanasIncomingCall", "CALL_RING busy from=" + s.from)
+                                signals.send(s.from, CallSignal("rejected", uid))
+                                return@post
+                            }
+                            if (!blockNonFriends) {
+                                Log.i(
+                                    "WanasIncomingCall",
+                                    "CALL_RING from=" + s.from + " mode=" + s.mode + " decision=ring",
+                                )
+                                incoming = s
+                                return@post
+                            }
+                            // محجوب غير الأصدقاء: الفحص الحقيقي على السيرفر قبل ما نقرر
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                                val friend = client.isFriend(s.from)
+                                handler.post {
+                                    val decision = CallSignal.decideRing(uid, s.from, true, friend, false)
+                                    Log.i(
+                                        "WanasIncomingCall",
+                                        "CALL_BLOCK ok=true from=" + s.from + " friend=" + friend +
+                                            " decision=" + decision,
+                                    )
+                                    if (decision == "ring") incoming = s
+                                    else signals.send(s.from, CallSignal("rejected", uid))
+                                }
+                            }
                         }
                         "cancelled", "ended" -> if (incoming?.from == s.from) incoming = null
                         "accepted" -> Unit

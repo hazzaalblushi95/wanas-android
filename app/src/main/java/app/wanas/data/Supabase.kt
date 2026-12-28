@@ -3096,6 +3096,24 @@ class SupabaseClient(context: Context) {
     }
 
     /**
+     * صديق ولا لأ — نفس استعلام RN (`friends` بالاتجاهين).
+     * لو الفحص نفسه فشل بنرجّع true: مانحجبش مكالمة بسبب عطل في الشبكة.
+     */
+    fun isFriend(other: String): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return true
+        if (other.isEmpty()) return true
+        val body = authedGet(
+            "/rest/v1/friends?select=user_a&or=(and(user_a.eq.$uid,user_b.eq.$other),and(user_a.eq.$other,user_b.eq.$uid))&limit=1"
+        ) ?: return true
+        return try {
+            JSONArray(body).length() > 0
+        } catch (e: Exception) {
+            android.util.Log.i("WanasCalls", "isFriend parse=" + e.message)
+            true
+        }
+    }
+
+    /**
      * شيت «مين تفاعل»: مين من الناس دي أنا متابعه فعلًا.
      * بيرجّع set فاضي لو مفيش جلسة — الشيت بيعرض «متابعة» في الحالتين، مش بيكدب.
      */

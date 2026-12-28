@@ -290,6 +290,7 @@ fun CallSettingsContent(client: SupabaseClient, onBack: () -> Unit, arg: String?
     val prefs = remember { callPrefs(ctx) }
     var videoOn by remember { mutableStateOf(prefs.getBoolean("video_on", true)) }
     var mutedStart by remember { mutableStateOf(prefs.getBoolean("muted_start", false)) }
+    var blockNonFriends by remember { mutableStateOf(prefs.getBoolean("block_non_friends", false)) }
 
     Column(Modifier.fillMaxSize().background(c.background).semantics { contentDescription = "شاشة إعدادات المكالمات" }) {
         CBackHeader(StringsC.t("call.settingsTitle"), StringsC.t("call.settingsHint"), onBack)
@@ -332,6 +333,29 @@ fun CallSettingsContent(client: SupabaseClient, onBack: () -> Unit, arg: String?
                     Text(StringsC.t("call.settingsMutedHint"), style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }
                 Text(if (mutedStart) "✓" else "—", style = MaterialTheme.typography.titleSmall, color = if (mutedStart) c.goldText else c.muted)
+            }
+            // بند ٢٤٨: منع المكالمات من غير الأصدقاء — نفس إعداد RN
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.surface2, RoundedCornerShape(18.dp))
+                    .clickable {
+                        blockNonFriends = !blockNonFriends
+                        prefs.edit().putBoolean("block_non_friends", blockNonFriends).apply()
+                        android.util.Log.i(
+                            "WanasCallSettings",
+                            "CALL_BLOCK_PREF ok=true block_non_friends=" + blockNonFriends,
+                        )
+                    }
+                    .padding(horizontal = 14.dp, vertical = 14.dp)
+                    .semantics { contentDescription = "منع المكالمات من غير الأصدقاء" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("منع المكالمات من غير الأصدقاء", style = MaterialTheme.typography.bodyMedium, color = c.text)
+                    Text("اللي مش صاحبك مش هيقدر يرن عليك", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                }
+                Text(if (blockNonFriends) "✓" else "—", style = MaterialTheme.typography.titleSmall, color = if (blockNonFriends) c.goldText else c.muted)
             }
         }
     }

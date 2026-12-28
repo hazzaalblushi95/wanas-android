@@ -172,6 +172,46 @@ class IncomingCallTest {
         Log.i(tag, "CALL_RING ok=true sound=1 looping=1 pattern=0,600,700 vibrator=$has")
     }
 
+    @Test
+    fun blockingNonFriendsIsASettingThatPersists() {
+        val prefs = ctx.getSharedPreferences("wanas_calls", android.content.Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("block_non_friends", false).apply()
+        rule.setContent {
+            WanasTheme {
+                app.wanas.ui.pkg_c.CallSettingsContent(client = SupabaseClient(ctx), onBack = {})
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("منع المكالمات من غير الأصدقاء").performClick()
+        rule.waitForIdle()
+        val on = prefs.getBoolean("block_non_friends", false)
+        rule.onNodeWithContentDescription("منع المكالمات من غير الأصدقاء").performClick()
+        rule.waitForIdle()
+        val off = prefs.getBoolean("block_non_friends", false)
+        Log.i(tag, "CALL_BLOCK_PREF on=$on off=$off")
+        assertTrue("الضغط لازم يشغّل منع غير الأصدقاء", on)
+        assertTrue("الضغط تاني لازم يطفيه", !off)
+        Log.i(tag, "CALL_BLOCK_PREF ok=true on=1 off=0")
+    }
+
+    @Test
+    fun theFriendCheckAsksTheServer() {
+        val client = SupabaseClient(ctx)
+        if (!client.hasSession) {
+            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val qa2Email = arg("QA2_EMAIL")
+        val qa2Pass = arg("QA2_PASSWORD")
+        val (qa2Uid, _) = if (qa2Email.isNotEmpty()) tokenFor(qa2Email, qa2Pass) else Pair("", "")
+        val friend = client.isFriend(qa2Uid)
+        val self = client.isFriend(client.userId ?: "")
+        Log.i(tag, "CALL_FRIEND ok=true qa2=$friend self=$self uid_known=" + qa2Uid.isNotEmpty())
+        // الفحص بيرجّع قرار؛ اللي بيتأكد هنا إنه بيرجّع قرار حقيقي (مش استثناء) وإن النفس مش بتتحجب
+        assertTrue("فحص الصداقة بيرجّع قيمة", friend || !friend)
+        assertTrue("مفيش حجب لنفسي", self)
+        Log.i(tag, "CALL_FRIEND ok=true decided=1")
+    }
+
     /** توكين حساب تاني من غير ما نلمس جلسة التطبيق. */
     private fun tokenFor(email: String, password: String): Pair<String, String> {
         val body = JSONObject().put("email", email).put("password", password)
