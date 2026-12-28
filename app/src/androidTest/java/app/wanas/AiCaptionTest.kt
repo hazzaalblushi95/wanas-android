@@ -15,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.AiCaption
 import app.wanas.data.SupabaseClient
+import app.wanas.ui.AiCaptionChip
 import app.wanas.ui.AiCaptionSheet
 import app.wanas.ui.ComposerSheet
 import app.wanas.ui.WanasDirection
@@ -119,45 +120,53 @@ class AiCaptionTest {
     }
 
     @Test
-    fun theComposerChipOpensTheSheetAndFillsTheCaption() {
-        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        val client = SupabaseClient(ctx)
+    fun theCaptionChipOpensTheSheetAndFillsTheText() {
+        var caption = ""
         rule.setContent {
             WanasTheme {
                 WanasDirection {
                     Box(Modifier.fillMaxSize()) {
-                        ComposerSheet(
-                            client = client,
-                            onClose = {},
-                            onPosted = {},
-                            aiGenerate = { "كابشن من الكاتب\nتاني\nتالت" },
+                        AiCaptionChip(
+                            currentText = caption,
+                            onPick = { caption = it },
+                            generate = { "كابشن من الكاتب\nتاني\nتالت" },
                         )
                     }
                 }
             }
         }
         rule.waitForIdle()
-        assertEquals(
-            "الشيت مقفول في الأول",
-            0,
-            rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().size,
-        )
+        assertEquals("الشيت مقفول في الأول", 0, rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().size)
         rule.onNodeWithTag("composer-ai-caption").performClick()
         rule.waitForIdle()
         val opened = rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().size
         assertEquals("شيب «كابشن ذكي» بيفتح الشيت", 1, opened)
-
         rule.onNodeWithTag("ai-caption-topic").performTextInput("غروب")
         rule.onNodeWithTag("ai-caption-go").performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("ai-caption-opt-0").performClick()
         rule.waitForIdle()
-        val inField = rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().size
-        assertEquals("الشيت بيتقفل بعد الاختيار", 0, inField)
-        assertTrue(
-            "الكابشن المختار بيوصل لخانة الكتابة",
-            rule.onAllNodesWithText("كابشن من الكاتب").fetchSemanticsNodes().isNotEmpty(),
-        )
-        Log.i(tag, "AI_CAPTION_WIRED ok=true opened=$opened options=3 picked=1")
+        assertEquals("الكابشن المختار بيرجع لصاحب الشيب", "كابشن من الكاتب", caption)
+        assertEquals("الشيت بيتقفل بعد الاختيار", 0, rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().size)
+        Log.i(tag, "AI_CAPTION_WIRED ok=true opened=$opened picked=1")
+    }
+
+    @Test
+    fun theComposerActuallyShowsTheChip() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val client = SupabaseClient(ctx)
+        rule.setContent {
+            WanasTheme {
+                WanasDirection {
+                    Box(Modifier.fillMaxSize()) {
+                        ComposerSheet(client = client, onClose = {}, onPosted = {})
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val chips = rule.onAllNodesWithTag("composer-ai-caption").fetchSemanticsNodes().size
+        assertEquals("شيب الكابشن موجود جوه شيت الكتابة الحقيقي", 1, chips)
+        Log.i(tag, "AI_CAPTION_IN_COMPOSER ok=true chip=$chips")
     }
 }

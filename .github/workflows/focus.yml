@@ -903,7 +903,7 @@ jobs:
             exit 0
           fi
           grep -a "AI_CAPTION" logcat-suite.txt 2>/dev/null | sed 's/.*WanasAiCaption: //' | tail -6 || true
-          for m in "AI_CAPTION_TEXT ok=true tones=5" "AI_CAPTION_PARSE ok=true" "AI_CAPTION_SHEET ok=true" "AI_CAPTION_WIRED ok=true"; do
+          for m in "AI_CAPTION_TEXT ok=true tones=5" "AI_CAPTION_PARSE ok=true" "AI_CAPTION_SHEET ok=true" "AI_CAPTION_WIRED ok=true" "AI_CAPTION_IN_COMPOSER ok=true"; do
             if ! grep -aq "$m" logcat-suite.txt; then
               echo "AI_CAPTION_CHECK ok=false missing=$m"
               exit 1

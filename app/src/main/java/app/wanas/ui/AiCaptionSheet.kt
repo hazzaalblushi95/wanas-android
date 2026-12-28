@@ -184,3 +184,40 @@ fun AiCaptionSheet(
     }
 }
 }
+
+/**
+ * شيب «كابشن ذكي» + الشيت بتاعه — الحاجة اللي شيت الكتابة بيستخدمها فعلاً.
+ * الشيب بيفتح الشيت، والاختيار بيرجع النص لصاحب الشيب.
+ */
+@Composable
+fun AiCaptionChip(
+    currentText: String,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    generate: suspend (String) -> String?,
+    enabled: Boolean = true,
+) {
+    val c = LocalWanasColors.current
+    var open by remember { mutableStateOf(false) }
+    Box(
+        modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(c.surface2)
+            .clickable(enabled = enabled) { open = true }
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .semantics { contentDescription = "اكتبلي كابشن" }
+            .testTag("composer-ai-caption"),
+    ) {
+        Text("كابشن ذكي", style = MaterialTheme.typography.labelLarge, color = c.goldText)
+    }
+    AiCaptionSheet(
+        visible = open,
+        seed = currentText,
+        onClose = { open = false },
+        onPick = {
+            open = false
+            onPick(it)
+        },
+        generate = generate,
+    )
+}
