@@ -542,6 +542,22 @@ jobs:
             echo "MOTION_OK ok=false"
             exit 1
           fi
+      - name: Check the who-reacted sheet (item 132)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.WhoReactedTest; then
+            echo "WHO_REACTED skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "WHO_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasWhoReacted: //' | tail -20 || true
+          MISS=0
+          for m in WHO_TABS WHO_TAB_FILTER WHO_VERB WHO_SELF WHO_FOLLOW WHO_FOLLOW_STATE WHO_OPEN_PROFILE WHO_EMPTY; do
+            if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
+          done
+          if [ "$MISS" = "0" ]; then echo "WHO_REACTED ok=true checks=8"; else echo "WHO_REACTED ok=false missing=$MISS"; exit 1; fi
       - name: Check the thank card the UI sent (database, not the screen)
         if: always()
         env:

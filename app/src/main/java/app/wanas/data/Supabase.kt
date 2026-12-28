@@ -29,6 +29,8 @@ data class Reactor(
     val name: String,
     val username: String,
     val avatarUrl: String?,
+    /** صاحب التفاعل — محتاجه للمتابعة وللفتح على البروفايل (شيت «مين تفاعل»). */
+    val userId: String = "",
 )
 
 data class ChatMessage(
@@ -2696,6 +2698,7 @@ class SupabaseClient(context: Context) {
                 name = p?.first?.ifEmpty { null } ?: p?.second.orEmpty().ifEmpty { "مستخدم" },
                 username = p?.second.orEmpty(),
                 avatarUrl = p?.third?.let { signed[it] },
+                userId = r.userId,
             )
         }
     }
@@ -3088,6 +3091,62 @@ class SupabaseClient(context: Context) {
             netLog("pageFollowersCount", "parse ${e.message}")
             0
         }
+    }
+
+    /**
+     * شيت «مين تفاعل»: مين من الناس دي أنا متابعه فعلًا.
+     * بيرجّع set فاضي لو مفيش جلسة — الشيت بيعرض «متابعة» في الحالتين، مش بيكدب.
+     */
+    fun followingAmong(userIds: List<String>): Set<String> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptySet()
+        val ids = userIds.filter { it.isNotEmpty() }.distinct()
+        if (ids.isEmpty()) return emptySet()
+        val body = authedGet(
+            "/rest/v1/follows?select=followed_id&follower_id=eq.$uid&followed_id=in.(${ids.joinToString(",")})"
+        ) ?: return emptySet()
+        return try {
+            val array = JSONArray(body)
+            val out = mutableSetOf<String>()
+            for (i in 0 until array.length()) out.add(array.optJSONObject(i)?.optString("followed_id").orEmpty())
+            out.filter { it.isNotEmpty() }.toSet()
+        } catch (e: Exception) {
+            android.util.Log.i("WanasReactors", "followingAmong parse=${e.message}")
+            emptySet()
+        }
+    }
+
+    /**
+     * متابعة/إلغاء متابعة مستخدم من شيت «مين تفاعل».
+     * بيرجّع "followed" أو "unfollowed" أو "requested" (حساب مقفول: الطلب بقى معلّق) أو "error".
+     */
+    fun toggleFollowUser(userId: String, follow: Boolean): String {
+        if (userId.isEmpty()) return "error"
+        val uid = prefs.getString(KEY_USER, null) ?: return "error"
+        if (userId == uid) return "error"
+        val result = if (follow) {
+            val (code, body) = authedSend(
+                "POST",
+                "/rest/v1/rpc/follow_user",
+                JSONObject().put("p_target", userId).toString(),
+            )
+            val requested = body.contains("requested")
+            android.util.Log.i("WanasReactors", "follow_user target=$userId http=$code body=${body.take(80)}")
+            when {
+                !requested && code in 200..299 -> "followed"
+                requested -> "requested"
+                else -> "error"
+            }
+        } else {
+            val (code, body) = authedSend(
+                "DELETE",
+                "/rest/v1/follows?follower_id=eq.$uid&followed_id=eq.$userId",
+                null,
+                "return=minimal",
+            )
+            android.util.Log.i("WanasReactors", "unfollow target=$userId http=$code body=${body.take(80)}")
+            if (code in 200..299) "unfollowed" else "error"
+        }
+        return result
     }
 
     /** هل أنا متابع الصفحة دي؟ */

@@ -464,6 +464,9 @@ private fun HomeTab(
     var composerOpen by remember { mutableStateOf(false) }
     var shareTarget by remember { mutableStateOf<app.wanas.data.FeedPost?>(null) }
     var reactorList by remember { mutableStateOf<List<Reactor>>(emptyList()) }
+    var reactorLoading by remember { mutableStateOf(false) }
+    var followingReactors by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var reactorTab by remember { mutableStateOf<String?>(null) }
     var mine by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val myId = remember { client.userId }
     val scope = rememberCoroutineScope()
@@ -593,8 +596,20 @@ private fun HomeTab(
                     onShowReactors = {
                         reactorSheetFor = post.id
                         reactorList = emptyList()
+                        followingReactors = emptySet()
+                        reactorLoading = true
                         scope.launch {
-                            reactorList = withContext(Dispatchers.IO) { client.reactors(listOf(post.id)) }
+                            val rows = withContext(Dispatchers.IO) { client.reactors(listOf(post.id)) }
+                            val follow = withContext(Dispatchers.IO) {
+                                client.followingAmong(rows.map { it.userId })
+                            }
+                            reactorList = rows
+                            followingReactors = follow
+                            reactorLoading = false
+                            android.util.Log.i(
+                                "WanasReactors",
+                                "SHEET_LOADED post=${post.id} rows=${rows.size} following=${follow.size}",
+                            )
                         }
                     },
                 )
@@ -635,46 +650,33 @@ private fun HomeTab(
         )
     }
 
-    // شيت «مين تفاعل» — أسماء اللي تفاعلوا على البوست وصورتهم
+    // شيت «مين تفاعل» — تبويبات بعدّادات، فعل التفاعل، متابعة، وفتح البروفايل
     reactorSheetFor?.let { _ ->
         ModalBottomSheet(onDismissRequest = { reactorSheetFor = null }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp)
-                    .semantics { contentDescription = "شيت مين تفاعل" },
-            ) {
-                Text(Lang.t("home.whoReacted"), style = MaterialTheme.typography.titleMedium, color = c.text)
-                Spacer(Modifier.height(10.dp))
-                if (reactorList.isEmpty()) {
-                    Text(
-                        Lang.t("home.noReactions"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.muted,
-                    )
-                } else {
-                    reactorList.forEach { r ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(reactionEmoji(r.reaction), fontSize = 18.sp)
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text(r.name, style = MaterialTheme.typography.bodyMedium, color = c.text)
-                                if (r.username.isNotEmpty()) {
-                                    LtrText(
-                                        "@" + r.username,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = c.muted,
-                                    )
-                                }
-                            }
+            WhoReactedSheet(
+                reactors = reactorList,
+                meId = client.myUserId(),
+                following = followingReactors,
+                initialTab = reactorTab,
+                loading = reactorLoading,
+                onToggleFollow = { id ->
+                    val wasFollowing = followingReactors.contains(id)
+                    // تفاؤلي: الشكل يتغيّر فورًا، وبيرجع لو الشبكة قالت لأ
+                    followingReactors = if (wasFollowing) followingReactors - id else followingReactors + id
+                    scope.launch {
+                        val res = withContext(Dispatchers.IO) { client.toggleFollowUser(id, !wasFollowing) }
+                        android.util.Log.i("WanasReactors", "FOLLOW_CLICK id=$id was=$wasFollowing result=$res")
+                        // "requested" يعني حساب مقفول: الطلب معلّق مش متابعة — منعرضهاش متابعة
+                        if (res == "error" || res == "requested") {
+                            followingReactors = if (wasFollowing) followingReactors + id else followingReactors - id
                         }
                     }
-                }
-                Spacer(Modifier.height(20.dp))
-            }
+                },
+                onOpenProfile = { id ->
+                    reactorSheetFor = null
+                    Nav.to("/user/$id")
+                },
+            )
         }
     }
 }
