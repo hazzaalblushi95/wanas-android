@@ -74,6 +74,7 @@ fun ComposerSheet(
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    Box(Modifier.fillMaxSize()) {
     var text by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -305,18 +306,19 @@ fun ComposerSheet(
             }
             Spacer(Modifier.height(18.dp))
         }
-        // شيت «اكتبلي كابشن» — Dialog فبيطفو فوق الشيت (زي Modal في RN)
-        AiCaptionSheet(
-            visible = aiOpen,
-            seed = text,
-            onClose = { aiOpen = false },
-            onPick = {
-                text = it
-                aiOpen = false
-            },
-            generate = aiGenerate ?: { prompt ->
-                withContext(Dispatchers.IO) { client.aiChat(listOf("user" to prompt)) }
-            },
-        )
+    }
+    // شيت «اكتبلي كابشن» — Dialog برّه ModalBottomSheet فبيطفو فوقه (زي Modal في RN)
+    AiCaptionSheet(
+        visible = aiOpen,
+        seed = text,
+        onClose = { aiOpen = false },
+        onPick = {
+            text = it
+            aiOpen = false
+        },
+        generate = aiGenerate ?: { prompt ->
+            withContext(Dispatchers.IO) { client.aiChat(listOf("user" to prompt)) }
+        },
+    )
     }
 }
