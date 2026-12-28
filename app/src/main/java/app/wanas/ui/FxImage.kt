@@ -20,6 +20,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.IntOffset
+import androidx.compose.ui.geometry.IntSize
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix as ComposeColorMatrix
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.testTag
@@ -142,20 +147,30 @@ fun FxImage(
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
-        drawIntoCanvas { c ->
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            if (shader != null && Build.VERSION.SDK_INT >= 33) {
+        if (shader != null && Build.VERSION.SDK_INT >= 33) {
+            drawIntoCanvas { c ->
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG)
                 val img = BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
                 img.setLocalMatrix(coverMatrix(bmp, w, h))
                 applyUniforms(shader, params, if (animated) t else 0f, w, h, img)
                 paint.shader = shader
                 c.nativeCanvas.drawRect(0f, 0f, w, h, paint)
-            } else {
-                paint.colorFilter = ColorMatrixColorFilter(ColorMatrix(matrix.copyOf(20)))
-                val src = Rect(0, 0, bmp.width, bmp.height)
-                val dst = coverRect(bmp, w, h)
-                c.nativeCanvas.drawBitmap(bmp, src, dst, paint)
             }
+        } else {
+            // المسار البديل (أجهزة قبل 33): مصفوفة الألوان بس، برسم كومبوز نفسه
+            val sc = coverScale(bmp, w, h)
+            val sw = (w / sc).toInt().coerceIn(1, bmp.width)
+            val sh = (h / sc).toInt().coerceIn(1, bmp.height)
+            val sx = ((bmp.width - sw) / 2).coerceAtLeast(0)
+            val sy = ((bmp.height - sh) / 2).coerceAtLeast(0)
+            drawImage(
+                image = bmp.asImageBitmap(),
+                srcOffset = IntOffset(sx, sy),
+                srcSize = IntSize(sw, sh),
+                dstOffset = IntOffset.Zero,
+                dstSize = IntSize(w.toInt(), h.toInt()),
+                colorFilter = ColorFilter.colorMatrix(ComposeColorMatrix(matrix.copyOf(20))),
+            )
         }
     }
 }
