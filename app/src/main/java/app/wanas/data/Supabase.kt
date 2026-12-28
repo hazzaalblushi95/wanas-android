@@ -1951,12 +1951,14 @@ class SupabaseClient(context: Context) {
     }
 
     /** تبويب الفيديو: منشورات media_type = video، الأحدث الأول. */
-    fun videos(limit: Int = 30): List<FeedPost> {
+    fun videos(limit: Int = 30, category: String? = null): List<FeedPost> {
         if (!prefs.contains(KEY_TOKEN)) netLog("videos", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        // نفس applyVideoCategory في RN: «الكل» أو null = بدون فلتر
+        val cat = if (category.isNullOrEmpty() || category == "all") "" else "&category=eq.$category"
         val posts = queryPosts(
             token,
-            "select=$FEED_SELECT&media_type=eq.video&deleted_at=is.null&archived_at=is.null&order=created_at.desc&limit=$limit",
+            "select=$FEED_SELECT&media_type=eq.video&deleted_at=is.null&archived_at=is.null$cat&order=created_at.desc&limit=$limit",
         )
         android.util.Log.i("WanasPosts", "mine count=${posts.size} media=${posts.map { it.mediaType }}")
         if (posts.isEmpty()) return emptyList()

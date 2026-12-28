@@ -571,6 +571,22 @@ jobs:
             if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
           done
           if [ "$MISS" = "0" ]; then echo "VIDEO_OPTIONS ok=true checks=5"; else echo "VIDEO_OPTIONS ok=false missing=$MISS"; exit 1; fi
+      - name: Check the video tab categories and search (item 241)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.VideoFilterTest; then
+            echo "VIDEO_FILTER skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "VIDEO_CATEGORIES\|VIDEO_FILTER" logcat-suite.txt 2>/dev/null | sed 's/.*WanasVideoFilter: //' | tail -10 || true
+          MISS=0
+          for m in VIDEO_CATEGORIES VIDEO_FILTER_CATEGORY VIDEO_FILTER_SEARCH VIDEO_FILTER_COMBO; do
+            if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
+          done
+          if [ "$MISS" = "0" ]; then echo "VIDEO_FILTER_CHECK ok=true checks=4"; else echo "VIDEO_FILTER_CHECK ok=false missing=$MISS"; exit 1; fi
       - name: Check the who-reacted sheet (item 132)
         if: always()
         env:

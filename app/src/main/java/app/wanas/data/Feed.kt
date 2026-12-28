@@ -33,10 +33,12 @@ data class FeedPost(
     val coverUrl: String? = null,
     /** عدّاد المشاهدات (posts.views_count) — بيظهر في تبويب الفيديو زي RN. */
     val views: Int = 0,
+    /** تصنيف الفيديو (posts.category) — معناة بس لما media_type = video. */
+    val category: String? = null,
 )
 
 internal const val FEED_SELECT =
-    "id,author_id,body,media_type,media_url,media,music,created_at,likes_count,comments_count,views_count,shared_post_id," +
+    "id,author_id,body,media_type,media_url,media,music,created_at,likes_count,comments_count,views_count,category,shared_post_id," +
         "profiles!posts_author_id_fkey(username,display_name,is_verified,verification_tone)"
 
 internal fun parsePost(o: JSONObject): FeedPost {
@@ -72,6 +74,7 @@ internal fun parsePost(o: JSONObject): FeedPost {
             },
         ),
         views = o.optInt("views_count"),
+        category = o.optString("category").ifEmpty { null },
 
     )
 }

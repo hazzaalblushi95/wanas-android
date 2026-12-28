@@ -2,6 +2,7 @@ package app.wanas.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,6 +64,9 @@ fun VideoTab(client: SupabaseClient) {
     var optionsOpen by remember { mutableStateOf(false) }
     var quality by remember { mutableStateOf(app.wanas.data.VideoQuality.choice(context)) }
     var hidden by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // تصنيف + بحث — نفس تبويب الفيديو في RN (VIDEO_CATEGORIES + SearchField)
+    var category by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
 
     fun loadReactions(ids: List<String>) {
         scope.launch {
@@ -84,8 +88,18 @@ fun VideoTab(client: SupabaseClient) {
         loadReactions(loaded.map { it.id })
     }
 
-    // «مش مهتم»: الفيديو بيتشال من القائمة في الجلسة دي
-    val list = videos?.filter { it.id !in hidden }
+    // تغيير التصنيف = استعلام جديد على السيرفر (زي RN)، مش فلترة في الذاكرة
+    LaunchedEffect(category) {
+        if (category == null) return@LaunchedEffect
+        videos = null
+        val loaded = withContext(Dispatchers.IO) { client.videos(category = category) }
+        videos = loaded
+        loadReactions(loaded.map { it.id })
+        android.util.Log.i("WanasVideoTab", "VIDEO_CATEGORY applied=" + category + " count=" + loaded.size)
+    }
+
+    // «مش مهتم» + نص البحث — الاتنين بيتطبّقوا على القايمة المعروضة
+    val list = videos?.let { v -> app.wanas.data.VideoFilter.apply(v.filter { it.id !in hidden }, "all", query) }
     when {
         list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("بنجيب الفيديوهات…", style = MaterialTheme.typography.bodySmall, color = c.muted)
@@ -100,6 +114,58 @@ fun VideoTab(client: SupabaseClient) {
         }
         else -> {
             val pager = rememberPagerState(pageCount = { list.size })
+            Box(Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .padding(top = 6.dp, bottom = 6.dp),
+            ) {
+                // البحث
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color.White.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (query.isEmpty()) {
+                        Text(
+                            "دوّر على فيديو…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.6f),
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                    }
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodySmall.copy(color = Color.White),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                            .semantics { contentDescription = "بحث الفيديو" }
+                            .testTag("video-search"),
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                // تصنيفات الفيديو
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CategoryChip("الكل", category == null, "video-cat-all") { category = null }
+                    app.wanas.data.VideoFilter.CATEGORIES.take(4).forEach { (key, label) ->
+                        CategoryChip(label, category == key, "video-cat-" + key) { category = key }
+                    }
+                }
+            }
             VerticalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize().semantics { contentDescription = "تبويب الفيديو" },
@@ -226,6 +292,7 @@ fun VideoTab(client: SupabaseClient) {
                     }
                 }
             }
+            }
         }
     }
 
@@ -249,4 +316,26 @@ fun VideoTab(client: SupabaseClient) {
         },
         onDismiss = { optionsOpen = false },
     )
+}
+
+/** شريحة تصنيف في تبويب الفيديو — نفس VIDEO_CATEGORIES في RN. */
+@Composable
+private fun CategoryChip(label: String, on: Boolean, tag: String, onClick: () -> Unit) {
+    val c = LocalWanasColors.current
+    Box(
+        modifier = Modifier
+            .height(34.dp)
+            .clip(RoundedCornerShape(17.dp))
+            .background(if (on) c.gold else Color.White.copy(alpha = 0.16f))
+            .clickable { onClick() }
+            .padding(horizontal = 13.dp)
+            .testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (on) c.background else Color.White,
+        )
+    }
 }
