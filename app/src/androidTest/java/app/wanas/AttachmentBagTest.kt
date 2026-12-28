@@ -99,7 +99,9 @@ class AttachmentBagTest {
         assertTrue("ترجمة من غير ترجمة ممنوعة", !AttachmentBag.canSubmit(BagKind.translate, false, false, false, "نص", false, false))
         assertTrue("ترجمة بترجمة مسموحة", AttachmentBag.canSubmit(BagKind.translate, false, false, false, "نص", true, false))
         assertEquals("الملف الكبير مرفوض", AttachmentBag.ERR_TOO_BIG, AttachmentBag.validateMedia(PickedMedia("u", "a", "image/jpeg", 301L * 1024 * 1024)))
-        assertEquals("النوع الغريب مرفوض", AttachmentBag.ERR_MIME, AttachmentBag.validateMedia(PickedMedia("u", "a", "application/x-msdownload", 10)))
+        assertEquals("النوع الغريب مرفوض", AttachmentBag.ERR_MIME, AttachmentBag.validateMedia(PickedMedia("u", "a", "nonsense/thing", 10)))
+        // RN بيقبل أي application/* — فده لازم يعدي زي الأصل بالحرف
+        assertEquals("application/* مسموح زي RN", null, AttachmentBag.validateMedia(PickedMedia("u", "a.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", 10)))
         assertEquals("نص الموقع زي RN", "📍 30.0444, 31.2357", AttachmentBag.bodyFor(BagPayload(BagKind.location, location = BagLocation(30.04442, 31.23571))))
         Log.i(tag, "BAG_RULES ok=true cases=13")
     }
@@ -156,10 +158,11 @@ class AttachmentBagTest {
         }
         rule.waitForIdle()
         rule.onNodeWithTag("bag-option-image").performClick()
-        rule.waitForIdle()
+        // المنتقي بيتنفّذ في كوروتين، فبنستنى المعاينة بدل ما نفترض إنها جاهزة
+        rule.waitUntil(8_000) { rule.onAllNodesWithTag("bag-file-name").fetchSemanticsNodes().isNotEmpty() }
         assertTrue("اسم الملف ظاهر في المعاينة", rule.onAllNodesWithTag("bag-file-name").fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithTag("bag-once").performClick()
-        rule.waitForIdle()
+        rule.waitUntil(8_000) { rule.onAllNodesWithTag("bag-once-30").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("bag-once-30").performClick()
         rule.onNodeWithTag("bag-caption").performTextInput("صورة الغروب")
         rule.onNodeWithTag("bag-send").performClick()
