@@ -3549,6 +3549,22 @@ class SupabaseClient(context: Context) {
 
     // ===== الريمكس =====
 
+    /**
+     * طلب ريميكس على فيديو — نفس `requestRemix` في RN (`rpc/request_remix`).
+     * بيرجّع الحالة زي ما السيرفر قالها: none/pending/approved/declined/…
+     */
+    fun requestRemix(postId: String): String {
+        if (postId.isEmpty()) return "missing"
+        val (code, body) = authedSend("POST", "/rest/v1/rpc/request_remix", JSONObject().put("p_post", postId).toString())
+        android.util.Log.i("WanasRemix", "REMIX_REQUEST post=$postId http=$code body=" + body.take(120))
+        if (code !in 200..299) return "none"
+        return try {
+            JSONObject(body).optString("status").ifEmpty { "pending" }
+        } catch (e: Exception) {
+            "pending"
+        }
+    }
+
     fun remixSettings(): Pair<Boolean, Boolean> {
         val res = authedSend("POST", "/rest/v1/rpc/remix_settings_get", "{}")
         if (res.first !in 200..299) {

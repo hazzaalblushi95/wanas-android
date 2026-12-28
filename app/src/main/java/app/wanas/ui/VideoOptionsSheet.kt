@@ -47,6 +47,9 @@ fun VideoOptionsSheet(
     onDataSaver: (Boolean) -> Unit,
     onSleep: (Int) -> Unit,
     onQuality: (VideoQualityChoice) -> Unit,
+    remixLabel: String = "",
+    onDownload: () -> Unit = {},
+    onRemix: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     if (!visible) return
@@ -99,6 +102,33 @@ fun VideoOptionsSheet(
                 VideoQualityChoice.values().forEach { q ->
                     Pill(label = q.label, on = quality == q, tag = "video-opt-quality-${q.key}") { onQuality(q) }
                 }
+            }
+            Spacer(Modifier.height(12.dp))
+
+            // تنزيل الأصل (مفيش ضغط) — وريميكس بحالته من السيرفر
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clickable { onDownload() }
+                    .testTag("video-opt-download"),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text("تنزيل الفيديو (الأصلي)", style = MaterialTheme.typography.bodyMedium, color = c.text)
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clickable { onRemix() }
+                    .testTag("video-opt-remix"),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    if (remixLabel.isEmpty()) "ريميكس" else "ريميكس — $remixLabel",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.text,
+                )
             }
             Spacer(Modifier.height(24.dp))
         }

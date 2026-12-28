@@ -62,8 +62,11 @@ fun VideoTab(client: SupabaseClient) {
     var dataSaver by remember { mutableStateOf(false) }
     var sleepMin by remember { mutableStateOf(0) }
     var optionsOpen by remember { mutableStateOf(false) }
+    var openPostId by remember { mutableStateOf<String?>(null) }
     var quality by remember { mutableStateOf(app.wanas.data.VideoQuality.choice(context)) }
     var hidden by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // ريميكس: الحالة اللي جاية من السيرفر لكل فيديو (زي remix_status في RN)
+    var remixStates by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     // تصنيف + بحث — نفس تبويب الفيديو في RN (VIDEO_CATEGORIES + SearchField)
     var category by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
@@ -280,7 +283,7 @@ fun VideoTab(client: SupabaseClient) {
                             modifier = Modifier
                                 .height(44.dp)
                                 .clip(RoundedCornerShape(999.dp))
-                                .clickable { optionsOpen = true }
+                                .clickable { openPostId = post.id; optionsOpen = true }
                                 .padding(horizontal = 12.dp)
                                 .semantics { contentDescription = "خيارات الفيديو" }
                                 .testTag("video-options-button"),
@@ -295,6 +298,9 @@ fun VideoTab(client: SupabaseClient) {
             }
         }
     }
+
+    // البوست اللي الشيت اتفتح عليه
+    val openPost = list?.firstOrNull { it.id == openPostId }
 
     // شيت خيارات المشغّل — كل تغيير هنا بيروح للبلاير في نفس الجلسة
     VideoOptionsSheet(
@@ -313,6 +319,26 @@ fun VideoTab(client: SupabaseClient) {
         onQuality = {
             quality = it
             app.wanas.data.VideoQuality.setChoice(context, it)
+        },
+        remixLabel = app.wanas.data.VideoActions.remixLabel(openPostId?.let { remixStates[it] }),
+        onDownload = {
+            val p = openPost ?: return@VideoOptionsSheet
+            val id = app.wanas.data.MediaDownloader.enqueue(
+                context = context,
+                originalUrl = p.mediaUrl,
+                renditions = p.renditionUrls,
+                postId = p.id,
+                mediaType = p.mediaType,
+            )
+            android.util.Log.i("WanasVideoTab", "VIDEO_DOWNLOAD ok=" + (id > 0) + " id=" + id + " original=true")
+        },
+        onRemix = {
+            val p = openPost ?: return@VideoOptionsSheet
+            scope.launch {
+                val st = withContext(Dispatchers.IO) { client.requestRemix(p.id) }
+                remixStates = remixStates + (p.id to st)
+                android.util.Log.i("WanasVideoTab", "VIDEO_REMIX status=" + st + " post=" + p.id)
+            }
         },
         onDismiss = { optionsOpen = false },
     )
