@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -46,9 +46,12 @@ import org.junit.runner.RunWith
 class WhoReactedTest {
 
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
     private val tag = "WanasWhoReacted"
+
+    /** اتجاه التخطيط اللي الشيت اترسم بيه — الاختبار بيقيس عليه. */
+    private var dir = androidx.compose.ui.unit.LayoutDirection.Ltr
 
     private val demo = listOf(
         Reactor("p1", "ونسّتني", "سالم", "salem", null, userId = "u1"),
@@ -66,6 +69,7 @@ class WhoReactedTest {
             WanasTheme {
                 // الشيت بيقعد تحت زي الحقيقي، والخلفية بلون التطبيق عشان اللقطة تبقى مقروءة
                 val c = LocalWanasColors.current
+                dir = androidx.compose.ui.platform.LocalLayoutDirection.current
                 Box(
                     modifier = Modifier.fillMaxSize().background(c.background),
                     contentAlignment = Alignment.BottomCenter,
@@ -111,7 +115,9 @@ class WhoReactedTest {
         content()
         assertEquals("مش موافق", reactionVerb("لا أوافقك الرأي"))
         // بنقرا النص من الـsemantics نفسها: ده أقوى من «ظاهر» — بيقول الكلمة اللي على الشاشة فعلًا
-        val node = rule.onNodeWithTag("who-reacted-verb-u3").fetchSemanticsNode()
+        // الصف كله clickable، والـclickable بيدمج الـsemantics — فالنص بيتقرا من الشجرة غير المدمجة
+        val node = rule.onNodeWithTag("who-reacted-verb-u3", useUnmergedTree = true)
+            .fetchSemanticsNode()
         val shown = node.config.getOrNull(SemanticsProperties.Text)
             ?.joinToString("") { it.text }
             .orEmpty()
@@ -170,10 +176,16 @@ class WhoReactedTest {
             .boundsInRoot.left
         val countSecond = rule.onNodeWithTag("who-reacted-tab-لا أوافقك الرأي").fetchSemanticsNode()
             .boundsInRoot.left
-        Log.i(tag, "WHO_TAB_ORDER first_left=$countFirst second_left=$countSecond")
+        Log.i(tag, "WHO_TAB_ORDER dir=$dir first_left=$countFirst second_left=$countSecond")
+        // «الأول» في القراءة = ناحية البداية: يمين في RTL، شمال في LTR.
+        val ok = if (dir == androidx.compose.ui.unit.LayoutDirection.Rtl) {
+            countFirst > countSecond
+        } else {
+            countFirst < countSecond
+        }
         assertTrue(
-            "التبويب الأكثر عدًّا لازم يبقى أول (يمين) — مش أبجديًا",
-            countFirst > countSecond,
+            "التبويب الأكثر عدًّا لازم يبقى أول في اتجاه القراءة ($dir) — مش أبجديًا",
+            ok,
         )
         Log.i(tag, "WHO_TAB_ORDER ok=true by=count not_alphabetical=true")
     }
@@ -187,6 +199,14 @@ class WhoReactedTest {
         rule.waitForIdle()
         val inst = InstrumentationRegistry.getInstrumentation()
         val ctx = inst.targetContext
+        // الشاشة الكاملة: من غير ده الـcapture بيرجع نافذة التطبيق بس (١٠٨٠×٢٢٠٩ على Pixel 6)
+        // والفرق هو شريط الحالة وشريط التنقل. مش بنعمل crop ولا بنغيّر مقاس الصورة.
+        rule.activityRule.scenario.onActivity { a ->
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(a.window, false)
+        }
+        rule.waitForIdle()
+        val dm = ctx.resources.displayMetrics
+        Log.i(tag, "WHO_SHOT_DEVICE w=${dm.widthPixels} h=${dm.heightPixels} density=${dm.density}")
         val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
         Log.i(tag, "WHO_SHOT_SIZE w=${bmp.width} h=${bmp.height}")
         var written = 0L
