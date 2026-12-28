@@ -248,7 +248,13 @@ fun ReactorsSheetHost(
     onDismiss: () -> Unit = {},
 ) {
     if (!visible) return
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // سطح الشيت = نفس توكن RN بالحرف: `backgroundColor: colors.background`
+    // (داكن #000000 · فاتح #FFFFFF). من غير السطر ده بياخد لون Material الافتراضي
+    // (surfaceContainerLow) اللي مش نفس خلفية التطبيق.
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = LocalWanasColors.current.background,
+    ) {
         WhoReactedSheet(
             reactors = reactors,
             meId = meId,

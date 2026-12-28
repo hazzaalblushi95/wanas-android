@@ -80,7 +80,10 @@ fun ComposerSheet(
         if (uris.isNotEmpty()) picked = (picked + uris).take(PostMedia.MAX)
     }
 
-    ModalBottomSheet(onDismissRequest = onClose) {
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        containerColor = LocalWanasColors.current.background,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

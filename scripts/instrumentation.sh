@@ -61,8 +61,10 @@ echo "BG_PHASE_SKIPPED (RUN_BG_PHASE!=1)"
 fi
 
 # اللقطة من المعرض (MediaStore) — gradle بيلغي تثبيت التطبيق بعد الاختبار فمجلده بيختفي
-adb pull /sdcard/Pictures/wanas/item-132-compose.png shots/item-132-compose.png 2>/dev/null
-if [ -s shots/item-132-compose.png ]; then echo "ITEM_SHOT_PULLED bytes=$(wc -c < shots/item-132-compose.png)"; else echo "ITEM_SHOT_PULL_FAILED"; rm -f shots/item-132-compose.png; fi
+for s in item-132-compose.png item-132-compose-dark.png; do
+  adb pull "/sdcard/Pictures/wanas/$s" "shots/$s" 2>/dev/null
+  if [ -s "shots/$s" ]; then echo "ITEM_SHOT_PULLED name=$s bytes=$(wc -c < "shots/$s")"; else echo "ITEM_SHOT_PULL_FAILED name=$s"; rm -f "shots/$s"; fi
+done
 adb pull /sdcard/Pictures/wanas/feed-media.png shots/07media-feed.png 2>/dev/null
 if [ -s shots/07media-feed.png ]; then echo "MEDIA_SHOT_PULLED bytes=$(wc -c < shots/07media-feed.png)"; else echo "MEDIA_SHOT_PULL_FAILED"; rm -f shots/07media-feed.png; fi
 adb logcat -d -v time > logcat-instr.txt

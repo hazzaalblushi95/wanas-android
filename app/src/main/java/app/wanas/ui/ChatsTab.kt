@@ -78,7 +78,10 @@ fun ChatsTab(client: SupabaseClient) {
     // ضغطة طويلة على محادثة: قفلها برمز PIN أو فك القفل
     val target = lockTarget
     if (target != null) {
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { lockTarget = null }) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { lockTarget = null },
+            containerColor = LocalWanasColors.current.background,
+        ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(
                     target.name.ifBlank { target.peerId },

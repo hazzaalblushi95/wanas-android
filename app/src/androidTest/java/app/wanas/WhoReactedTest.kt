@@ -198,11 +198,10 @@ class WhoReactedTest {
         Log.i(tag, "WHO_TAB_ORDER ok=true by=count not_alphabetical=true dir=Rtl sys_locale=$sysLocale")
     }
     /**
-     * لقطة الشيت على الجهاز — بنفس مقاس شاشة الجهاز (Pixel 6 = 1080×2400).
-     * مش بنعمل crop ومش بنغيّر المقاس: بنصوّر الـroot كامل ونتأكد من المقاس بالبايت.
+     * لقطة الشيت جوه الشاشة الحقيقية — بوضع فاتح وبوضع داكن (هوية ونس غامقة).
+     * المقاس ١٠٨٠×٢٤٠٠ بالبايت ومفيش crop: بنصوّر الشاشة كلها.
      */
-    @Test
-    fun theSheetShotIsWrittenInsideTheRealScreen() {
+    private fun shootSheet(dark: Boolean, fileName: String, marker: String) {
         // البوست الحقيقي اللي المستخدم بيدوس على عدّاد التفاعلات بتاعه، والـhost الحقيقي
         // (ModalBottomSheet + السكرِيم) فوقه — مش مستطيل لون ومش خلفية مصطنعة.
         val post = app.wanas.data.FeedPost(
@@ -219,10 +218,11 @@ class WhoReactedTest {
             createdAt = "2026-12-28T00:00:00Z",
         )
         rule.setContent {
-            WanasTheme {
+            WanasTheme(darkTheme = dark) {
                 WanasDirection {
                     val c = LocalWanasColors.current
                     dir = androidx.compose.ui.platform.LocalLayoutDirection.current
+                    Log.i(tag, "$marker THEME dark=$dark background=${c.background}")
                     Box(modifier = Modifier.fillMaxSize().background(c.background)) {
                         androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
                             PostCard(
@@ -251,11 +251,11 @@ class WhoReactedTest {
         // الشاشة كلها: الشيت نافذة تانية (Modal)، فـcaptureToImage على الـroot مش بيشوفه
         val bmp = inst.uiAutomation.takeScreenshot()
         val dm = ctx.resources.displayMetrics
-        Log.i(tag, "WHO_SHOT_DEVICE w=${dm.widthPixels} h=${dm.heightPixels} density=${dm.density}")
-        Log.i(tag, "WHO_SHOT_SIZE w=${bmp.width} h=${bmp.height}")
+        Log.i(tag, "$marker DEVICE w=${dm.widthPixels} h=${dm.heightPixels} density=${dm.density}")
+        Log.i(tag, "$marker SIZE w=${bmp.width} h=${bmp.height}")
         var written = 0L
         val values = android.content.ContentValues().apply {
-            put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "item-132-compose.png")
+            put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, fileName)
             put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
             put(
                 android.provider.MediaStore.Images.Media.RELATIVE_PATH,
@@ -273,12 +273,20 @@ class WhoReactedTest {
             }
             written = ctx.contentResolver.openInputStream(u)?.use { it.readBytes().size.toLong() } ?: 0L
         }
-        Log.i(tag, "WHO_SHOT path=/sdcard/Pictures/wanas/item-132-compose.png bytes=$written")
+        Log.i(tag, "$marker path=/sdcard/Pictures/wanas/$fileName bytes=$written")
         assertTrue("the sheet shot must be written", written > 0)
         assertEquals("العرض لازم يبقى عرض شاشة الجهاز", 1080, bmp.width)
         assertEquals("الطول لازم يبقى طول شاشة الجهاز", 2400, bmp.height)
-        Log.i(tag, "WHO_SHOT ok=true w=1080 h=2400 bytes=$written")
+        Log.i(tag, "$marker ok=true w=1080 h=2400 dark=$dark bytes=$written")
     }
+
+    @Test
+    fun theSheetShotIsWrittenInsideTheRealScreen() =
+        shootSheet(dark = false, fileName = "item-132-compose.png", marker = "WHO_SHOT")
+
+    @Test
+    fun theDarkSheetShotIsWrittenInsideTheRealScreen() =
+        shootSheet(dark = true, fileName = "item-132-compose-dark.png", marker = "WHO_SHOT_DARK")
 
     @Test
     fun theEmptyStateSaysNobodyReactedYet() {

@@ -661,7 +661,11 @@ fun ChatScreen(
     // قائمة الضغطة الطويلة: ردّ · تثبيت/فك · تمييز/شيل · تحويل
     val actionTarget = actionsFor
     if (actionTarget != null) {
-        ModalBottomSheet(onDismissRequest = { actionsFor = null }) {
+        ModalBottomSheet(
+            onDismissRequest = { actionsFor = null },
+            // RN components/action-sheet.tsx: backgroundColor: colors.surface
+            containerColor = LocalWanasColors.current.surface,
+        ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(
                     actionTarget.body.ifBlank { "مرفق" }.take(80),
@@ -708,7 +712,11 @@ fun ChatScreen(
     val fwd = forwardFor
     if (fwd != null) {
         val convs = fwdConvs
-        ModalBottomSheet(onDismissRequest = { forwardFor = null }) {
+        ModalBottomSheet(
+            onDismissRequest = { forwardFor = null },
+            // RN app/chat/[id].tsx forwardSheet: backgroundColor: colors.surface
+            containerColor = LocalWanasColors.current.surface,
+        ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text("تحويل إلى…", style = MaterialTheme.typography.titleSmall, color = theme.text, modifier = Modifier.padding(bottom = 8.dp))
                 convs.forEach { c ->
@@ -731,7 +739,11 @@ fun ChatScreen(
             "بعد ٥ دقايق" to 5 * 60_000L,
             "بعد ساعة" to 60 * 60_000L,
         )
-        ModalBottomSheet(onDismissRequest = { scheduleOpen = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { scheduleOpen = false },
+            // RN components/schedule-picker.tsx: backgroundColor: colors.background
+            containerColor = LocalWanasColors.current.background,
+        ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text("ابعت الرسالة بعد…", style = MaterialTheme.typography.titleSmall, color = theme.text)
                 options.forEach { (label, delayMs) ->
@@ -759,7 +771,10 @@ fun ChatScreen(
     }
 
     if (themeSheet) {
-        ModalBottomSheet(onDismissRequest = { themeSheet = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { themeSheet = false },
+            containerColor = LocalWanasColors.current.background,
+        ) {
             ChatThemePicker(current = theme, onPick = {
                 theme = it
                 ChatThemeStore.save(context, it)
