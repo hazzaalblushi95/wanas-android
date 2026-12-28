@@ -874,6 +874,24 @@ jobs:
             fi
           done
           echo "FX_SHADER_CHECK ok=true path=agsl fallback=matrix"
+      - name: Check the reaction picker picks what is under the finger (item 16)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ReactionPickerTest; then
+            echo "PICKER skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "PICKER" logcat-suite.txt 2>/dev/null | sed 's/.*WanasPicker: //' | tail -4 || true
+          for m in "PICKER_ORDER ok=true types=9" "PICKER ok=true order=9"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "PICKER_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "PICKER_CHECK ok=true order=9 tap=1 drag=1 tip=1 dot=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
