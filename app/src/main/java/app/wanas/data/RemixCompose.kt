@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
-import androidx.media3.common.Size
+import androidx.media3.common.util.Size
 import androidx.media3.common.VideoCompositorSettings
 import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.transformer.Composition

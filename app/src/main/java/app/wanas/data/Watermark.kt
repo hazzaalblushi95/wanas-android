@@ -19,6 +19,7 @@ import androidx.media3.effect.TextureOverlay
 import com.google.common.collect.ImmutableList
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
@@ -166,7 +167,6 @@ object Watermark {
             val overlay = BitmapOverlay.createStaticBitmapOverlay(frame)
             val effect = OverlayEffect(ImmutableList.of<TextureOverlay>(overlay))
             val transformer = Transformer.Builder(ctx.applicationContext)
-                .setVideoEffects(listOf<Effect>(effect))
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         Log.i(TAG, "vid ok=true size=${w}x$h bytes=${output.length()} path=${output.absolutePath}")
@@ -184,7 +184,11 @@ object Watermark {
                 })
                 .build()
             if (output.exists()) output.delete()
-            transformer.start(EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(input))).build(), output.absolutePath)
+            // media3 1.6: التأثيرات بقت على الـEditedMediaItem (setVideoEffects اتشال من الـTransformer)
+            val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(input)))
+                .setEffects(Effects(listOf<Effect>(effect), emptyList()))
+                .build()
+            transformer.start(item, output.absolutePath)
         } catch (t: Throwable) {
             Log.w(TAG, "vid ok=false ${t.javaClass.simpleName}: ${t.message}")
             onDone(false, t.message)
