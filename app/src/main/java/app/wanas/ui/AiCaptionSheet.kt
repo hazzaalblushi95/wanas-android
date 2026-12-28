@@ -196,6 +196,7 @@ fun AiCaptionChip(
     modifier: Modifier = Modifier,
     generate: suspend (String) -> String?,
     enabled: Boolean = true,
+    onVisibilityChange: (Boolean) -> Unit = {},
 ) {
     val c = LocalWanasColors.current
     var open by remember { mutableStateOf(false) }
@@ -203,7 +204,10 @@ fun AiCaptionChip(
         modifier
             .clip(RoundedCornerShape(999.dp))
             .background(c.surface2)
-            .clickable(enabled = enabled) { open = true }
+            .clickable(enabled = enabled) {
+                open = true
+                onVisibilityChange(true)
+            }
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .semantics { contentDescription = "اكتبلي كابشن" }
             .testTag("composer-ai-caption"),
@@ -213,9 +217,13 @@ fun AiCaptionChip(
     AiCaptionSheet(
         visible = open,
         seed = currentText,
-        onClose = { open = false },
+        onClose = {
+            open = false
+            onVisibilityChange(false)
+        },
         onPick = {
             open = false
+            onVisibilityChange(false)
             onPick(it)
         },
         generate = generate,

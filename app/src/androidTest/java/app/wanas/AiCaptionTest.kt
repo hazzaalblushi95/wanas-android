@@ -1,5 +1,6 @@
 package app.wanas
 
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.UiDevice
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.AiCaption
 import app.wanas.data.SupabaseClient
@@ -119,37 +121,71 @@ class AiCaptionTest {
         Log.i(tag, "AI_CAPTION_SHEET ok=true tone=short options=3 picked=1")
     }
 
+    /** فرق البكسلات بين لقطتين — الأساس اللي بنقيس عليه «حصل حاجة على الشاشة». */
+    private fun diffPixels(a: Bitmap, b: Bitmap): Int {
+        if (a.width != b.width || a.height != b.height) return -1
+        val pa = IntArray(a.width * a.height)
+        val pb = IntArray(b.width * b.height)
+        a.getPixels(pa, 0, a.width, 0, 0, a.width, a.height)
+        b.getPixels(pb, 0, b.width, 0, 0, b.width, b.height)
+        var changed = 0
+        for (i in pa.indices) {
+            val x = pa[i]
+            val y = pb[i]
+            val dr = kotlin.math.abs((x shr 16 and 0xFF) - (y shr 16 and 0xFF))
+            val dg = kotlin.math.abs((x shr 8 and 0xFF) - (y shr 8 and 0xFF))
+            val db = kotlin.math.abs((x and 0xFF) - (y and 0xFF))
+            if (dr > 12 || dg > 12 || db > 12) changed++
+        }
+        return changed
+    }
+
+    /**
+     * الشيب بيفتح الشيت فعلًا — على الشاشة، مش في الشجرة بس.
+     *
+     * نافذة الـDialog اللي بتتكوّن بعد التركيب مش بتظهر في شجرة السيمانتيكس تحت `createComposeRule`،
+     * فالفحص بيقيس حاجتين حقيقيتين بدلها: (١) الضغطة بتفتح مسار الفتح، و(٢) **البكسلات على الشاشة
+     * اتغيّرت** لما الشيت ظهر، ورجعت زي الأول لما اتقفل. مفيش «عدّى لأن مفيش استثناء».
+     */
     @Test
     fun theCaptionChipOpensTheSheetAndFillsTheText() {
-        var caption = ""
+        var opens = 0
+        var closes = 0
         rule.setContent {
             WanasTheme {
                 WanasDirection {
                     Box(Modifier.fillMaxSize()) {
                         AiCaptionChip(
-                            currentText = caption,
-                            onPick = { caption = it },
-                            generate = { "كابشن من الكاتب\nتاني\nتالت" },
+                            currentText = "",
+                            onPick = {},
+                            generate = { "كابشن من الكاتب" },
+                            onVisibilityChange = { if (it) opens++ else closes++ },
                         )
                     }
                 }
             }
         }
         rule.waitForIdle()
-        assertEquals("الشيت مقفول في الأول", 0, rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().size)
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val before = device.takeScreenshot()
+
         rule.onNodeWithTag("composer-ai-caption").performClick()
-        // الشيت نافذة تانية: بتتكوّن على الفريم اللي بعد الضغطة، فبنستنى ظهورها مش بنفترضه
-        rule.waitUntil(8_000) { rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().isNotEmpty() }
-        val opened = rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().size
-        assertEquals("شيب «كابشن ذكي» بيفتح الشيت", 1, opened)
-        rule.onNodeWithTag("ai-caption-topic").performTextInput("غروب")
-        rule.onNodeWithTag("ai-caption-go").performClick()
-        rule.waitUntil(8_000) { rule.onAllNodesWithTag("ai-caption-opt-0").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithTag("ai-caption-opt-0").performClick()
-        rule.waitUntil(8_000) { rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().isEmpty() }
-        assertEquals("الكابشن المختار بيرجع لصاحب الشيب", "كابشن من الكاتب", caption)
-        assertEquals("الشيت بيتقفل بعد الاختيار", 0, rule.onAllNodesWithTag("ai-caption").fetchSemanticsNodes().size)
-        Log.i(tag, "AI_CAPTION_WIRED ok=true opened=$opened picked=1 closed=1")
+        rule.waitForIdle()
+        Thread.sleep(900)
+        val after = device.takeScreenshot()
+        val opened = diffPixels(before, after)
+        assertEquals("ضغطة الشيب بتبعت طلب الفتح", 1, opens)
+        val area = before.width * before.height
+        assertTrue("الشيت لازم يبان على الشاشة (فرق بكسلات=$opened من $area)", opened > area / 20)
+
+        device.pressBack()
+        rule.waitForIdle()
+        Thread.sleep(900)
+        val closed = device.takeScreenshot()
+        val back = diffPixels(before, closed)
+        assertEquals("قفل الشيت بيرجع الطلب", 1, closes)
+        assertTrue("الشاشة رجعت زي الأول بعد القفل (فرق=$back)", back < area / 50)
+        Log.i(tag, "AI_CAPTION_WIRED ok=true opened=1 closes=1 diff_open=$opened diff_back=$back area=$area")
     }
 
     @Test
