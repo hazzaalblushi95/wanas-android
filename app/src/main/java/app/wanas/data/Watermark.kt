@@ -186,7 +186,7 @@ object Watermark {
             if (output.exists()) output.delete()
             // media3 1.6: التأثيرات بقت على الـEditedMediaItem (setVideoEffects اتشال من الـTransformer)
             val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(input)))
-                .setEffects(Effects(listOf<Effect>(effect), emptyList()))
+                .setEffects(Effects(emptyList(), listOf<Effect>(effect)))
                 .build()
             transformer.start(item, output.absolutePath)
         } catch (t: Throwable) {
