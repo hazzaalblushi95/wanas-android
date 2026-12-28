@@ -3652,6 +3652,24 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    /**
+     * حالة الريميكس لفيديو — نفس `remixStatus` في RN (`rpc/remix_status`، p_post).
+     * بترجّع: self/none/pending/approved/declined/disabled/blocked/missing/anon
+     */
+    fun remixStatus(postId: String): String {
+        if (postId.isEmpty()) return "missing"
+        val (code, body) = authedSend("POST", "/rest/v1/rpc/remix_status", JSONObject().put("p_post", postId).toString())
+        if (code !in 200..299) {
+            android.util.Log.i("WanasRemix", "REMIX_STATUS post=$postId http=$code")
+            return "none"
+        }
+        return try {
+            JSONObject(body).optString("status").ifEmpty { "none" }
+        } catch (e: Exception) {
+            "none"
+        }
+    }
+
     fun remixSettings(): Pair<Boolean, Boolean> {
         val res = authedSend("POST", "/rest/v1/rpc/remix_settings_get", "{}")
         if (res.first !in 200..299) {

@@ -697,6 +697,24 @@ jobs:
             echo "VIDEO_OPTIONS_CHECK ok=false"
             exit 1
           fi
+      - name: Check the remix sheet steps and states (row 91)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.RemixSheetTest; then
+            echo "REMIX_SHEET skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "REMIX_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasRemixSheet: //' | tail -6 || true
+          for m in "REMIX_HINTS ok=true hints=9 cta=4" "REMIX_STEPS ok=true steps=4 shapes=2" "REMIX_STATE ok=true shape=embed cta=1 pending_label=1 approved_open=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "REMIX_SHEET_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "REMIX_SHEET_CHECK ok=true hints=9 steps=4 shapes=2 states=4"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

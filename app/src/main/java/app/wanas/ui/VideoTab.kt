@@ -76,6 +76,10 @@ fun VideoTab(client: SupabaseClient) {
     var autoplay by remember { mutableStateOf(app.wanas.data.MediaPrefs.autoplay(context)) }
     var cellularAutoplay by remember { mutableStateOf(app.wanas.data.MediaPrefs.cellularAutoplay(context)) }
     var purity by remember { mutableStateOf(false) }
+    // شيت الريميكس (بند ٩١): الفيديو اللي الشيت مفتوح عليه + حالته من السيرفر + الشكل
+    var remixSheetPost by remember { mutableStateOf<String?>(null) }
+    var remixSheetStatus by remember { mutableStateOf("none") }
+    var remixShape by remember { mutableStateOf("stack") }
     val onCellular = remember { app.wanas.data.VideoQuality.isCellular(context) }
     // سحب للتحديث
     var refreshing by remember { mutableStateOf(false) }
@@ -454,13 +458,44 @@ fun VideoTab(client: SupabaseClient) {
         },
         onRemix = {
             val p = openPost ?: return@VideoOptionsSheet
+            optionsOpen = false
             scope.launch {
-                val st = withContext(Dispatchers.IO) { client.requestRemix(p.id) }
+                val st = withContext(Dispatchers.IO) { client.remixStatus(p.id) }
                 remixStates = remixStates + (p.id to st)
-                android.util.Log.i("WanasVideoTab", "VIDEO_REMIX status=" + st + " post=" + p.id)
+                remixSheetStatus = st
+                remixSheetPost = p.id
+                android.util.Log.i("WanasVideoTab", "VIDEO_REMIX_OPEN status=" + st + " post=" + p.id)
             }
         },
         onDismiss = { optionsOpen = false },
+    )
+
+    // شيت الريميكس — ٤ خطوات زي RN (بند ٩١)
+    val remixPost = list?.firstOrNull { it.id == remixSheetPost }
+    RemixSheet(
+        visible = remixSheetPost != null,
+        title = remixPost?.body,
+        authorName = remixPost?.authorName,
+        status = remixSheetStatus,
+        shape = remixShape,
+        onShape = { remixShape = it },
+        onCta = {
+            val pid = remixSheetPost
+            if (pid != null) {
+                if (remixSheetStatus == "approved") {
+                    // النشر بكريدت محتاج remixOf في الكومبوزر — لسه مش موجود (بيتقال في البلاغ)
+                    android.util.Log.i("WanasVideoTab", "REMIX_PUBLISH blocked=composer_no_remixof post=" + pid)
+                } else {
+                    scope.launch {
+                        val st = withContext(Dispatchers.IO) { client.requestRemix(pid) }
+                        remixSheetStatus = st
+                        remixStates = remixStates + (pid to st)
+                        android.util.Log.i("WanasVideoTab", "VIDEO_REMIX_REQUEST status=" + st)
+                    }
+                }
+            }
+        },
+        onClose = { remixSheetPost = null },
     )
 }
 
