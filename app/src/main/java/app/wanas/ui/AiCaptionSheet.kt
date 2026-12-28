@@ -110,7 +110,7 @@ fun AiCaptionSheet(
                             .semantics { contentDescription = "نبرة " + t.label }
                             .testTag("ai-tone-" + t.key),
                     ) {
-                        Text(t.label, style = MaterialTheme.typography.labelMedium, color = if (on) c.ink else c.text)
+                        Text(t.label, style = MaterialTheme.typography.labelMedium, color = if (on) c.background else c.text)
                     }
                 }
             }
@@ -145,7 +145,7 @@ fun AiCaptionSheet(
                 Text(
                     if (opts.isNotEmpty()) "غيّرهم" else "اكتبلي",
                     style = MaterialTheme.typography.labelLarge,
-                    color = c.ink,
+                    color = c.background,
                 )
             }
             err?.let {
