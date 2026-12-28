@@ -155,7 +155,7 @@ sleep 12
 bash scripts/wait_home.sh >/dev/null 2>&1 || true
 pass_rules_gate
 REACTORS_OK=false
-for try in 1 2 3 4 5 6; do
+for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
   dump_ui shots/reactors-home.xml
   if grep -q 'content-desc="مين تفاعل"' shots/reactors-home.xml; then
     python3 scripts/find_and_tap.py "مين تفاعل" >/dev/null 2>&1 || true
@@ -177,7 +177,7 @@ grep -a "HOME_REACTIONS" shots/routes-logcat.txt | tail -3 || true
 if [ "$REACTORS_OK" = "true" ]; then
   mark "REACTORS_SHEET ok=true"
 else
-  mark "REACTORS_NO_POST"
+  mark "REACTORS_NO_POST swipes=12"
   mark "REACTORS_SHEET ok=false"
 fi
 
