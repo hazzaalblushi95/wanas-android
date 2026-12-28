@@ -27,6 +27,8 @@ import org.junit.runner.RunWith
  * الاختبار بيرسم المشغّل الحقيقي على فيديو حقيقي (hd.mp4 من assets)، وبيدوس على
  * الأزرار اللي في الواجهة، وبعدين **بيقرا الموضع من ExoPlayer نفسه**. البلاير
  * بيتوقف الأول قبل القياس، فالموضع مبيتحركش لوحده — أي فرق في الموضع هو الضغطة.
+ *
+ * كل قراءة من البلاير بتحصل على الـmain thread (ExoPlayer بيرفض أي thread تاني).
  */
 @RunWith(AndroidJUnit4::class)
 class VideoSeekTest {
@@ -35,6 +37,24 @@ class VideoSeekTest {
     val rule = createComposeRule()
 
     private val tag = "WanasVideoSeek"
+
+    private var player: Player? = null
+
+    @Volatile
+    private var ready = false
+
+    @Volatile
+    private var playing = false
+
+    /** قراءة/كتابة على البلاير من الـmain thread — ExoPlayer مش بيقبل غير كده. */
+    private fun <T> onPlayer(block: (Player) -> T): T? {
+        var result: T? = null
+        rule.runOnIdle {
+            val p = player
+            if (p != null) result = block(p)
+        }
+        return result
+    }
 
     private fun assetUri(name: String): Uri {
         val inst = InstrumentationRegistry.getInstrumentation()
@@ -48,7 +68,6 @@ class VideoSeekTest {
     @Test
     fun theSkipButtonsMoveTheRealPlayer() {
         val uri = assetUri("hd.mp4")
-        var player: Player? = null
         rule.setContent {
             WanasTheme {
                 VideoPost(
@@ -56,77 +75,80 @@ class VideoSeekTest {
                     modifier = Modifier.fillMaxSize(),
                     fillScreen = true,
                     autoPlay = true,
-                    onPlayer = { player = it },
+                    onPlayer = { p ->
+                        player = p
+                        ready = false
+                        p?.addListener(object : Player.Listener {
+                            override fun onPlaybackStateChanged(state: Int) {
+                                if (state == Player.STATE_READY) ready = true
+                            }
+
+                            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                                playing = isPlaying
+                            }
+                        })
+                    },
                 )
             }
         }
-        val ready = runCatching {
-            rule.waitUntil(60_000) {
-                val p = player
-                p != null && p.duration > 0 && p.playbackState == Player.STATE_READY
-            }
+        val isReady = runCatching {
+            rule.waitUntil(90_000) { ready }
             true
         }.getOrDefault(false)
-        val p = player
-        Log.i(tag, "VIDEO_SEEK_READY ok=$ready duration=" + (p?.duration ?: -1))
-        assertTrue("البلاير لازم يبقى جاهز بمدى معروف", ready && p != null)
-        val pl = p!!
+        val duration = onPlayer { it.duration } ?: -1L
+        Log.i(tag, "VIDEO_SEEK_READY ok=$isReady duration=$duration")
+        assertTrue("البلاير لازم يبقى جاهز بمدى معروف", isReady && duration > 0)
 
         // (١) إيقاف بالضغط على الفيديو — والبلاير فعلًا وقف
-        rule.onNodeWithTag("video-surface").performClick()
-        rule.waitForIdle()
-        val paused = runCatching {
-            rule.waitUntil(10_000) { !pl.playWhenReady }
+        // بنستنى التشغيل يبدأ فعلًا، عشان زر التشغيل في النص ميكونش هو اللي بياخد الضغطة
+        val started = runCatching {
+            rule.waitUntil(30_000) { playing }
             true
         }.getOrDefault(false)
-        Log.i(tag, "VIDEO_TOGGLE ok=$paused playWhenReady=" + pl.playWhenReady)
-        assertTrue("الضغط على الفيديو لازم يوقف التشغيل", paused)
+        Log.i(tag, "VIDEO_TOGGLE started=$started")
+        assertTrue("الفيديو لازم يشتغل قبل ما نقيس الإيقاف", started)
+        rule.onNodeWithTag("video-surface").performClick()
+        rule.waitForIdle()
+        val pausedNow = onPlayer { !it.playWhenReady } ?: false
+        Log.i(tag, "VIDEO_TOGGLE ok=$pausedNow playWhenReady=${onPlayer { it.playWhenReady }}")
+        assertTrue("الضغط على الفيديو لازم يوقف التشغيل", pausedNow)
 
-        // (٢) +١٠ ثواني — الموضع بيتغيّر لوحده؟ لأ: البلاير واقف
-        val before = pl.currentPosition
+        // (٢) +١٠ ثواني — البلاير واقف، فأي فرق في الموضع هو الضغطة
+        val before = onPlayer { it.currentPosition } ?: -1L
         rule.onNodeWithContentDescription("قدّم ١٠ ثواني").performClick()
         rule.waitForIdle()
-        val expected = VideoPlayerControl.skipTarget(before, 10_000L, pl.duration)
-        val after = pl.currentPosition
-        Log.i(
-            tag,
-            "VIDEO_SKIP forward before=$before expected=$expected after=$after duration=" + pl.duration,
-        )
+        val after = onPlayer { it.currentPosition } ?: -1L
+        val expected = VideoPlayerControl.skipTarget(before, 10_000L, duration)
+        Log.i(tag, "VIDEO_SKIP forward before=$before expected=$expected after=$after duration=$duration")
         assertTrue("+١٠ لازم يوصل للموضع المحسوب", kotlin.math.abs(after - expected) <= 700)
         assertTrue("+١٠ لازم يقدّم فعلًا", after > before)
 
         // (٣) -١٠ ثواني — رجوع
         rule.onNodeWithContentDescription("رجّع ١٠ ثواني").performClick()
         rule.waitForIdle()
-        val back = pl.currentPosition
+        val back = onPlayer { it.currentPosition } ?: -1L
         Log.i(tag, "VIDEO_SKIP backward from=$after to=$back")
         assertTrue("-١٠ لازم يرجّع لورا", back < after)
         assertTrue("-١٠ من النص مش بيروح تحت الصفر", back >= 0)
 
         // (٤) السحب على الشريط: نفس الدالة اللي الشريط بيستخدمها → seek على البلاير
-        val target = VideoPlayerControl.seekFromFraction(0.5f, pl.duration)
-        pl.seekTo(target)
+        val target = VideoPlayerControl.seekFromFraction(0.5f, duration)
+        onPlayer { it.seekTo(target) }
         rule.waitForIdle()
-        val atHalf = runCatching {
-            rule.waitUntil(10_000) { kotlin.math.abs(pl.currentPosition - target) <= 700 }
-            true
-        }.getOrDefault(false)
-        Log.i(
-            tag,
-            "VIDEO_SEEK ok=$atHalf fraction=0.5 target=$target read=" + pl.currentPosition +
-                " duration=" + pl.duration,
-        )
+        val read = onPlayer { it.currentPosition } ?: -1L
+        val atHalf = kotlin.math.abs(read - target) <= 700
+        Log.i(tag, "VIDEO_SEEK ok=$atHalf fraction=0.5 target=$target read=$read duration=$duration")
         assertTrue("السحب على الشريط لازم يودّي للموضع", atHalf)
-        Log.i(tag, "VIDEO_SEEK ok=true seek_bar=0.5 skip=±10s toggle=true")
+        Log.i(tag, "VIDEO_SEEK ok=true seek_bar=0.5 skip=10s toggle=true")
     }
 
     @Test
     fun theNextPlayerIsPreparedBeforeItIsShown() {
         val inst = InstrumentationRegistry.getInstrumentation()
         val uri = assetUri("three.mp4")
+        var taken = false
         var hasItem = false
         var state = Player.STATE_IDLE
-        var taken = false
         inst.runOnMainSync {
             VideoPreload.release()
             VideoPreload.prepare(inst.targetContext, uri.toString())
