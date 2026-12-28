@@ -849,11 +849,13 @@ jobs:
             exit 0
           fi
           grep -a "STORY_FX" logcat-suite.txt 2>/dev/null | sed 's/.*WanasStoryFx: //' | tail -4 || true
-          if ! grep -aq "STORY_FX ok=true effects=72" logcat-suite.txt; then
-            echo "STORY_FX_CHECK ok=false"
-            exit 1
-          fi
-          echo "STORY_FX_CHECK ok=true effects=72"
+          for m in "STORY_FX ok=true effects=72" "FX_PARAMS ok=true effects=72"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "STORY_FX_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "STORY_FX_CHECK ok=true effects=72 params=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

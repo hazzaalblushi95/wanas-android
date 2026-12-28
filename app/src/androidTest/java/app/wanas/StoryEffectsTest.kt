@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import app.wanas.data.FxParams
 import app.wanas.data.StoryEffects
 import org.json.JSONArray
 import org.json.JSONObject
@@ -101,5 +102,45 @@ class StoryEffectsTest {
             "STORY_FX ok=true effects=${StoryEffects.EFFECTS.size} matrices=$checked " +
                 "groups=${StoryEffects.GROUPS.size} max_delta=$maxDelta",
         )
+    }
+
+    @Test
+    fun theShaderUniformsMatchRn() {
+        rule.runOnUiThread { checkParamsAgainstRn() }
+    }
+
+    private fun checkParamsAgainstRn() {
+        val ctx = InstrumentationRegistry.getInstrumentation().context
+        val raw = ctx.assets.open("fx_params_rn.json").bufferedReader().use { it.readText() }
+        val rn = JSONObject(raw)
+        var maxDelta = 0f
+        var checked = 0
+        for (e in StoryEffects.EFFECTS) {
+            val perKey = rn.getJSONObject(e.key)
+            for (s in listOf("1", "0.5")) {
+                val r = perKey.getJSONObject(s)
+                val p = FxParams.of(e.key, s.toFloat())
+                val rows = listOf("r0" to p.r0, "r1" to p.r1, "r2" to p.r2)
+                for ((name, ktRow) in rows) {
+                    val rnRow = r.getJSONArray(name)
+                    for (j in 0 until 4) {
+                        val d = abs(rnRow.getDouble(j).toFloat() - ktRow[j])
+                        if (d > maxDelta) maxDelta = d
+                        assertTrue("${e.key}@$s $name[$j] مختلف (delta=$d)", d < 1e-5f)
+                    }
+                }
+                val scalars = listOf(
+                    "vig" to p.vig, "grain" to p.grain, "sharp" to p.sharp,
+                    "glitch" to p.glitch, "ripple" to p.ripple, "scan" to p.scan, "split" to p.split,
+                )
+                for ((name, kt) in scalars) {
+                    val d = abs(r.getDouble(name).toFloat() - kt)
+                    if (d > maxDelta) maxDelta = d
+                    assertTrue("${e.key}@$s $name مختلف (delta=$d)", d < 1e-6f)
+                }
+                checked++
+            }
+        }
+        Log.i(tag, "FX_PARAMS ok=true effects=${StoryEffects.EFFECTS.size} combos=$checked max_delta=$maxDelta")
     }
 }
