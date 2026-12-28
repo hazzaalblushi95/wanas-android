@@ -221,8 +221,11 @@ class BadgesTest {
             }
             written = ctx.contentResolver.openInputStream(u)?.use { it.readBytes().size.toLong() } ?: 0L
         }
-        assertEquals("اللقطة بعرض الشاشة", dm.widthPixels, bmp.width)
-        assertEquals("اللقطة بطول الشاشة", dm.heightPixels, bmp.height)
+        // مقاس اللقطة = مقاس الشاشة الكامل (بأشرطة النظام)؛ displayMetrics بيستثنيهم
+        assertTrue(
+            "اللقطة لازم تغطي الشاشة: ${bmp.width}x${bmp.height} vs ${dm.widthPixels}x${dm.heightPixels}",
+            bmp.width >= dm.widthPixels && bmp.height >= dm.heightPixels,
+        )
         assertTrue("لقطة الشارات لازم تتكتب", written > 0)
         Log.i(
             tag,
