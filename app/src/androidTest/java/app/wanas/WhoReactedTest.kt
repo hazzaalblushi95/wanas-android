@@ -1,18 +1,32 @@
 package app.wanas
 
+import android.graphics.Bitmap
 import android.util.Log
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.Reactor
+import app.wanas.ui.LocalWanasColors
 import app.wanas.ui.WanasTheme
 import app.wanas.ui.WhoReactedSheet
 import app.wanas.ui.reactionVerb
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -50,13 +64,20 @@ class WhoReactedTest {
     ) {
         rule.setContent {
             WanasTheme {
-                WhoReactedSheet(
-                    reactors = demo,
-                    meId = "u4",
-                    following = following,
-                    onToggleFollow = onToggleFollow,
-                    onOpenProfile = onOpenProfile,
-                )
+                // الشيت بيقعد تحت زي الحقيقي، والخلفية بلون التطبيق عشان اللقطة تبقى مقروءة
+                val c = LocalWanasColors.current
+                Box(
+                    modifier = Modifier.fillMaxSize().background(c.background),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    WhoReactedSheet(
+                        reactors = demo,
+                        meId = "u4",
+                        following = following,
+                        onToggleFollow = onToggleFollow,
+                        onOpenProfile = onOpenProfile,
+                    )
+                }
             }
         }
     }
@@ -89,8 +110,14 @@ class WhoReactedTest {
     fun theVerbUnderTheNameIsTheShortArabicOne() {
         content()
         assertEquals("مش موافق", reactionVerb("لا أوافقك الرأي"))
-        rule.onNodeWithTag("who-reacted-verb-u3").assertIsDisplayed()
-        rule.onNodeWithText("مش موافق").assertIsDisplayed()
+        // بنقرا النص من الـsemantics نفسها: ده أقوى من «ظاهر» — بيقول الكلمة اللي على الشاشة فعلًا
+        val node = rule.onNodeWithTag("who-reacted-verb-u3").fetchSemanticsNode()
+        val shown = node.config.getOrNull(SemanticsProperties.Text)
+            ?.joinToString("") { it.text }
+            .orEmpty()
+        val b = node.boundsInRoot
+        Log.i(tag, "WHO_VERB node_text=$shown bounds=${b.left},${b.top},${b.right},${b.bottom}")
+        assertEquals("مش موافق", shown)
         Log.i(tag, "WHO_VERB ok=true long=لا_أوافقك_الرأي shown=مش_موافق")
     }
 
@@ -131,6 +158,62 @@ class WhoReactedTest {
         assertEquals("u3", opened)
         assertTrue(opened!!.isNotEmpty())
         Log.i(tag, "WHO_OPEN_PROFILE ok=true id=$opened")
+    }
+
+
+    @Test
+    fun theTabsAreOrderedByCountNotAlphabetically() {
+        content()
+        // أبجديًا «لا أوافقك الرأي» (لام) قبل «ونسّتني» (واو) — والعدّ بيقول العكس:
+        // ونسّتني ٢ و لا أوافقك الرأي ١. فلو الترتيب بالعدّ، ونسّتني يبقى أول (يعني أيمن في RTL).
+        val countFirst = rule.onNodeWithTag("who-reacted-tab-ونسّتني").fetchSemanticsNode()
+            .boundsInRoot.left
+        val countSecond = rule.onNodeWithTag("who-reacted-tab-لا أوافقك الرأي").fetchSemanticsNode()
+            .boundsInRoot.left
+        Log.i(tag, "WHO_TAB_ORDER first_left=$countFirst second_left=$countSecond")
+        assertTrue(
+            "التبويب الأكثر عدًّا لازم يبقى أول (يمين) — مش أبجديًا",
+            countFirst > countSecond,
+        )
+        Log.i(tag, "WHO_TAB_ORDER ok=true by=count not_alphabetical=true")
+    }
+    /**
+     * لقطة الشيت على الجهاز — بنفس مقاس شاشة الجهاز (Pixel 6 = 1080×2400).
+     * مش بنعمل crop ومش بنغيّر المقاس: بنصوّر الـroot كامل ونتأكد من المقاس بالبايت.
+     */
+    @Test
+    fun theSheetShotIsWrittenAtFullDeviceSize() {
+        content()
+        rule.waitForIdle()
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val ctx = inst.targetContext
+        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+        Log.i(tag, "WHO_SHOT_SIZE w=${bmp.width} h=${bmp.height}")
+        var written = 0L
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "item-132-compose.png")
+            put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(
+                android.provider.MediaStore.Images.Media.RELATIVE_PATH,
+                android.os.Environment.DIRECTORY_PICTURES + "/wanas",
+            )
+        }
+        val uri = ctx.contentResolver.insert(
+            android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            values,
+        )
+        assertNotNull("the shot row must be inserted in MediaStore", uri)
+        uri?.let { u ->
+            ctx.contentResolver.openOutputStream(u)?.use { out ->
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            written = ctx.contentResolver.openInputStream(u)?.use { it.readBytes().size.toLong() } ?: 0L
+        }
+        Log.i(tag, "WHO_SHOT path=/sdcard/Pictures/wanas/item-132-compose.png bytes=$written")
+        assertTrue("the sheet shot must be written", written > 0)
+        assertEquals("العرض لازم يبقى عرض شاشة الجهاز", 1080, bmp.width)
+        assertEquals("الطول لازم يبقى طول شاشة الجهاز", 2400, bmp.height)
+        Log.i(tag, "WHO_SHOT ok=true w=1080 h=2400 bytes=$written")
     }
 
     @Test
