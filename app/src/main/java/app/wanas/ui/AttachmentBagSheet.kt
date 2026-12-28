@@ -108,10 +108,24 @@ fun AttachmentBagSheet(
         translating = false
     }
 
+    // الضغطة بتسجّل الطلب بس، والشغل اللي بيستنى (منتقي/موقع/جهات اتصال) بيتنفّذ في LaunchedEffect
+    // عشان يبقى قابل للقياس في التيست وبيتنفّذ مع كل فريم.
+    var sendRequest by remember { mutableStateOf<BagPayload?>(null) }
+    var sendSeq by remember { mutableStateOf(0) }
+    var request by remember { mutableStateOf<Pair<BagKind, Int>?>(null) }
+    var requestSeq by remember { mutableStateOf(0) }
+
     fun choose(k: BagKind) {
         error = null
         kind = k
-        scope.launch {
+        requestSeq += 1
+        request = k to requestSeq
+    }
+
+    LaunchedEffect(request) {
+        val req = request ?: return@LaunchedEffect
+        val k = req.first
+        run {
             try {
                 busy = true
                 when (k) {
@@ -211,14 +225,19 @@ fun AttachmentBagSheet(
                 onceSeconds = onceSeconds,
             )
         }
-        scope.launch {
-            try {
-                onSend(payload)
-                reset()
-                onClose()
-            } catch (t: Throwable) {
-                error = t.message ?: AttachmentBag.ERR_GENERIC
-            }
+        sendRequest = payload
+        sendSeq += 1
+    }
+
+    LaunchedEffect(sendRequest, sendSeq) {
+        val payload = sendRequest ?: return@LaunchedEffect
+        try {
+            onSend(payload)
+            sendRequest = null
+            reset()
+            onClose()
+        } catch (t: Throwable) {
+            error = t.message ?: AttachmentBag.ERR_GENERIC
         }
     }
 
