@@ -603,6 +603,23 @@ jobs:
             if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
           done
           if [ "$MISS" = "0" ]; then echo "VIDEO_ACTIONS_CHECK ok=true checks=4"; else echo "VIDEO_ACTIONS_CHECK ok=false missing=$MISS"; exit 1; fi
+      - name: Check the video pull-to-refresh gesture (item 241)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.VideoPullRefreshTest; then
+            echo "VIDEO_PULL skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "VIDEO_PULL" logcat-suite.txt 2>/dev/null | sed 's/.*WanasVideoPull: //' | tail -6 || true
+          if grep -aq "VIDEO_PULL_REFRESH ok=true" logcat-suite.txt; then
+            echo "VIDEO_PULL_CHECK ok=true gesture=swipeDown"
+          else
+            echo "VIDEO_PULL_CHECK ok=false"
+            exit 1
+          fi
       - name: Check the who-reacted sheet (item 132)
         if: always()
         env:

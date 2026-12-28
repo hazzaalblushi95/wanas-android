@@ -121,6 +121,21 @@ fun VideoTab(client: SupabaseClient) {
         }
         else -> {
             val pager = rememberPagerState(pageCount = { list.size })
+            // سحب للتحديث على مستوى التبويب (زي RefreshControl في RN) — الحركة الحقيقية،
+            // والزر اللي فوق بيفضل موجود كطريق تاني.
+            VideoPullRefresh(
+                refreshing = refreshing,
+                onRefresh = {
+                    refreshing = true
+                    scope.launch {
+                        val loaded = withContext(Dispatchers.IO) { client.videos(category = category) }
+                        videos = loaded
+                        loadReactions(loaded.map { it.id })
+                        refreshing = false
+                        android.util.Log.i("WanasVideoTab", "VIDEO_PULL_REFRESH ok=true count=" + loaded.size)
+                    }
+                },
+            ) {
             Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
@@ -316,6 +331,7 @@ fun VideoTab(client: SupabaseClient) {
                 }
             }
             }
+            }
         }
     }
 
@@ -384,4 +400,23 @@ private fun CategoryChip(label: String, on: Boolean, tag: String, onClick: () ->
             color = if (on) c.background else Color.White,
         )
     }
+}
+
+/**
+ * مضيف «السحب للتحديث» — نفس اللي التطبيق بيستخدمه حوالين الـpager.
+ * الاختبار بيرسمه هو نفسه ويسحب بإصبعه، فاللي بيتقاس هو المسار الحقيقي مش وجود composable.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+internal fun VideoPullRefresh(
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+) {
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize().testTag("video-pull"),
+        content = content,
+    )
 }
