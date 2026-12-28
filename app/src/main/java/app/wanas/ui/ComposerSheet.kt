@@ -26,6 +26,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,6 +65,9 @@ fun ComposerSheet(
     onClose: () -> Unit,
     onPosted: () -> Unit,
     sharedPost: app.wanas.data.FeedPost? = null,
+    /** ريميكس: الفيديو الأصلي وهاندل صاحبه — النشر بيربط بالأصل وبيكتب الكريدت (من غير تركيب). */
+    remixOf: String? = null,
+    remixHandle: String? = null,
 ) {
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
@@ -91,6 +95,25 @@ fun ComposerSheet(
                 .semantics { contentDescription = "شيت كتابة بوست" },
         ) {
             Text("بوست جديد", style = MaterialTheme.typography.titleMedium, color = c.text)
+            if (remixOf != null) {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(c.surface2)
+                        .padding(10.dp)
+                        .testTag("composer-remix-banner")
+                        .semantics { contentDescription = app.wanas.data.Remix.credit(remixHandle) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = app.wanas.data.Remix.credit(remixHandle),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = c.goldText,
+                    )
+                }
+            }
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = text,
@@ -191,7 +214,10 @@ fun ComposerSheet(
                             error = null
                             progress = -1
                             scope.launch {
-                                val body = text.trim()
+                                // زي RN: لو الكابشن فاضي والبوست ريميكس، الكريدت هو الكابشن
+                                val body = text.trim().ifEmpty {
+                                    if (remixOf != null) app.wanas.data.Remix.credit(remixHandle) else ""
+                                }
                                 val itemId = "up-" + System.currentTimeMillis()
                                 // الملفات بتنتسخ بالبايت لمكان دائم قبل أي محاولة رفع
                                 val inputs = withContext(Dispatchers.IO) {
@@ -218,7 +244,14 @@ fun ComposerSheet(
                                     return@launch
                                 }
                                 withContext(Dispatchers.IO) {
-                                    UploadQueue.enqueue(context, body, sharedPost?.id, prepared, itemId)
+                                    UploadQueue.enqueue(
+                                        context,
+                                        body,
+                                        sharedPost?.id,
+                                        prepared,
+                                        itemId,
+                                        remix = remixOf?.let { app.wanas.data.Remix.music(it, remixHandle) },
+                                    )
                                     // الرفع في الخلفية بياخد الطابور لو المستخدم قفل التطبيق
                                     app.wanas.data.UploadScheduler.schedule(context)
                                 }

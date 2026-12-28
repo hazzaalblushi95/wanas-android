@@ -715,6 +715,24 @@ jobs:
             fi
           done
           echo "REMIX_SHEET_CHECK ok=true hints=9 steps=4 shapes=2 states=4"
+      - name: Check the remix credit publish path (row 604)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.RemixComposerTest; then
+            echo "REMIX_EMBED skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "REMIX_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasRemixEmbed: //' | tail -6 || true
+          for m in "REMIX_CREDIT ok=true handle=1 blank=2 music=1" "REMIX_EMBED ok=true credit=1 music=1 queued=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "REMIX_EMBED_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "REMIX_EMBED_CHECK ok=true credit=1 music=1 queued=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

@@ -639,11 +639,19 @@ private fun HomeTab(
     }
     }
 
+    // ريميكس: أي شاشة بتطلب فتح الكومبوزر بمرجع الأصل
+    val remixReq = ComposerRequest.remixPost
+    androidx.compose.runtime.LaunchedEffect(remixReq) {
+        if (remixReq != null) composerOpen = true
+    }
+
     if (composerOpen) {
         ComposerSheet(
             client = client,
             sharedPost = shareTarget,
-            onClose = { composerOpen = false },
+            remixOf = remixReq?.first,
+            remixHandle = remixReq?.second,
+            onClose = { composerOpen = false; ComposerRequest.clear() },
             onPosted = {
                 composerOpen = false
                 shareTarget = null

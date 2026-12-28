@@ -483,8 +483,18 @@ fun VideoTab(client: SupabaseClient) {
             val pid = remixSheetPost
             if (pid != null) {
                 if (remixSheetStatus == "approved") {
-                    // النشر بكريدت محتاج remixOf في الكومبوزر — لسه مش موجود (بيتقال في البلاغ)
-                    android.util.Log.i("WanasVideoTab", "REMIX_PUBLISH blocked=composer_no_remixof post=" + pid)
+                    if (remixShape == "embed") {
+                        // «تضمين»: ربط بالأصل + كريدت — من غير تركيب
+                        app.wanas.ui.ComposerRequest.openRemix(
+                            pid,
+                            remixPost?.authorUsername ?: remixPost?.authorName,
+                        )
+                        remixSheetPost = null
+                        android.util.Log.i("WanasVideoTab", "REMIX_EMBED open=composer post=" + pid)
+                    } else {
+                        // «فوق وتحت»: محتاج تركيب على الجهاز — الجزء التاني من صف ٦٠٤
+                        android.util.Log.i("WanasVideoTab", "REMIX_STACK pending=compose post=" + pid)
+                    }
                 } else {
                     scope.launch {
                         val st = withContext(Dispatchers.IO) { client.requestRemix(pid) }

@@ -104,7 +104,15 @@ object UploadQueue {
     }
 
     /** بيحط البوست في الطابور ويرجّع رقمه. */
-    fun enqueue(ctx: Context, body: String, sharedPostId: String?, media: List<MediaInput> = emptyList(), forcedId: String? = null): String =
+    fun enqueue(
+        ctx: Context,
+        body: String,
+        sharedPostId: String?,
+        media: List<MediaInput> = emptyList(),
+        forcedId: String? = null,
+        /** مرجع ريميكس ({remix_of, remix_credit}) — بيتحط في posts.music وقت النشر. */
+        remix: JSONObject? = null,
+    ): String =
         synchronized(lock) {
             val items = read(ctx)
             val id = forcedId ?: ("up-" + System.currentTimeMillis())
@@ -144,6 +152,7 @@ object UploadQueue {
                     .put("body", body)
                     .put("shared_post_id", sharedPostId)
                     .put("media", mediaArr)
+                    .put("remix", remix ?: JSONObject.NULL)
                     .put("created_at", System.currentTimeMillis())
                     .put("attempts", 0),
             )
@@ -330,7 +339,16 @@ object UploadQueue {
             }
             item.put("inserting_at", System.currentTimeMillis())
             write(ctx, remaining)
-            val ok = client.createPost(body, shared, uploaded, music)
+            // الريميكس بيروح في posts.music زي RN — من غير عمود جديد ومن غير لمس الأصل
+            val remixRef = item.optJSONObject("remix")
+            val finalMusic = if (remixRef == null) music else {
+                (music ?: JSONObject()).apply {
+                    remixRef.optString("remix_of").takeIf { it.isNotEmpty() }?.let { put("remix_of", it) }
+                    if (remixRef.has("remix_credit")) put("remix_credit", remixRef.optString("remix_credit"))
+                }
+            }
+            if (remixRef != null) Log.i(TAG, "remix_of=" + remixRef.optString("remix_of") + " id=$id")
+            val ok = client.createPost(body, shared, uploaded, finalMusic)
             if (ok) {
                 dropLocalFiles(item)
                 remaining.remove(item)
