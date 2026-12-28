@@ -161,7 +161,13 @@ class AttachmentBagTest {
         }
         rule.waitForIdle()
         rule.onNodeWithTag("bag-option-image").performClick()
-        // المنتقي بيتنفّذ في كوروتين، فبنستنى المعاينة بدل ما نفترض إنها جاهزة
+        rule.waitForIdle()
+        // تشخيص: هل الشيت دخل شاشة المعاينة أصلًا؟
+        val pane = rule.onAllNodesWithTag("bag-change").fetchSemanticsNodes().size
+        Log.i(tag, "BAG_DIAG pane=$pane change=$pane caption=" + rule.onAllNodesWithTag("bag-caption").fetchSemanticsNodes().size +
+            " error=" + rule.onAllNodesWithTag("bag-error").fetchSemanticsNodes().size +
+            " file=" + rule.onAllNodesWithTag("bag-file-name").fetchSemanticsNodes().size +
+            " options=" + AttachmentBag.OPTIONS.count { rule.onAllNodesWithTag("bag-option-" + it.kind.key).fetchSemanticsNodes().isNotEmpty() })
         rule.waitUntil(8_000) { rule.onAllNodesWithTag("bag-file-name").fetchSemanticsNodes().isNotEmpty() }
         assertTrue("اسم الملف ظاهر في المعاينة", rule.onAllNodesWithTag("bag-file-name").fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithTag("bag-once").performClick()
@@ -236,6 +242,11 @@ class AttachmentBagTest {
         }
         rule.waitForIdle()
         rule.onNodeWithTag("bag-option-location").performClick()
+        rule.waitForIdle()
+        Log.i(tag, "BAG_DIAG2 change=" + rule.onAllNodesWithTag("bag-change").fetchSemanticsNodes().size +
+            " caption=" + rule.onAllNodesWithTag("bag-caption").fetchSemanticsNodes().size +
+            " error=" + rule.onAllNodesWithTag("bag-error").fetchSemanticsNodes().size +
+            " options=" + AttachmentBag.OPTIONS.count { rule.onAllNodesWithTag("bag-option-" + it.kind.key).fetchSemanticsNodes().isNotEmpty() })
         rule.waitUntil(8_000) { rule.onAllNodesWithTag("bag-error").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText(AttachmentBag.ERR_LOCATION_PERM).assertExists()
         rule.onNodeWithTag("bag-option-contact").performClick()

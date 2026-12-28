@@ -316,6 +316,16 @@ fun AttachmentBagSheet(
                 if (busy) {
                     CircularProgressIndicator(color = c.goldText, modifier = Modifier.size(22.dp))
                 }
+                // الخطأ بيظهر في الشبكة كمان — زي RN — لأن الرفض بيرجّع المستخدم للشبكة
+                error?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.red,
+                        textAlign = TextAlign.Right,
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).testTag("bag-error"),
+                    )
+                }
             } else {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
