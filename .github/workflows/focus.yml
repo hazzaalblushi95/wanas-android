@@ -605,6 +605,26 @@ jobs:
             if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
           done
           if [ "$MISS" = "0" ]; then echo "VIDEO_ACTIONS_CHECK ok=true checks=4"; else echo "VIDEO_ACTIONS_CHECK ok=false missing=$MISS"; exit 1; fi
+      - name: Check the FCM device token and the receiving service (item 256)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.PushTokenTest; then
+            echo "PUSH skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "PUSH_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasPush: //' | tail -10 || true
+          MISS=""
+          grep -aq "PUSH_TOKEN ok=true" logcat-suite.txt || MISS="$MISS token_saved"
+          grep -aq "PUSH_SERVICE ok=true declared=1" logcat-suite.txt || MISS="$MISS service"
+          if [ -z "$MISS" ]; then
+            echo "PUSH_CHECK ok=true checks=2 token=1 saved=1 readback=1 service=1"
+          else
+            echo "PUSH_CHECK ok=false missing=$MISS"
+            exit 1
+          fi
       - name: Check the chat attachment upload from the picker (item 249)
         if: always()
         env:

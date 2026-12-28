@@ -1600,6 +1600,45 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    /** حفظ توكن الجهاز في push_tokens (نفس عقد RN: on_conflict=token). */
+    fun upsertPushToken(row: JSONObject): Boolean = try {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        val request = Request.Builder()
+            .url("${WanasConfig.SUPABASE_URL}/rest/v1/push_tokens?on_conflict=token")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .addHeader("Content-Type", "application/json")
+            .addHeader("Prefer", "resolution=merge-duplicates,return=minimal")
+            .post(row.toString().toRequestBody(JSON))
+            .build()
+        http.newCall(request).execute().use { r ->
+            netLog("upsertPushToken", "http ${r.code}")
+            r.isSuccessful
+        }
+    } catch (e: Exception) {
+        netLog("upsertPushToken", "threw " + e.message)
+        false
+    }
+
+    /** هل التوكن ده متسجل فعلًا في الداتابيز؟ (قراءة رجوع، مش افتراض) */
+    fun pushTokenExists(token: String): Boolean = try {
+        val bearer = prefs.getString(KEY_TOKEN, null) ?: return false
+        val request = Request.Builder()
+            .url("${WanasConfig.SUPABASE_URL}/rest/v1/push_tokens?select=token,user_id&token=eq.$token&limit=1")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $bearer")
+            .get()
+            .build()
+        http.newCall(request).execute().use { r ->
+            val body = r.body?.string().orEmpty()
+            netLog("pushTokenExists", "http ${r.code}")
+            r.isSuccessful && JSONArray(body).length() > 0
+        }
+    } catch (e: Exception) {
+        netLog("pushTokenExists", "threw " + e.message)
+        false
+    }
+
     /** تعليم رسايل الطرف التاني إنها اتقرأت — كتابة read_at. */
     fun markThreadRead(peerId: String): Boolean {
         if (!prefs.contains(KEY_TOKEN)) netLog("markThreadRead", "no token in session")

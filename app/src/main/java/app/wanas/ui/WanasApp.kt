@@ -51,6 +51,20 @@ fun WanasApp() {
         }
     }
 
+    // بند ٢٥٦: تسجيل توكن الجهاز في push_tokens بعد الدخول (نفس مسار RN)
+    LaunchedEffect(signedIn) {
+        if (!signedIn) return@LaunchedEffect
+        val token = app.wanas.data.PushSetup.token(context.applicationContext)
+        if (token != null) {
+            val ok = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                app.wanas.data.PushSetup.register(client, context.applicationContext, token)
+            }
+            android.util.Log.i("WanasPush", "PUSH_TOKEN ok=" + ok + " prefix=" + token.take(12))
+        } else {
+            android.util.Log.i("WanasPush", "PUSH_TOKEN ok=false reason=no_fcm_token")
+        }
+    }
+
     // بند ٢٢٩: بوابة قواعد المجتمع أول دخول (مرة واحدة) — نفس شرط RN بالظبط
     var rulesNeeded by remember { mutableStateOf(false) }
     LaunchedEffect(signedIn) {

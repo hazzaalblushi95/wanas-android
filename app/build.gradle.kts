@@ -68,6 +68,8 @@ dependencies {
     // رفع في الخلفية (بند ٢٨٢): الطابور بيصرف والتطبيق مش مفتوح
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // بند ٢٥٦: FCM (مجاني) — نفس مشروع Firebase اللي في التطبيق الحالي (google-services.json)
+    implementation("com.google.firebase:firebase-messaging:24.1.0")
     implementation("org.tensorflow:tensorflow-lite:2.16.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
