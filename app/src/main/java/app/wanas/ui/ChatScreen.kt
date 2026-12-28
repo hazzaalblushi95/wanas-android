@@ -67,6 +67,7 @@ import app.wanas.data.BagContact
 import app.wanas.data.BagKind
 import app.wanas.data.BagLocation
 import app.wanas.data.BagPayload
+import app.wanas.data.ContactsResult
 import app.wanas.data.PickedMedia
 import app.wanas.data.SupabaseClient
 import app.wanas.data.TypingSignal
@@ -152,6 +153,77 @@ fun ChatScreen(
             context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length }
         }.getOrNull()
         return PickedMedia(uri.toString(), name, mime, size)
+    }
+
+    // أذونات الحقيبة: بتتطلب وقت الحاجة بس (ضغطة «موقعي»/«جهة اتصال»)، والرفض بيرجّع رسالة RN
+    var permPending by remember { mutableStateOf<kotlinx.coroutines.CompletableDeferred<Boolean>?>(null) }
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val d = permPending
+        permPending = null
+        d?.complete(granted)
+    }
+    val askContacts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val d = permPending
+        permPending = null
+        d?.complete(granted)
+    }
+    fun hasPerm(p: String): Boolean = androidx.core.content.ContextCompat.checkSelfPermission(
+        context,
+        p,
+    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    suspend fun grantOrAsk(p: String, ask: androidx.activity.result.ActivityResultLauncher<String>): Boolean {
+        if (hasPerm(p)) return true
+        val d = kotlinx.coroutines.CompletableDeferred<Boolean>()
+        permPending = d
+        ask.launch(p)
+        return d.await()
+    }
+
+    suspend fun bagLocate(): BagLocation? {
+        if (!grantOrAsk(android.Manifest.permission.ACCESS_FINE_LOCATION, askLocation)) return null
+        return try {
+            val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager
+                ?: return null
+            val last = lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
+                ?: lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
+                ?: return null
+            // الموقع بيتحط في الرسالة بس لما المستخدم يبعتها — مفيش تسجيل ولا ملف
+            BagLocation(last.latitude, last.longitude)
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    suspend fun bagContacts(): ContactsResult {
+        if (!grantOrAsk(android.Manifest.permission.READ_CONTACTS, askContacts)) {
+            return ContactsResult(denied = true)
+        }
+        return try {
+            val out = mutableListOf<BagContact>()
+            context.contentResolver.query(
+                android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(
+                    android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+                ),
+                null, null,
+                android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC",
+            )?.use { c ->
+                val nameIdx = c.getColumnIndex(android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                val numIdx = c.getColumnIndex(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER)
+                while (c.moveToNext() && out.size < 3000) {
+                    val name = if (nameIdx >= 0) c.getString(nameIdx) else null
+                    val num = if (numIdx >= 0) c.getString(numIdx) else null
+                    if (!name.isNullOrBlank() || !num.isNullOrBlank()) {
+                        out.add(BagContact(name ?: "بدون اسم", num))
+                    }
+                }
+            }
+            ContactsResult(denied = false, list = out)
+        } catch (t: Throwable) {
+            ContactsResult(denied = true)
+        }
     }
 
     val bagImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -638,9 +710,8 @@ fun ChatScreen(
                                 }
                                 d.await()
                             },
-                            // مفيش أذونات موقع/جهات اتصال في المانيفست، فالشيت بيقول نفس رسالة RN
-                            locate = { null as BagLocation? },
-                            contacts = { emptyList<BagContact>() },
+                            locate = { bagLocate() },
+                            contacts = { bagContacts() },
                             translate = { null },
                         )
                     }

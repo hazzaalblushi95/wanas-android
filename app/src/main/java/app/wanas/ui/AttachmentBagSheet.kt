@@ -41,6 +41,7 @@ import app.wanas.data.BagContact
 import app.wanas.data.BagKind
 import app.wanas.data.BagLocation
 import app.wanas.data.BagPayload
+import app.wanas.data.ContactsResult
 import app.wanas.data.PickedMedia
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -68,7 +69,7 @@ fun AttachmentBagSheet(
     initialKind: BagKind? = null,
     pickMedia: suspend (BagKind) -> PickedMedia? = { null },
     locate: suspend () -> BagLocation? = { null },
-    contacts: suspend () -> List<BagContact> = { emptyList() },
+    contacts: suspend () -> ContactsResult = { ContactsResult(false, emptyList()) },
     translate: suspend (String) -> String? = { null },
 ) {
     if (!visible) return
@@ -144,12 +145,16 @@ fun AttachmentBagSheet(
                         }
                     }
                     BagKind.contact -> {
-                        val list = contacts()
-                        if (list.isEmpty()) {
+                        val res = contacts()
+                        if (res.denied) {
+                            // رفض الإذن ليه رسالته زي RN — مش «مفيش جهات اتصال»
+                            error = AttachmentBag.ERR_CONTACTS_PERM
+                            kind = null
+                        } else if (res.list.isEmpty()) {
                             error = AttachmentBag.ERR_NO_CONTACTS
                             kind = null
                         } else {
-                            contactList = list
+                            contactList = res.list
                         }
                     }
                     else -> Unit

@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -16,6 +18,7 @@ import app.wanas.data.AttachmentBag
 import app.wanas.data.BagKind
 import app.wanas.data.BagLocation
 import app.wanas.data.BagPayload
+import app.wanas.data.ContactsResult
 import app.wanas.data.PickedMedia
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.AttachmentBagSheet
@@ -201,5 +204,48 @@ class AttachmentBagTest {
         val changed = diffPixels(before, after)
         assertTrue("الحقيبة لازم تبان على الشاشة (فرق=$changed)", changed > before.width * before.height / 20)
         Log.i(tag, "BAG_IN_CHAT ok=true button=1 diff=$changed")
+    }
+
+    @Test
+    fun theTwoBagPermissionsAreDeclaredAndNothingBackground() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val info = ctx.packageManager.getPackageInfo(ctx.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+        val declared = (info.requestedPermissions ?: emptyArray()).toSet()
+        assertTrue("إذن الموقع معلن في المانيفست", declared.contains(android.Manifest.permission.ACCESS_FINE_LOCATION))
+        assertTrue("إذن جهات الاتصال معلن في المانيفست", declared.contains(android.Manifest.permission.READ_CONTACTS))
+        assertTrue("مفيش وصول موقع في الخلفية", !declared.contains("android.permission.ACCESS_BACKGROUND_LOCATION"))
+        Log.i(tag, "BAG_PERMS ok=true fine=1 contacts=1 background=0")
+    }
+
+    @Test
+    fun refusingThePermissionsShowsRnMessageAndDoesNotCrash() {
+        rule.setContent {
+            WanasTheme {
+                WanasDirection {
+                    Box(Modifier.fillMaxSize()) {
+                        AttachmentBagSheet(
+                            visible = true,
+                            onClose = {},
+                            onSend = {},
+                            locate = { null },
+                            contacts = { ContactsResult(denied = true) },
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("bag-option-location").performClick()
+        rule.waitUntil(8_000) { rule.onAllNodesWithTag("bag-error").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText(AttachmentBag.ERR_LOCATION_PERM).assertExists()
+        rule.onNodeWithTag("bag-option-contact").performClick()
+        rule.waitUntil(8_000) { rule.onAllNodesWithText(AttachmentBag.ERR_CONTACTS_PERM).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText(AttachmentBag.ERR_CONTACTS_PERM).assertExists()
+        assertEquals(
+            "الشبكة لسه موجودة بعد الرفض",
+            9,
+            AttachmentBag.OPTIONS.count { rule.onAllNodesWithTag("bag-option-" + it.kind.key).fetchSemanticsNodes().isNotEmpty() },
+        )
+        Log.i(tag, "BAG_DENIED ok=true location=1 contacts=1")
     }
 }

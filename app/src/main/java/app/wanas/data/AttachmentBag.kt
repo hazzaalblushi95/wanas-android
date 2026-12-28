@@ -36,6 +36,12 @@ data class BagLocation(val latitude: Double, val longitude: Double)
 
 data class BagContact(val name: String, val phone: String? = null)
 
+/**
+ * نتيجة قراءة جهات الاتصال: الرفض مش زي «مفيش جهات اتصال» — RN بيفرّق بينهم في الرسالة،
+ * فلازم النوع ده يفرّق كمان.
+ */
+data class ContactsResult(val denied: Boolean, val list: List<BagContact> = emptyList())
+
 /** الحمولة اللي بتوصل لـ`onSend` — نفس `BagPayload` في RN. */
 data class BagPayload(
     val kind: BagKind,

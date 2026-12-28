@@ -939,7 +939,7 @@ jobs:
             exit 0
           fi
           grep -a "BAG_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasBag: //' | tail -8 || true
-          for m in "BAG_OPTIONS ok=true options=9 accent=9" "BAG_RULES ok=true" "BAG_TEMPORARY ok=true" "BAG_ONCE ok=true" "BAG_IN_CHAT ok=true"; do
+          for m in "BAG_OPTIONS ok=true options=9 accent=9" "BAG_RULES ok=true" "BAG_TEMPORARY ok=true" "BAG_ONCE ok=true" "BAG_IN_CHAT ok=true" "BAG_PERMS ok=true fine=1 contacts=1 background=0" "BAG_DENIED ok=true location=1 contacts=1"; do
             if ! grep -aq "$m" logcat-suite.txt; then
               echo "BAG_CHECK ok=false missing=$m"
               exit 1
