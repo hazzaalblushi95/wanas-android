@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
@@ -29,17 +31,19 @@ import kotlin.math.sin
 /**
  * انفجار التفاعل — نسخة Compose من `rn/components/reaction-burst-reanimated.tsx`.
  *
- * كل تفاعل من التسعة له شكل وحركة وعدد وألوان ومسافة ومدة بنفس أرقام RN بالحرف:
- * القلب بيطلع، المبهر بيتناثر، الورود بتقع، الدموع بتقع أبطأ، الضحك بيتردّد (bounce)،
- * الدعم بيطلع أشعة، «أثر فيّ» بيعمل رِبل، «ونسّتني» بيلفّ، «لا أوافقك» بيتزحزح.
+ * كل تفاعل من التسعة له شكل وحركة وعدد وألوان ومسافة ومدة بنفس أرقام RN بالحرف.
+ * أرقام [BurstConfig] هي نفس أرقام RN (نقاط/dp)، وبتتحول لبكسل بالكثافة جوه الرسم —
+ * عشان الحجم والمسافة يطلعوا نفس اللي بيشوفه المستخدم في RN مش أصغر.
  *
- * الحركة كلها جوه Compose (بدون JS thread زي RN)، ومع «تقليل الحركة» بتتحول لنقطة
- * واحدة ناعمة بتختفي في ~٢٢٠ms — نفس سلوك RN.
+ * الحركة كلها جوه Compose (بدون JS thread زي RN): كل جزيء بيبدأ بعد `stagger * رقمه`
+ * وبيمشي `duration` كاملة بنفس المنحنيات (easeOutCubic / easeOutQuad) ونفس توقفات الشفافية.
+ * ومع «تقليل الحركة» بتتحول لنقطة ناعمة واحدة بتختفي في ~٢٦٠ms — نفس بديل RN.
  */
 enum class BurstShape { Heart, Star, Petal, Drop, Dot, Ray, Ring, Spark }
 
 enum class BurstMotion { Burst, Rise, Fall, Bounce, Ripple, Swirl, Drift }
 
+/** أرقام RN زي ما هي: المسافة والحجم بالنقاط (dp) والمدة والتأخير بالمللي ثانية. */
 data class BurstConfig(
     val shape: BurstShape,
     val motion: BurstMotion,
@@ -106,8 +110,18 @@ object ReactionBursts {
 
     fun of(type: String): BurstConfig = ALL[type] ?: ALL.getValue("أحببته")
 
-    /** أقصى مدة ممكنة (مدة + فرق التأخير بين الجزيئات) — الاختبار بيستنى عليها. */
-    fun totalMs(config: BurstConfig): Int = config.duration + config.stagger * config.count + 40
+    /**
+     * نفس حساب RN: `max(i * stagger + duration) + 60` — آخر جزيء بيخلص بعده ٦٠ms
+     * وبعدها بينادي onDone.
+     */
+    fun totalMs(config: BurstConfig): Int =
+        (config.count - 1) * config.stagger + config.duration + 60
+
+    /** مدة الهالة (وميض نقطة اللمس) في RN. */
+    const val HALO_MS = 260
+
+    /** مدة نسخة «تقليل الحركة» في RN. */
+    const val REDUCED_MS = 260
 }
 
 private fun easeOutCubic(p: Float) = 1f - (1f - p) * (1f - p) * (1f - p)
@@ -125,29 +139,36 @@ private fun lerpStop(p: Float, stops: FloatArray, values: FloatArray): Float {
     return values.last()
 }
 
-/** نقطة واحدة ناعمة لما «تقليل الحركة» مفتوح — نفس بديل RN. */
+/** نقطة واحدة ناعمة لما «تقليل الحركة» مفتوح — نفس `CalmBurst` في RN. */
 @Composable
 fun ReactionBurstReduced(type: String, modifier: Modifier = Modifier) {
     val config = ReactionBursts.of(type)
     val t = remember(type) { Animatable(0f) }
     LaunchedEffect(type) {
-        t.animateTo(1f, tween(durationMillis = 220, easing = LinearEasing))
+        t.animateTo(1f, tween(durationMillis = 240, easing = LinearEasing))
     }
     Box(modifier.fillMaxSize().testTag("reaction-burst-reduced").semantics {
         contentDescription = "انفجار تفاعل مخفّف"
     }) {
         Canvas(Modifier.fillMaxSize()) {
             val p = t.value
-            val r = config.size * 0.6f * (1f - p)
-            if (r > 0.1f) {
-                drawCircle(config.colors.first().copy(alpha = 1f - p), radius = r)
+            // RN: opacity interpolate(p, [0, 0.35, 1], [0, 0.85, 0]) · size * 1.4 · شكل نقطة
+            val alpha = lerpStop(p, floatArrayOf(0f, 0.35f, 1f), floatArrayOf(0f, 0.85f, 0f))
+            if (alpha > 0.01f) {
+                drawShape(
+                    BurstShape.Dot,
+                    Offset(size.width / 2f, size.height / 2f),
+                    config.size * 1.4f * density,
+                    config.colors.first().copy(alpha = alpha),
+                )
             }
         }
     }
 }
 
 /**
- * الانفجار الكامل. [x]/[y] نقطة اللمس في نفس إحداثيات الحاوية.
+ * الانفجار الكامل. [x]/[y] نقطة اللمس بالبكسل في نفس إحداثيات الحاوية (زي ما RN بياخدها
+ * من حدث اللمس).
  */
 @Composable
 fun ReactionBurst(
@@ -161,40 +182,54 @@ fun ReactionBurst(
     if (reducedMotion) {
         ReactionBurstReduced(type, modifier)
         LaunchedEffect(type) {
-            kotlinx.coroutines.delay(240)
+            kotlinx.coroutines.delay(ReactionBursts.REDUCED_MS.toLong())
             onDone()
         }
         return
     }
     val config = ReactionBursts.of(type)
-    val progress = remember(type) { Animatable(0f) }
+    val total = ReactionBursts.totalMs(config)
+    val elapsed = remember(type) { Animatable(0f) }
+    val halo = remember(type) { Animatable(0f) }
     LaunchedEffect(type) {
-        progress.animateTo(
-            1f,
-            tween(durationMillis = ReactionBursts.totalMs(config), easing = LinearEasing),
-        )
+        halo.animateTo(1f, tween(durationMillis = ReactionBursts.HALO_MS, easing = LinearEasing))
+    }
+    LaunchedEffect(type) {
+        elapsed.animateTo(total.toFloat(), tween(durationMillis = total, easing = LinearEasing))
         onDone()
     }
-    val p0 = progress.value
+    val ms = elapsed.value
+    val haloP = halo.value
     Box(modifier.fillMaxSize().testTag("reaction-burst").semantics {
         contentDescription = "انفجار تفاعل " + type
     }) {
         Canvas(Modifier.fillMaxSize()) {
+            drawHalo(config, haloP, Offset(x, y))
             for (i in 0 until config.count) {
-                val delayFraction = (config.stagger * i).toFloat() / ReactionBursts.totalMs(config)
-                val p = ((p0 - delayFraction) / (1f - delayFraction)).coerceIn(0f, 1f)
-                if (p <= 0f) continue
-                drawParticle(config, i, p, Offset(x, y))
+                drawParticle(config, i, ms, Offset(x, y))
             }
         }
     }
 }
 
-private fun DrawScope.drawParticle(config: BurstConfig, index: Int, p: Float, origin: Offset) {
+/** وميض ناعم عند نقطة اللمس — `Halo` في RN: دائرة 22dp بتبدأ 0.5 وبتكبر لـ2.1 وبتختفي. */
+private fun DrawScope.drawHalo(config: BurstConfig, p: Float, origin: Offset) {
+    val alpha = lerpStop(p, floatArrayOf(0f, 0.25f, 1f), floatArrayOf(0.35f, 0.22f, 0f))
+    if (alpha <= 0.005f) return
+    val scale = 0.5f + (2.1f - 0.5f) * p
+    val r = 11f * density * scale
+    drawCircle(config.colors.first().copy(alpha = alpha * 0.5f), radius = r, center = origin)
+}
+
+private fun DrawScope.drawParticle(config: BurstConfig, index: Int, elapsedMs: Float, origin: Offset) {
+    // RN: withDelay(i * stagger, withTiming(1, duration)) — كل جزيء بيمشي مدته كاملة.
+    val p = ((elapsedMs - index * config.stagger) / config.duration.toFloat()).coerceIn(0f, 1f)
+    if (p <= 0f) return
+
     val motion = config.motion
-    val distance = config.distance
-    val size = config.size
-    val angle = (Math.PI * 2.0 * index / config.count).toFloat()
+    val distance = config.distance.dp.toPx()
+    val size = config.size.dp.toPx()
+    val angle = (Math.PI * 2.0 * index / config.count).toFloat() + (index % 3) * 0.21f
     val laneMul = when (motion) {
         BurstMotion.Bounce -> 3.2f
         BurstMotion.Drift -> 2.0f
@@ -221,8 +256,8 @@ private fun DrawScope.drawParticle(config: BurstConfig, index: Int, p: Float, or
             opacity = lerpStop(p, floatArrayOf(0f, 0.08f, 0.72f, 1f), floatArrayOf(0f, 1f, 0.85f, 0f))
         }
         BurstMotion.Rise -> {
-            ty = -distance * easeOutQuad(p) - (index % 3) * 12f
-            tx = lane * 0.7f + sin(p * Math.PI.toFloat() * 1.15f + index * 0.8f) * (6f + (index % 4) * 2.5f)
+            ty = -distance * easeOutQuad(p) - (index % 3) * 12f * density
+            tx = lane * 0.7f + sin(p * Math.PI.toFloat() * 1.15f + index * 0.8f) * (6f + (index % 4) * 2.5f) * density
             scale = (0.55f + 0.5f * easeOutCubic(p)) * (1f - 0.18f * p)
             rotateDeg = (if (index % 2 == 1) 1 else -1) * 16f * p
             opacity = lerpStop(p, floatArrayOf(0f, 0.12f, 0.78f, 1f), floatArrayOf(0f, 1f, 0.9f, 0f))
@@ -236,7 +271,7 @@ private fun DrawScope.drawParticle(config: BurstConfig, index: Int, p: Float, or
         }
         BurstMotion.Bounce -> {
             val hop = abs(sin(p * Math.PI.toFloat() * 2f))
-            val height = max(24f, distance * 0.5f) * (0.65f + 0.35f * ((index % 3) / 2f))
+            val height = max(24f * density, distance * 0.5f) * (0.65f + 0.35f * ((index % 3) / 2f))
             ty = -height * hop * (1f - 0.3f * p)
             tx = lane * 0.9f * p
             scaleY = 0.84f + 0.34f * hop
@@ -251,20 +286,21 @@ private fun DrawScope.drawParticle(config: BurstConfig, index: Int, p: Float, or
             val spinAngle = angle + p * 2.3f
             val r = distance * (0.3f + 0.7f * easeOutQuad(p))
             tx = cos(spinAngle) * r
-            ty = sin(spinAngle) * r * 0.72f - 12f * p
+            ty = sin(spinAngle) * r * 0.72f - 12f * density * p
             scale = 0.45f + 0.65f * easeOutQuad(p)
             rotateDeg = spin * 2f * p
             opacity = lerpStop(p, floatArrayOf(0f, 0.12f, 0.78f, 1f), floatArrayOf(0f, 1f, 0.85f, 0f))
         }
         BurstMotion.Drift -> {
-            tx = lane * 0.9f + (if (index % 2 == 1) 1 else -1) * 10f * easeOutCubic(p)
-            ty = -distance * 0.28f * easeOutQuad(p) - (index % 2) * 6f
-            scale = 0.8f + 0.2f * easeOutQuad(p)
-            opacity = lerpStop(p, floatArrayOf(0f, 0.1f, 0.8f, 1f), floatArrayOf(0f, 1f, 0.7f, 0f))
+            tx = lane * 0.9f + (if (index % 2 == 1) 1 else -1) * 10f * density * easeOutCubic(p)
+            ty = (index % 3 - 1) * 7f * density + 8f * density * p -
+                5f * density * sin(Math.PI.toFloat() * p)
+            scale = 0.95f - 0.3f * p
+            opacity = lerpStop(p, floatArrayOf(0f, 0.1f, 0.72f, 1f), floatArrayOf(0f, 1f, 0.8f, 0f))
         }
     }
 
-    val color = config.colors[index % config.colors.size].copy(alpha = colorAlpha(opacity))
+    val color = config.colors[index % config.colors.size].copy(alpha = opacity.coerceIn(0f, 1f))
     val at = Offset(origin.x + tx, origin.y + ty)
     rotate(rotateDeg, pivot = at) {
         scale(scale * scaleX, scale * scaleY, pivot = at) {
@@ -273,23 +309,22 @@ private fun DrawScope.drawParticle(config: BurstConfig, index: Int, p: Float, or
     }
 }
 
-private fun colorAlpha(a: Float) = a.coerceIn(0f, 1f)
-
+/** الشكل في مربع 24×24 زي `Shape` في RN. */
 private fun DrawScope.drawShape(shape: BurstShape, at: Offset, size: Float, color: Color) {
     val half = size / 2f
     when (shape) {
-        BurstShape.Dot -> drawCircle(color, radius = half * 0.78f, center = at)
-        BurstShape.Ring -> drawCircle(color, radius = half, center = at, style = Stroke(width = size * 0.11f))
+        BurstShape.Dot -> drawCircle(color, radius = half * 0.7833f, center = at)
+        BurstShape.Ring -> drawCircle(color, radius = half * 0.8f, center = at, style = Stroke(width = size * 0.1083f))
         BurstShape.Ray -> drawRoundRect(
             color = color,
-            topLeft = Offset(at.x - size * 0.067f, at.y - half),
-            size = Size(size * 0.134f, size),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size * 0.067f),
+            topLeft = Offset(at.x - size * 0.0667f, at.y - size * 0.45f),
+            size = Size(size * 0.1333f, size * 0.9f),
+            cornerRadius = CornerRadius(size * 0.0667f),
         )
         BurstShape.Petal -> drawOval(
             color = color,
-            topLeft = Offset(at.x - size * 0.225f, at.y - half),
-            size = Size(size * 0.45f, size),
+            topLeft = Offset(at.x - size * 0.225f, at.y - size * 0.4417f),
+            size = Size(size * 0.45f, size * 0.8833f),
         )
         BurstShape.Heart -> drawPath(heartPath(at, size), color)
         BurstShape.Star -> drawPath(starPath(at, size), color)
@@ -347,12 +382,15 @@ private fun dropPath(at: Offset, size: Float): Path {
 }
 
 private fun diamondPath(at: Offset, size: Float): Path {
-    val half = size / 2f
+    // RN: M12 2.2 l9.8 9.8 -9.8 9.8 -9.8 -9.8z — المعيّن 19.6 من 24 مش المربع كله
+    val s = size / 24f
+    fun px(x: Float) = at.x + (x - 12f) * s
+    fun py(y: Float) = at.y + (y - 12f) * s
     return Path().apply {
-        moveTo(at.x, at.y - half)
-        lineTo(at.x + half, at.y)
-        lineTo(at.x, at.y + half)
-        lineTo(at.x - half, at.y)
+        moveTo(px(12f), py(2.2f))
+        lineTo(px(21.8f), py(12f))
+        lineTo(px(12f), py(21.8f))
+        lineTo(px(2.2f), py(12f))
         close()
     }
 }
