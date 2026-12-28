@@ -48,4 +48,20 @@ object VideoPlayerControl {
     /** مؤقّت النوم: الدقيقة اللي البلاير يقف عندها. صفر = مفيش مؤقّت. */
     fun sleepStopAtMillis(minutes: Int, nowMillis: Long): Long? =
         if (minutes <= 0) null else nowMillis + minutes * 60_000L
+
+    /**
+     * ±١٠ ثواني: الهدف محسوب ومحكوم بالمدى — مفيش رقم سالب ولا بعد نهاية الفيديو.
+     * RN بيستخدم `skip(±10)` على نفس البلاير، فالحساب هنا لازم يطابق.
+     */
+    fun skipTarget(positionMs: Long, deltaMs: Long, durationMs: Long): Long {
+        val raw = positionMs + deltaMs
+        if (durationMs <= 0L) return raw.coerceAtLeast(0L)
+        return raw.coerceIn(0L, durationMs)
+    }
+
+    /** ضغطة على شريط التقدم → موضع بالملي ثانية (زي `seekTo(x / barWidth)` في RN). */
+    fun seekFromFraction(fraction: Float, durationMs: Long): Long {
+        if (durationMs <= 0L) return 0L
+        return (fraction.coerceIn(0f, 1f) * durationMs.toFloat()).toLong()
+    }
 }

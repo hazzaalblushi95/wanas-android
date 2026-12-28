@@ -41,6 +41,7 @@ import app.wanas.data.VideoRenditions
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -71,6 +72,8 @@ fun VideoPost(
     dataSaver: Boolean = false,
     /** لما الفيديو يخلص — التبويب بيستخدمه في «التالي تلقائي». */
     onEnded: (() -> Unit)? = null,
+    /** البلاير نفسه بره — التبويب بيستخدمه في السحب على شريط التقدم. */
+    onPlayer: ((Player?) -> Unit)? = null,
 ) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
@@ -102,12 +105,26 @@ fun VideoPost(
     }
 
     val player = remember(playback) {
-        ExoPlayer.Builder(context).build().apply {
+        // لو البلاير ده اتجهّز قبل العرض (preload) بناخده زي ما هو بدل ما نعمله من جديد
+        val prepared = app.wanas.data.VideoPreload.take(playback)
+        val p = prepared ?: ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(playback))
             prepare()
+        }
+        p.apply {
             playWhenReady = autoPlay
             repeatMode = Player.REPEAT_MODE_OFF
         }
+        Log.i(
+            "WanasVideo",
+            "VIDEO_PLAYER ready url=" + playback.takeLast(48) + " preloaded=" + (prepared != null),
+        )
+        p
+    }
+
+    DisposableEffect(player) {
+        onPlayer?.invoke(player)
+        onDispose { onPlayer?.invoke(null) }
     }
 
     LaunchedEffect(isPlaying) {
@@ -193,6 +210,25 @@ fun VideoPost(
             },
             modifier = Modifier.fillMaxSize(),
         )
+        // ضغطة على الفيديو = إيقاف/تشغيل (زي centerPlay في RN) — والتحكم بياخد الأولوية فوقها
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("video-surface")
+                .clickable {
+                    val to = if (player.isPlaying || player.playWhenReady) {
+                        player.pause(); false
+                    } else {
+                        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+                        player.play(); true
+                    }
+                    Log.i(
+                        "WanasVideo",
+                        "VIDEO_TOGGLE ok=true playWhenReady=" + player.playWhenReady +
+                            " wanted=" + to + " position=" + player.currentPosition,
+                    )
+                },
+        )
         // شريحة الجودة: بتوريك اللي شغال فعلًا، والضغط بيلفّ بين تلقائي/الأصلي/720/480
         Text(
             text = qualityLabel,
@@ -210,6 +246,40 @@ fun VideoPost(
                 .padding(horizontal = 10.dp, vertical = 4.dp)
                 .semantics { contentDescription = "جودة الفيديو " + qualityLabel },
         )
+        // ±١٠ ثواني — نفس أزرار RN بالظبط (skip(-10) / skip(10))
+        androidx.compose.foundation.layout.Row(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 8.dp, bottom = 8.dp),
+        ) {
+            for ((label, delta) in listOf("رجّع ١٠ ثواني" to -10_000L, "قدّم ١٠ ثواني" to 10_000L)) {
+                Text(
+                    text = if (delta < 0) "−١٠" else "+١٠",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White,
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                        .clickable {
+                            val target = app.wanas.data.VideoPlayerControl.skipTarget(
+                                player.currentPosition,
+                                delta,
+                                player.duration,
+                            )
+                            player.seekTo(target)
+                            Log.i(
+                                "WanasVideo",
+                                "VIDEO_SKIP ok=true delta=" + delta + " to=" + target +
+                                    " duration=" + player.duration,
+                            )
+                        }
+                        .padding(horizontal = 10.dp, vertical = 12.dp)
+                        .semantics { contentDescription = label },
+                )
+            }
+        }
         if (!isPlaying) {
             Box(
                 modifier = Modifier.fillMaxSize(),

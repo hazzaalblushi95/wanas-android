@@ -603,6 +603,28 @@ jobs:
             if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
           done
           if [ "$MISS" = "0" ]; then echo "VIDEO_ACTIONS_CHECK ok=true checks=4"; else echo "VIDEO_ACTIONS_CHECK ok=false missing=$MISS"; exit 1; fi
+      - name: Check the video seek controls and preload (item 241)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.VideoSeekTest; then
+            echo "VIDEO_SEEK skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "VIDEO_SKIP\|VIDEO_TOGGLE\|VIDEO_SEEK\|VIDEO_PRELOAD" logcat-suite.txt 2>/dev/null | sed 's/.*WanasVideoSeek: //' | tail -10 || true
+          MISS=""
+          grep -aq "VIDEO_SKIP ok=true" logcat-suite.txt || MISS="$MISS VIDEO_SKIP"
+          grep -aq "VIDEO_TOGGLE ok=true" logcat-suite.txt || MISS="$MISS VIDEO_TOGGLE"
+          grep -aq "VIDEO_SEEK ok=true" logcat-suite.txt || MISS="$MISS VIDEO_SEEK"
+          grep -aq "VIDEO_PRELOAD ok=true" logcat-suite.txt || MISS="$MISS VIDEO_PRELOAD"
+          if [ -z "$MISS" ]; then
+            echo "VIDEO_SEEK_CHECK ok=true checks=4 skip=10s toggle=1 seek_bar=1 preload=1"
+          else
+            echo "VIDEO_SEEK_CHECK ok=false missing=$MISS"
+            exit 1
+          fi
       - name: Check the video pull-to-refresh gesture (item 241)
         if: always()
         env:

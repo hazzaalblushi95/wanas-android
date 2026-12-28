@@ -2,6 +2,7 @@ package app.wanas.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -205,6 +207,12 @@ fun VideoTab(client: SupabaseClient) {
             ) { page ->
                 val post = list[page]
                 var progress by remember(post.id) { mutableStateOf(0f) }
+                var playerRef by remember(post.id) { mutableStateOf<androidx.media3.common.Player?>(null) }
+                // preload: البلاير بتاع اللي بعده يتجهّز قبل ما توصل له الصفحة
+                LaunchedEffect(page, list.size) {
+                    val next = list.getOrNull(page + 1)
+                    app.wanas.data.VideoPreload.prepare(context, next?.mediaUrl)
+                }
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     VideoPost(
                         url = post.mediaUrl,
@@ -221,23 +229,49 @@ fun VideoTab(client: SupabaseClient) {
                             android.util.Log.i("WanasVideoTab", "VIDEO_AUTONEXT ok=" + (next != null) + " from=" + pager.currentPage + " to=" + (next ?: -1))
                             if (next != null) scope.launch { pager.animateScrollToPage(next) }
                         },
+                        onPlayer = { playerRef = it },
                     )
-                    // شريط تقدم بيتحرك مع التشغيل — بيوري إن الفيديو شغال فعلًا
+                    // شريط تقدم بيتحرك مع التشغيل — والضغط عليه بيسحب للفيديو نفسه
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .fillMaxWidth()
                             .padding(bottom = 6.dp)
-                            .height(5.dp)
-                            .background(Color.White.copy(alpha = 0.22f))
-                            .semantics { contentDescription = "شريط تقدم الفيديو" },
+                            .height(20.dp)
+                            .testTag("video-progress")
+                            .semantics { contentDescription = "شريط تقدم الفيديو" }
+                            .pointerInput(playerRef) {
+                                detectTapGestures { offset ->
+                                    val p = playerRef ?: return@detectTapGestures
+                                    val width = size.width.toFloat()
+                                    if (width <= 0f) return@detectTapGestures
+                                    val to = app.wanas.data.VideoPlayerControl.seekFromFraction(
+                                        offset.x / width,
+                                        p.duration,
+                                    )
+                                    p.seekTo(to)
+                                    android.util.Log.i(
+                                        "WanasVideoTab",
+                                        "VIDEO_SEEK ok=true fraction=" + (offset.x / width) +
+                                            " to=" + to + " duration=" + p.duration,
+                                    )
+                                }
+                            },
                     ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                                .align(Alignment.CenterStart)
+                                .fillMaxWidth()
                                 .height(5.dp)
-                                .background(c.gold),
-                        )
+                                .background(Color.White.copy(alpha = 0.22f)),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(progress.coerceIn(0f, 1f))
+                                    .height(5.dp)
+                                    .background(c.gold),
+                            )
+                        }
                     }
                     Column(
                         modifier = Modifier
