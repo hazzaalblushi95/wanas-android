@@ -98,8 +98,8 @@ class ChatVideoTest {
         val node = rule.onNodeWithTag("chat-video", useUnmergedTree = true)
         node.assertExists()
         val b = node.getUnclippedBoundsInRoot()
-        val w = b.width.value
-        val h = b.height.value
+        val w = (b.right - b.left).value
+        val h = (b.bottom - b.top).value
         val after = rule.onNodeWithTag("under").captureToImage().asAndroidBitmap()
 
         var changed = 0
