@@ -198,4 +198,45 @@ class MajlisTabTest {
         assertTrue("كارت المباشر لازم يطابق وجود مجلس مباشر", if (liveInData) join && heroShown() else !heroShown())
         Log.i(tag, "MAJLIS_ACTION ok=true buttons=$buttons")
     }
+
+    /** زر «ابدأ مجلس» بيفتح شيت «مجلس جديد»، والإنشاء بيكتب صف حقيقي ويوصل للمجلس. */
+    @Test
+    fun theStartCouncilButtonCreatesARealRoom() {
+        val client = client()
+        var opened: String? = null
+        Nav.open = { opened = it }
+        render(client)
+
+        assertTrue("زر «ابدأ مجلس» لازم يكون موجود",
+            rule.onAllNodes(hasContentDescription("ابدأ مجلس")).fetchSemanticsNodes().isNotEmpty())
+        rule.onAllNodes(hasContentDescription("ابدأ مجلس"))[0].performClick()
+        rule.waitForIdle()
+        Thread.sleep(600)
+        rule.waitForIdle()
+
+        val sheet = rule.onAllNodes(hasContentDescription("مجلس جديد")).fetchSemanticsNodes().isNotEmpty()
+        val titleField = rule.onAllNodes(hasContentDescription("عنوان المجلس")).fetchSemanticsNodes().isNotEmpty()
+        Log.i(tag, "MAJLIS_CREATE_SHEET sheet=$sheet field=$titleField")
+        assertTrue("شيت «مجلس جديد» لازم يفتح وفيه خانة الاسم", sheet && titleField)
+
+        val stamp = "مجلس تجريبي " + System.currentTimeMillis().toString().takeLast(6)
+        rule.onAllNodes(hasContentDescription("عنوان المجلس"))[0].performTextInput(stamp)
+        rule.waitForIdle()
+        Thread.sleep(400)
+        rule.waitForIdle()
+        rule.onAllNodes(hasContentDescription("افتح المجلس"))[0].performClick()
+
+        val deadline = System.currentTimeMillis() + 45_000
+        var created: String? = null
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            created = runCatching { client.rooms().firstOrNull { it.title == stamp }?.id }.getOrNull()
+            if (created != null) break
+            Thread.sleep(1000)
+        }
+        Log.i(tag, "MAJLIS_CREATE id=$created route=$opened title=$stamp")
+        assertTrue("المجلس لازم يتكتب فعلًا في السيرفر بالاسم اللي اتكتب", created != null)
+        assertTrue("بعد الإنشاء لازم ينقّل لمجلسه", opened == "/council/" + created)
+        Log.i(tag, "MAJLIS_CREATE ok=true")
+    }
 }

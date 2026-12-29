@@ -1849,6 +1849,108 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    /**
+     * إنشاء مجلس — نفس عقد RN في `lib/councils.ts` + `app/(tabs)/councils.tsx`:
+     * صف في `majlis_rooms`، وبعده المضيف عضو في `majlis_members` بدور host،
+     * وبعدها بنكتب kind/speak_policy/status وsettings{category, tags, qa, joinPolicy}.
+     * بيرجّع معرّف المجلس، أو null لو أي خطوة فشلت.
+     */
+    fun createCouncil(
+        title: String,
+        topic: String? = null,
+        category: String? = null,
+        kind: String = "public",
+        policy: String = "request",
+        qa: Boolean = false,
+        joinPolicy: String = "all",
+    ): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        val uid = prefs.getString(KEY_USER, null) ?: return null
+        val body = JSONObject()
+            .put("host_id", uid)
+            .put("title", title.trim())
+            .put("description", "")
+            .put("visibility", kind)
+            .put("scheduled_at", JSONObject.NULL)
+            .put("is_recorded", false)
+        val created = postJson(
+            "/rest/v1/majlis_rooms?select=id",
+            body,
+            token,
+            "return=representation",
+        ) ?: return null
+        val id = try {
+            JSONArray(created).optJSONObject(0)?.optString("id")?.ifEmpty { null }
+        } catch (e: Exception) {
+            null
+        } ?: return null
+        postJson(
+            "/rest/v1/majlis_members",
+            JSONObject().put("room_id", id).put("user_id", uid).put("role", "host"),
+            token,
+            "return=minimal",
+        )
+        val settings = JSONObject()
+            .put("qa", qa)
+            .put("joinPolicy", joinPolicy)
+            .put("tags", JSONArray())
+        if (!category.isNullOrEmpty()) settings.put("category", category)
+        patchJson(
+            "/rest/v1/majlis_rooms?id=eq." + id,
+            JSONObject()
+                .put("topic", topic?.trim()?.ifEmpty { null } ?: JSONObject.NULL)
+                .put("kind", kind)
+                .put("speak_policy", policy)
+                .put("status", "live")
+                .put("is_live", true)
+                .put("visibility", kind)
+                .put("settings", settings),
+            token,
+        )
+        return id
+    }
+
+    private fun postJson(path: String, body: JSONObject, token: String, prefer: String): String? {
+        return try {
+            val request = Request.Builder()
+                .url(WanasConfig.SUPABASE_URL + path)
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", prefer)
+                .post(body.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+            http.newCall(request).execute().use { r ->
+                val text = r.body?.string().orEmpty()
+                netLog("createCouncil", "post http ${r.code}")
+                if (r.isSuccessful) text else null
+            }
+        } catch (e: Exception) {
+            netLog("createCouncil", "post threw ${e.message}")
+            null
+        }
+    }
+
+    private fun patchJson(path: String, body: JSONObject, token: String): Boolean {
+        return try {
+            val request = Request.Builder()
+                .url(WanasConfig.SUPABASE_URL + path)
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .addHeader("Prefer", "return=minimal")
+                .patch(body.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+            http.newCall(request).execute().use { r ->
+                netLog("createCouncil", "patch http ${r.code}")
+                r.isSuccessful
+            }
+        } catch (e: Exception) {
+            netLog("createCouncil", "patch threw ${e.message}")
+            false
+        }
+    }
+
     /** المجالس: الغرف الحقيقية من majlis_rooms + عدد الأعضاء من majlis_members. */
     fun rooms(limit: Int = 30): List<MajlisRoom> {
         if (!prefs.contains(KEY_TOKEN)) netLog("rooms", "no token in session")

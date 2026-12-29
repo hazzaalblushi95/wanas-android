@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import app.wanas.data.MajlisRoom
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** تصنيفات المجالس — منقولة حرفيًا من app/(tabs)/councils.tsx. */
@@ -52,8 +54,15 @@ fun MajlisTab(client: SupabaseClient) {
     var rooms by remember { mutableStateOf<List<MajlisRoom>?>(null) }
     var query by remember { mutableStateOf("") }
     var cat by remember { mutableStateOf("") }
+    var creating by remember { mutableStateOf(false) }
+    var newTitle by remember { mutableStateOf("") }
+    var newTopic by remember { mutableStateOf("") }
+    var newCategory by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var reload by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reload) {
         rooms = withContext(Dispatchers.IO) { client.rooms() }
     }
 
@@ -147,6 +156,122 @@ fun MajlisTab(client: SupabaseClient) {
                     item(key = "hero") { MajlisHero(hero) }
                 }
                 items(rest, key = { it.id }) { room -> MajlisRow(room) }
+                }
+            }
+        }
+
+        // زر «ابدأ مجلس» بنص RN + شيت «مجلس جديد»
+        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Text(
+                "ابدأ مجلس",
+                style = MaterialTheme.typography.bodyMedium,
+                color = androidx.compose.ui.graphics.Color(0xFF000000),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(c.gold)
+                    .clickable { creating = true }
+                    .semantics { contentDescription = "ابدأ مجلس" }
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+            )
+        }
+
+        if (creating) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Color(0x99000000))
+                    .clickable { if (!saving) creating = false },
+            ) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                        .background(c.background)
+                        .padding(18.dp),
+                ) {
+                    Text(
+                        "مجلس جديد",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = c.text,
+                        modifier = Modifier.semantics { contentDescription = "مجلس جديد" },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = newTitle,
+                        onValueChange = { newTitle = it },
+                        singleLine = true,
+                        placeholder = { Text("اسم المجلس", style = MaterialTheme.typography.bodySmall, color = c.muted) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = "عنوان المجلس" },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = newTopic,
+                        onValueChange = { newTopic = it },
+                        singleLine = true,
+                        placeholder = { Text("الموضوع (اختياري)", style = MaterialTheme.typography.bodySmall, color = c.muted) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = "موضوع المجلس" },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        COUNCIL_CATEGORIES.forEach { cc ->
+                            val on = newCategory == cc
+                            Text(
+                                cc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (on) androidx.compose.ui.graphics.Color(0xFF000000) else c.muted,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(if (on) c.gold else c.surface2)
+                                    .clickable { newCategory = if (on) null else cc }
+                                    .semantics { contentDescription = "تصنيف جديد " + cc }
+                                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        if (saving) "بنجهّز المجلس…" else "افتح المجلس",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = androidx.compose.ui.graphics.Color(0xFF000000),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(c.gold)
+                            .clickable(enabled = !saving && newTitle.trim().isNotEmpty()) {
+                                if (saving || newTitle.trim().isEmpty()) return@clickable
+                                saving = true
+                                scope.launch {
+                                    val id = withContext(Dispatchers.IO) {
+                                        client.createCouncil(
+                                            title = newTitle,
+                                            topic = newTopic,
+                                            category = newCategory,
+                                        )
+                                    }
+                                    saving = false
+                                    if (id != null) {
+                                        newTitle = ""
+                                        newTopic = ""
+                                        newCategory = null
+                                        creating = false
+                                        reload++
+                                        Nav.to("/council/" + id)
+                                    }
+                                }
+                            }
+                            .semantics { contentDescription = "افتح المجلس" }
+                            .padding(vertical = 12.dp),
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }
