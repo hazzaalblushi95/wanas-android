@@ -40,7 +40,9 @@ class RtlDirectionTest {
         try {
             rule.setContent {
                 WanasDirection(code = code.value) {
-                    SideEffect { seen.value = LocalLayoutDirection.current }
+                    // القراءة لازم تكون جوه الكومبوزيشن — SideEffect مش @Composable
+                    val dir = LocalLayoutDirection.current
+                    SideEffect { seen.value = dir }
                 }
             }
             rule.waitForIdle()
