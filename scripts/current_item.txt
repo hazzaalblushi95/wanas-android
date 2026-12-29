@@ -1,2 +1,2 @@
-ITEM=224
-CLASSES=app.wanas.LoginLinksTest
+ITEM=135
+CLASSES=app.wanas.MajlisTabTest

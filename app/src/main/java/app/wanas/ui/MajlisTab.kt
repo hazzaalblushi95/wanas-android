@@ -1,6 +1,7 @@
 package app.wanas.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,6 +89,9 @@ private fun MajlisRow(room: MajlisRoom) {
             .padding(horizontal = 14.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(c.surface2)
+            // بند ١٣٥: الصف كان بيتعرض من غير أي ضغطة — دلوقتي بيفتح غرفة المجلس
+            .clickable { Nav.to("/council/" + room.id) }
+            .semantics { contentDescription = "افتح مجلس " + room.title }
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
