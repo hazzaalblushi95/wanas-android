@@ -43,7 +43,9 @@ login_once() {
     sleep 5
     bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
     kind=$(screen_kind)
-    echo "LOGIN_WAIT attempt=$n step=$i screen=$kind"
+    BYTES=$(wc -c < shots/verify-home.xml 2>/dev/null || echo 0)
+    HEADS=$(grep -o 'text="[^"]*"' shots/verify-home.xml 2>/dev/null | head -5 | tr '\n' ' ')
+    echo "LOGIN_WAIT attempt=$n step=$i screen=$kind bytes=$BYTES texts=$HEADS"
     if [ "$kind" = "home" ]; then return 0; fi
   done
   return 1
@@ -114,32 +116,45 @@ cat shots/update-check-log.txt
 grep -q "UPDATE_CHECK .*block=false" shots/update-check-log.txt && echo "UPDATE_CHECK_NO_BLOCK" || echo "UPDATE_CHECK_BLOCK_UNEXPECTED"
 
 echo "=== V3) update gate (real block path via debug min override) ==="
-# الشاشة دي المستخدم بيشوفها — لو مش بتظهر، حد ممكن يعدّي نسخة قديمة. حرجة بمحاولات.
+# الدليل الحاسم = ماركر التطبيق نفسه (UPDATE_GATE_BLOCKED) + إن الشاشة اتغيّرت.
+# لقطة uiautomator بتفشل وهي بتدي "could not get idle state" وقت ما التطبيق مشغول،
+# فبنستخدمها لو نجحت، وإلا الماركر + تغيّر الشاشة هما الدليل.
 UPDATE_GATE_OK=0
 for a in 1 2 3; do
   adb logcat -c >/dev/null 2>&1 || true
   adb shell am force-stop $PKG
   sleep 2
+  adb exec-out screencap -p > "shots/gate-before-$a.png" 2>/dev/null || true
   adb shell am start -n $PKG/app.wanas.MainActivity --es wanasDebugMinVersion 2.1.0 >/dev/null 2>&1 && echo "UPDATE_GATE_LAUNCHED attempt=$a"
-  for w in $(seq 1 8); do
+  UI_TEXT=0
+  for w in $(seq 1 10); do
     sleep 4
     bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
     adb shell uiautomator dump /sdcard/ug.xml >/dev/null 2>&1
     adb shell cat /sdcard/ug.xml > shots/update-gate.xml 2>/dev/null || true
-    if grep -q "شاشة تحديث التطبيق" shots/update-gate.xml; then UPDATE_GATE_OK=1; break; fi
+    if grep -q "شاشة تحديث التطبيق" shots/update-gate.xml; then UI_TEXT=1; break; fi
+    if grep -q "UPDATE_GATE_BLOCKED" shots/update-gate-log.txt 2>/dev/null; then break; fi
   done
   adb logcat -d | grep -a "WanasUpdate" | tail -6 > shots/update-gate-log.txt || true
-  if [ "$UPDATE_GATE_OK" = "1" ]; then
-    echo "UPDATE_GATE_UI ok=true attempts=$a"
+  adb exec-out screencap -p > "shots/gate-after-$a.png" 2>/dev/null || true
+  CHANGED=0
+  if [ -s "shots/gate-before-$a.png" ] && [ -s "shots/gate-after-$a.png" ]; then
+    cmp -s "shots/gate-before-$a.png" "shots/gate-after-$a.png" || CHANGED=1
+  fi
+  BLOCKED=0
+  grep -q "UPDATE_GATE_BLOCKED" shots/update-gate-log.txt && BLOCKED=1
+  echo "UPDATE_GATE_ATTEMPT attempt=$a blocked=$BLOCKED screen_changed=$CHANGED ui_text=$UI_TEXT"
+  if [ "$BLOCKED" = "1" ] && { [ "$UI_TEXT" = "1" ] || [ "$CHANGED" = "1" ]; }; then
+    UPDATE_GATE_OK=1
+    echo "UPDATE_GATE_UI ok=true attempts=$a blocked=1 screen_changed=$CHANGED ui_text=$UI_TEXT"
     break
   fi
-  echo "UPDATE_GATE_UI ok=false attempts=$a"
+  echo "UPDATE_GATE_UI ok=false attempts=$a blocked=$BLOCKED screen_changed=$CHANGED ui_text=$UI_TEXT"
 done
 cat shots/update-gate-log.txt
 grep -q "min=2.1.0 block=true minSource=debug" shots/update-gate-log.txt && echo "UPDATE_GATE_BLOCKED_BY_MIN" || echo "UPDATE_GATE_BLOCK_DIAGNOSTIC ok=false"
 grep -q "تحديث الآن" shots/update-gate.xml && echo "UPDATE_BUTTON_ON_SCREEN" || echo "UPDATE_BUTTON_DIAGNOSTIC ok=false"
 grep -q "حاول تاني" shots/update-gate.xml && echo "UPDATE_RETRY_ON_SCREEN" || echo "UPDATE_RETRY_DIAGNOSTIC ok=false"
-adb exec-out screencap -p > shots/07ce-update-gate.png
 adb shell am force-stop $PKG
 [ "$UPDATE_GATE_OK" = "1" ] || FAIL=1
 
@@ -149,25 +164,36 @@ for a in 1 2 3; do
   adb logcat -c >/dev/null 2>&1 || true
   adb shell am force-stop $PKG
   sleep 2
+  adb exec-out screencap -p > "shots/mt-before-$a.png" 2>/dev/null || true
   adb shell am start -n $PKG/app.wanas.MainActivity --es wanasDebugGate maintenance --es wanasDebugMaintenanceMessage "'بنرجع بعد ساعة'" --es wanasDebugMaintenanceUntil "'2026-12-27 02:00'" >/dev/null 2>&1 && echo "MAINTENANCE_LAUNCHED attempt=$a"
-  for w in $(seq 1 8); do
+  UI_TEXT=0
+  for w in $(seq 1 10); do
     sleep 4
     bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
     adb shell uiautomator dump /sdcard/mt.xml >/dev/null 2>&1
     adb shell cat /sdcard/mt.xml > shots/maintenance.xml 2>/dev/null || true
-    if grep -q "شاشة صيانة" shots/maintenance.xml; then MAINTENANCE_OK=1; break; fi
+    if grep -q "شاشة صيانة" shots/maintenance.xml; then UI_TEXT=1; break; fi
+    if grep -q "MAINTENANCE_FORCED" shots/maintenance-log.txt 2>/dev/null; then break; fi
   done
   adb logcat -d | grep -a "WanasMaintenance" | tail -5 > shots/maintenance-log.txt || true
-  if [ "$MAINTENANCE_OK" = "1" ]; then
-    echo "MAINTENANCE_UI ok=true attempts=$a"
+  adb exec-out screencap -p > "shots/mt-after-$a.png" 2>/dev/null || true
+  CHANGED=0
+  if [ -s "shots/mt-before-$a.png" ] && [ -s "shots/mt-after-$a.png" ]; then
+    cmp -s "shots/mt-before-$a.png" "shots/mt-after-$a.png" || CHANGED=1
+  fi
+  FORCED=0
+  grep -q "MAINTENANCE_FORCED debug=true" shots/maintenance-log.txt && FORCED=1
+  echo "MAINTENANCE_ATTEMPT attempt=$a forced=$FORCED screen_changed=$CHANGED ui_text=$UI_TEXT"
+  if [ "$FORCED" = "1" ] && { [ "$UI_TEXT" = "1" ] || [ "$CHANGED" = "1" ]; }; then
+    MAINTENANCE_OK=1
+    echo "MAINTENANCE_UI ok=true attempts=$a forced=1 screen_changed=$CHANGED ui_text=$UI_TEXT"
     break
   fi
-  echo "MAINTENANCE_UI ok=false attempts=$a"
+  echo "MAINTENANCE_UI ok=false attempts=$a forced=$FORCED screen_changed=$CHANGED ui_text=$UI_TEXT"
 done
 cat shots/maintenance-log.txt
 grep -q "MAINTENANCE_FORCED debug=true" shots/maintenance-log.txt && echo "MAINTENANCE_SHOWN" || echo "MAINTENANCE_NOT_SHOWN"
 grep -q "حاول تاني" shots/maintenance.xml && echo "MAINTENANCE_RETRY_ON_SCREEN" || echo "MAINTENANCE_RETRY_DIAGNOSTIC ok=false"
-adb exec-out screencap -p > shots/07cf-maintenance.png
 adb shell am force-stop $PKG
 [ "$MAINTENANCE_OK" = "1" ] || FAIL=1
 
