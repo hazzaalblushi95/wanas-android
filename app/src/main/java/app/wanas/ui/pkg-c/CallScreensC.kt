@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +46,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.wanas.data.ActiveCall
+import app.wanas.data.CallAudio
+import app.wanas.data.CallRoom
 import app.wanas.data.CallHost
 import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
@@ -127,6 +131,7 @@ internal fun CallRoomBody(
     val scope = rememberCoroutineScope()
     val prefs = remember { callPrefs(ctx) }
 
+    var speakerOn by remember { mutableStateOf(CallRoom.speakerDefault(video)) }
     var peer by remember { mutableStateOf<Profile?>(null) }
     var loaded by remember { mutableStateOf(false) }
     var avatarUrl by remember { mutableStateOf<String?>(null) }
@@ -175,6 +180,7 @@ internal fun CallRoomBody(
 
     fun hangUp() {
         voice.disconnect()
+        CallAudio.reset(ctx)
         onEnd()
     }
 
@@ -183,6 +189,19 @@ internal fun CallRoomBody(
             .testTag("call-room")
             .semantics { contentDescription = if (video) "شاشة مكالمة فيديو" else "شاشة مكالمة صوت" },
     ) {
+        // بند ٢٦: ترويسة الغرفة — العنوان، زر السماعة (صوت بس)، وزر الإقفال
+        if (!minimized) {
+            CallRoomHeader(
+                video = video,
+                speakerOn = speakerOn,
+                onToggleSpeaker = {
+                    val next = CallRoom.toggleSpeaker(speakerOn)
+                    speakerOn = next
+                    CallAudio.setSpeaker(ctx.applicationContext, next)
+                },
+                onClose = { hangUp() },
+            )
+        }
         // زر «تصغير» (بند ٢٤): المكالمة تفضل شغالة في نافذة عائمة فوق التطبيق
         if (!minimized) {
             Text(
@@ -299,6 +318,57 @@ internal fun CallRoomBody(
             }
             Spacer(Modifier.height(20.dp))
         }
+    }
+}
+
+/**
+ * ترويسة غرفة المكالمة (بند ٢٦): «مكالمة فيديو · داخل ونس» أو «غرفة الصوت · داخل ونس»،
+ * وزر السماعة في المكالمة الصوتية بس، وزر إقفال — زي `rn/components/call-room.tsx`.
+ */
+@Composable
+internal fun CallRoomHeader(
+    video: Boolean,
+    speakerOn: Boolean,
+    onToggleSpeaker: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.Black)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .testTag("call-room-header"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = CallRoom.title(video),
+            color = Color.White,
+            fontSize = 13.sp,
+            modifier = Modifier.weight(1f).testTag("call-room-title"),
+        )
+        if (CallRoom.showsSpeakerButton(video)) {
+            Text(
+                text = if (speakerOn) "🔊" else "🔈",
+                fontSize = 18.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable { onToggleSpeaker() }
+                    .padding(6.dp)
+                    .testTag("call-room-speaker")
+                    .semantics { contentDescription = CallRoom.A11Y_SPEAKER },
+            )
+        }
+        Text(
+            text = "✕",
+            color = Color.White,
+            fontSize = 16.sp,
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .clickable { onClose() }
+                .padding(6.dp)
+                .testTag("call-room-close")
+                .semantics { contentDescription = CallRoom.A11Y_CLOSE },
+        )
     }
 }
 

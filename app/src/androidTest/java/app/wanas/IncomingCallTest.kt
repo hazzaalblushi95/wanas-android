@@ -172,10 +172,19 @@ class IncomingCallTest {
         Log.i(tag, "CALL_RING ok=true sound=1 looping=1 pattern=0,600,700 vibrator=$has")
     }
 
+    private var previousBlock: Boolean? = null
+
+    /** الإعداد محفوظ في الجهاز — لو التيست فشل في النص ميسيبش المنع شغال للي بعده. */
+    @org.junit.After
+    fun restoreCallPrefs() {
+        TestState.restorePref(TestState.callsPrefs(ctx), "block_non_friends", previousBlock)
+    }
+
     @Test
     fun blockingNonFriendsIsASettingThatPersists() {
-        val prefs = ctx.getSharedPreferences("wanas_calls", android.content.Context.MODE_PRIVATE)
-        prefs.edit().putBoolean("block_non_friends", false).apply()
+        val prefs = TestState.callsPrefs(ctx)
+        previousBlock = TestState.readPref(prefs, "block_non_friends")
+        prefs.edit().putBoolean("block_non_friends", false).commit()
         rule.setContent {
             WanasTheme {
                 app.wanas.ui.pkg_c.CallSettingsContent(client = SupabaseClient(ctx), onBack = {})

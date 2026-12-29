@@ -58,13 +58,12 @@ class AlertSealTest {
     /** التيست بيقيس اتجاه عربي — نثبّت لغة التطبيق بدل ما نعتمد على اللي كلاس تاني سابه. */
     @org.junit.Before
     fun forceArabic() {
-        previousLang = app.wanas.ui.LangMode.code
-        app.wanas.ui.LangMode.code = "ar"
+        previousLang = TestState.pinLang("ar")
     }
 
     @org.junit.After
     fun restoreLang() {
-        previousLang?.let { app.wanas.ui.LangMode.code = it }
+        previousLang?.let { TestState.restoreLang(it) }
     }
 
     private fun rgb(c: Long): Triple<Int, Int, Int> = Triple(

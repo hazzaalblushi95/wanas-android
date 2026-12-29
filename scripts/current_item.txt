@@ -1,2 +1,2 @@
-ITEM=20
-CLASSES=app.wanas.AlertSealTest,app.wanas.RtlDirectionTest
+ITEM=26
+CLASSES=app.wanas.CallRoomTest
