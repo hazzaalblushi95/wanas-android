@@ -4,7 +4,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -17,13 +20,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.wanas.R
+import app.wanas.data.ActiveCall
+import app.wanas.data.CallHost
+import app.wanas.data.CallRoomBroadcast
+import app.wanas.data.CallSignal
+import app.wanas.data.CallSignals
 import app.wanas.data.SupabaseClient
+import app.wanas.data.WanasConfig
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
@@ -146,6 +156,8 @@ fun WanasApp() {
                         })
                         // بند ٢٤٨: المكالمة الواردة بتظهر فوق أي شاشة
                         IncomingCallHost(client = client)
+                        // بند ٢٤: مضيف المكالمة العالمي — الغرفة بتفضل متركّبة بعد الخروج من الشاشة
+                        CallHostRoot(client = client)
                     }
                 }
                 }
@@ -153,6 +165,76 @@ fun WanasApp() {
             }
         }
     }
+}
+
+/**
+ * بند ٢٤: المضيف العالمي — بيرسم الغرفة كاملة أو النافذة العائمة فوق أي شاشة،
+ * وبيمسك إعلان التسجيل في الغرفة وإنهاء المكالمة للطرف التاني.
+ */
+@Composable
+private fun CallHostRoot(client: SupabaseClient) {
+    val call = rememberCallHost()
+    var recording by remember { mutableStateOf(false) }
+    var peerRecording by remember { mutableStateOf(false) }
+    val broadcast = remember { CallRoomBroadcast(WanasConfig.SUPABASE_URL, WanasConfig.SUPABASE_ANON, client.accessToken) }
+    val room = call?.room
+
+    DisposableEffect(room) {
+        if (room == null) {
+            recording = false
+            peerRecording = false
+            broadcast.close()
+        } else {
+            broadcast.start(room) { peerRecording = it }
+        }
+        onDispose { broadcast.close() }
+    }
+
+    val endCall: () -> Unit = {
+        val cur = CallHost.get()
+        CallHost.endSignal(cur)?.let { pair ->
+            runCatching {
+                CallSignals(WanasConfig.SUPABASE_URL, WanasConfig.SUPABASE_ANON, client.accessToken)
+                    .sendOnStart(pair.second, pair.first, CallSignal("ended", pair.second))
+            }
+        }
+        broadcast.close()
+        CallHost.end()
+    }
+
+    val insetsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().value
+    val conf = LocalConfiguration.current
+
+    CallHostOverlay(
+        call = call,
+        recording = recording,
+        peerRecording = peerRecording,
+        insetsTop = insetsTop,
+        screenWidth = conf.screenWidthDp.toFloat(),
+        screenHeight = conf.screenHeightDp.toFloat(),
+        onMinimize = { CallHost.setMinimized(true) },
+        onExpand = { CallHost.setMinimized(false) },
+        onEnd = endCall,
+        onToggleRecording = {
+            val next = !recording
+            recording = next
+            val sent = broadcast.sendRecording(next)
+            android.util.Log.i("WanasCallHost", "CALL_HOST_REC_TOGGLE on=$next sent=$sent")
+        },
+        room = {
+            val c = call
+            if (c != null) {
+                app.wanas.ui.pkg_c.CallRoomBody(
+                    client = client,
+                    peerId = c.peer,
+                    video = c.video,
+                    onEnd = endCall,
+                    onMinimize = { CallHost.setMinimized(true) },
+                    minimized = c.minimized,
+                )
+            }
+        },
+    )
 }
 
 @Composable

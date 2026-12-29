@@ -964,6 +964,24 @@ jobs:
             fi
           done
           echo "AUDIENCE_CHECK ok=true labels=1 expiry=1 rows=1 sheet=1 empty=1 saved=1 readback=1 cleaned=1"
+      - name: Check the call host (item 24)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.CallHostTest; then
+            echo "CALL_HOST skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "CALL_HOST_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasCallHost: //' | tail -8 || true
+          for m in "CALL_HOST_LABELS ok=true strings=10 numbers=9" "CALL_HOST_STATE ok=true same=1 new=1 end=1" "CALL_HOST_TIME ok=true cases=5" "CALL_HOST_MINI ok=true diff=" "CALL_HOST_REC ok=true mine=1 peer=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "CALL_HOST_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "CALL_HOST_CHECK ok=true labels=1 state=1 time=1 mini=1 rec=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

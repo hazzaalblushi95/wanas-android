@@ -41,9 +41,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.wanas.data.ActiveCall
+import app.wanas.data.CallHost
 import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
@@ -75,16 +78,50 @@ private fun callRoomId(me: String?, peerId: String): String {
 
 @Composable
 fun CallIdContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    CallScreen(client = client, onBack = onBack, peerId = arg, video = true)
+    CallStarter(client = client, onBack = onBack, peerId = arg, video = true)
 }
 
 @Composable
 fun VoiceCallContent(client: SupabaseClient, onBack: () -> Unit, arg: String? = null) {
-    CallScreen(client = client, onBack = onBack, peerId = arg, video = false)
+    CallStarter(client = client, onBack = onBack, peerId = arg, video = false)
 }
 
+/**
+ * بند ٢٤: المسار بيفتح المكالمة في المضيف العالمي ويرجع — الغرفة بتفضل متركّبة فوق التطبيق
+ * بعد ما تخرج من الشاشة، وبتتصغّر لنافذة عائمة بدل ما المكالمة تتقطع.
+ */
 @Composable
-private fun CallScreen(client: SupabaseClient, onBack: () -> Unit, peerId: String?, video: Boolean) {
+private fun CallStarter(client: SupabaseClient, onBack: () -> Unit, peerId: String?, video: Boolean) {
+    LaunchedEffect(peerId) {
+        if (peerId == null) {
+            onBack()
+            return@LaunchedEffect
+        }
+        val p = withContext(Dispatchers.IO) { client.profileById(peerId) }
+        val me = client.myUserId()
+        CallHost.start(
+            ActiveCall(
+                room = callRoomId(me, peerId),
+                name = p?.displayName ?: p?.username ?: "",
+                video = video,
+                peer = peerId,
+                self = me,
+            ),
+        )
+        onBack()
+    }
+}
+
+/** جسم غرفة المكالمة — بيرسمه المضيف العالمي (كامل أو مصغّر)، ومش مربوط بمسار. */
+@Composable
+internal fun CallRoomBody(
+    client: SupabaseClient,
+    peerId: String?,
+    video: Boolean,
+    onEnd: () -> Unit,
+    onMinimize: () -> Unit = {},
+    minimized: Boolean = false,
+) {
     val c = LocalWanasColors.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -138,10 +175,31 @@ private fun CallScreen(client: SupabaseClient, onBack: () -> Unit, peerId: Strin
 
     fun hangUp() {
         voice.disconnect()
-        onBack()
+        onEnd()
     }
 
-    Box(Modifier.fillMaxSize().background(c.background).semantics { contentDescription = if (video) "شاشة مكالمة فيديو" else "شاشة مكالمة صوت" }) {
+    Box(
+        Modifier.fillMaxSize().background(c.background)
+            .testTag("call-room")
+            .semantics { contentDescription = if (video) "شاشة مكالمة فيديو" else "شاشة مكالمة صوت" },
+    ) {
+        // زر «تصغير» (بند ٢٤): المكالمة تفضل شغالة في نافذة عائمة فوق التطبيق
+        if (!minimized) {
+            Text(
+                text = CallHost.MINIMIZE,
+                style = MaterialTheme.typography.bodySmall,
+                color = c.text,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(c.surface2)
+                    .clickable { onMinimize() }
+                    .padding(horizontal = 14.dp, vertical = 9.dp)
+                    .testTag("call-minimize-room")
+                    .semantics { contentDescription = CallHost.A11Y_MINIMIZE },
+            )
+        }
         // فيديو الطرف التاني في النص، وكاميرتي في مربع صغير
         val remote = voice.remoteVideo
         val local = voice.localVideo

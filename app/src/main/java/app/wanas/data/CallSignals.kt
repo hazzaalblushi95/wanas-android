@@ -28,6 +28,8 @@ class CallSignals(
     private val joined = mutableSetOf<String>()
     private var myUid: String? = null
     private var onSignal: ((CallSignal) -> Unit)? = null
+    /** إشارة مستنية القناة تفتح (إشعار «المكالمة خلصت» بيتفتح له قناة لمرة واحدة). */
+    private var pending: Pair<String, CallSignal>? = null
 
     @Volatile
     private var open = false
@@ -47,6 +49,7 @@ class CallSignals(
                 open = true
                 Log.i(TAG, "CALLS_OPEN uid=$uid")
                 join(webSocket, topicFor(uid))
+                flushPending()
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
@@ -99,6 +102,36 @@ class CallSignals(
             .put("ref", ref.getAndIncrement().toString())
         val ok = ws.send(body.toString())
         Log.i(TAG, "CALLS_SEND to=$to type=" + signal.type + " sent=" + ok)
+    }
+
+    /**
+     * إرسال إشارة من غير مستمع شغال: بتفتح القناة، بتبعت أول ما تفتح، وبعدها بتقفلها.
+     * مستخدمة في إنهاء المكالمة — الطرف التاني لازم يعرف فورًا إنها خلصت.
+     */
+    fun sendOnStart(uid: String, to: String, signal: CallSignal) {
+        pending = to to signal
+        if (open) {
+            flushPending()
+            return
+        }
+        if (socket == null) {
+            start(uid) {}
+        } else {
+            Log.i(TAG, "CALLS_PENDING type=" + signal.type)
+        }
+    }
+
+    private fun flushPending() {
+        val p = pending ?: return
+        pending = null
+        send(p.first, p.second)
+        Thread {
+            try {
+                Thread.sleep(1500L)
+            } catch (_: InterruptedException) {
+            }
+            close()
+        }.start()
     }
 
     fun close() {

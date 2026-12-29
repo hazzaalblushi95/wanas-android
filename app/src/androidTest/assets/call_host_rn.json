@@ -1,0 +1,25 @@
+{
+ "strings": {
+  "minimize": "تصغير",
+  "recOn": "بيتم التسجيل",
+  "recOff": "سجّل",
+  "bannerMine": "انت بتسجّل المكالمة",
+  "bannerPeer": "الطرف التاني بيسجّل",
+  "a11yMinimize": "صغّر المكالمة",
+  "a11yExpand": "رجّع المكالمة بحجم كامل",
+  "a11yEnd": "إنهاء",
+  "a11yRecOn": "وقّف إعلان التسجيل",
+  "a11yRecOff": "اعلن إنك بتسجّل المكالمة"
+ },
+ "numbers": {
+  "miniTopOffset": 56,
+  "miniLeftGap": 142,
+  "miniWidth": 130,
+  "miniVideoHeight": 180,
+  "miniVoiceHeight": 96,
+  "miniRadius": 18,
+  "bannerMiniOffset": 4,
+  "bannerFullOffset": 56,
+  "hangRotation": 135
+ }
+}
