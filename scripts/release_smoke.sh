@@ -73,20 +73,29 @@ CHANGED=0
 FOCUS_LOST=0
 for i in 0 1 2 3 4; do
   X=$(( W * (2*i+1) / 10 ))
-  Y=$(( H - 120 ))
-  adb wait-for-device
-  adb shell input tap "$X" "$Y"
-  sleep 6
-  adb shell screencap -p "/sdcard/tab-$i.png"
-  adb pull "/sdcard/tab-$i.png" "tab-$i.png" >/dev/null 2>&1
+  # the bottom bar's exact height differs per device profile: try a few rows
+  # above the gesture area and keep the first one that changes the screen.
+  NOW=$PREV
+  for OFF in 70 110 150 50; do
+    Y=$(( H - OFF ))
+    adb wait-for-device
+    adb shell input tap "$X" "$Y"
+    sleep 5
+    adb shell screencap -p "/sdcard/tab-$i.png"
+    adb pull "/sdcard/tab-$i.png" "tab-$i.png" >/dev/null 2>&1
+    [ -s "tab-$i.png" ] || continue
+    NOW=$(md5sum "tab-$i.png" | cut -d' ' -f1)
+    if [ "$NOW" != "$PREV" ]; then echo "RELEASE_TAB_$i y=$Y"; break; fi
+  done
   if [ ! -s "tab-$i.png" ]; then echo "RELEASE_TAB_$i missing=1"; continue; fi
-  NOW=$(md5sum "tab-$i.png" | cut -d' ' -f1)
   if [ "$NOW" != "$PREV" ]; then echo "RELEASE_TAB_$i changed=1"; CHANGED=$((CHANGED+1)); else echo "RELEASE_TAB_$i changed=0"; fi
   PREV=$NOW
   if ! adb shell dumpsys window 2>/dev/null | grep -qE 'mCurrentFocus.*app\.wanas'; then FOCUS_LOST=$((FOCUS_LOST+1)); fi
 done
 echo "RELEASE_TABS changed=$CHANGED of=5"
 echo "RELEASE_FOCUS_LOST=$FOCUS_LOST"
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || true
 
 # --- crashes ---
 CRASH=$(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION' || true)
