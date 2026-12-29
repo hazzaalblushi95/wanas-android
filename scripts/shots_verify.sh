@@ -18,10 +18,13 @@ adb shell cmd uimode night yes || true
 FAIL=0
 
 screen_kind() {
+  # الكومبوز بيطلّع النصوص في content-desc مش في text في حالات كتير،
+  # فبنقرا الاتنين. (الران ٥٢٤٥٥٣٦٢٧٩٠ طبع text="" لكل العُقد.)
   adb shell uiautomator dump /sdcard/v0.xml >/dev/null 2>&1
   adb shell cat /sdcard/v0.xml > shots/verify-home.xml 2>/dev/null || true
-  if grep -q "الموجز" shots/verify-home.xml; then echo "home"
-  elif grep -q "كلمة المرور" shots/verify-home.xml; then echo "login"
+  if grep -qE 'الموجز|الرئيسية|الرئيسيّة' shots/verify-home.xml; then echo "home"
+  elif grep -qE 'كلمة المرور|البريد الإلكتروني' shots/verify-home.xml; then echo "login"
+  elif grep -qE 'أوافق على القواعد|قواعد المجتمع' shots/verify-home.xml; then echo "rules"
   else echo "other"; fi
 }
 
@@ -44,7 +47,8 @@ login_once() {
     bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
     kind=$(screen_kind)
     BYTES=$(wc -c < shots/verify-home.xml 2>/dev/null || echo 0)
-    HEADS=$(grep -o 'text="[^"]*"' shots/verify-home.xml 2>/dev/null | head -5 | tr '\n' ' ')
+    HEADS=$(grep -o 'content-desc="[^"]*"' shots/verify-home.xml 2>/dev/null | head -6 | tr '\n' ' ')
+    if [ -z "$HEADS" ]; then HEADS=$(grep -o 'text="[^"]*"' shots/verify-home.xml 2>/dev/null | head -6 | tr '\n' ' '); fi
     echo "LOGIN_WAIT attempt=$n step=$i screen=$kind bytes=$BYTES texts=$HEADS"
     if [ "$kind" = "home" ]; then return 0; fi
   done
