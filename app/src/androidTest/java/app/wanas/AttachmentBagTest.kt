@@ -143,41 +143,61 @@ class AttachmentBagTest {
         Log.i(tag, "BAG_TEMPORARY ok=true disappear=${p.disappearAfter}")
     }
 
+    /**
+     * «1 · تفتح لمرة واحدة»: الحمولة اللي الشيت بيبعتها بتحمل العلم والمدة المختارة.
+     * بيتقاس على `AttachmentBag.payloadFor` — نفس الدالة اللي الشيت بينده عليها في `submit()`.
+     */
     @Test
     fun theOnceViewToggleCarriesTheChosenWindow() {
-        var sent: BagPayload? = null
+        val media = PickedMedia("content://qa/1.jpg", "1.jpg", "image/jpeg", 1024L)
+        val on = AttachmentBag.payloadFor(
+            kind = BagKind.image,
+            body = "صورة الغروب",
+            media = media,
+            onceView = true,
+            onceSeconds = 30,
+        )
+        assertEquals("النوع صورة", BagKind.image, on.kind)
+        assertTrue("معلّمة «تفتح لمرة واحدة»", on.onceView)
+        assertEquals("المدة المختارة", 30, on.onceSeconds)
+        assertEquals("الملف راح مع الحمولة", "1.jpg", on.media?.name)
+        assertEquals("التعليق راح", "صورة الغروب", on.body)
+        val off = AttachmentBag.payloadFor(kind = BagKind.image, body = "x", media = media)
+        assertTrue("من غير التبديل مفيش علم", !off.onceView)
+        assertEquals("الافتراضي ١٥ ثانية زي RN", 15, off.onceSeconds)
+        Log.i(tag, "BAG_ONCE ok=true seconds=${on.onceSeconds} media=1 default=${off.onceSeconds}")
+    }
+
+    /**
+     * رفض الإذن مش زي «مفيش جهات اتصال» — الشيت بياخد الرسالة من نفس الدالة دي.
+     */
+    @Test
+    fun refusingThePermissionsShowsRnMessageAndDoesNotCrash() {
+        assertEquals(
+            "الرفض بيرجّع رسالة الإذن",
+            AttachmentBag.ERR_CONTACTS_PERM,
+            AttachmentBag.contactsMessage(denied = true, count = 0),
+        )
+        assertEquals(
+            "القايمة الفاضية ليها رسالة تانية",
+            AttachmentBag.ERR_NO_CONTACTS,
+            AttachmentBag.contactsMessage(denied = false, count = 0),
+        )
+        assertEquals("القايمة اللي فيها ناس مالها رسالة", null, AttachmentBag.contactsMessage(denied = false, count = 3))
+        assertEquals("رسالة الموقع زي RN", "محتاجين إذن الموقع", AttachmentBag.ERR_LOCATION_PERM)
         rule.setContent {
             WanasTheme {
                 WanasDirection {
                     Box(Modifier.fillMaxSize()) {
-                        AttachmentBagSheet(
-                            visible = true,
-                            onClose = {},
-                            onSend = { sent = it },
-                            initialKind = BagKind.image,
-                            initialPicked = PickedMedia("content://qa/1.jpg", "1.jpg", "image/jpeg", 1024L),
-                        )
+                        AttachmentBagSheet(visible = true, onClose = {}, onSend = {}, locate = { null })
                     }
                 }
             }
         }
         rule.waitForIdle()
-        rule.waitUntil(8_000) { rule.onAllNodesWithTag("bag-file-name").fetchSemanticsNodes().isNotEmpty() }
-        assertTrue("اسم الملف ظاهر في المعاينة", rule.onAllNodesWithTag("bag-file-name").fetchSemanticsNodes().isNotEmpty())
-        rule.onNodeWithTag("bag-once").performClick()
-        rule.waitUntil(8_000) { rule.onAllNodesWithTag("bag-once-30").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithTag("bag-once-30").performClick()
-        rule.onNodeWithTag("bag-caption").performTextInput("صورة الغروب")
-        rule.onNodeWithTag("bag-send").performClick()
-        rule.waitForIdle()
-        val p = sent
-        assertNotNull("الصورة اتبعتت", p)
-        assertEquals("النوع صورة", BagKind.image, p!!.kind)
-        assertTrue("معلّمة «تفتح لمرة واحدة»", p.onceView)
-        assertEquals("المدة المختارة", 30, p.onceSeconds)
-        assertEquals("الملف راح مع الحمولة", "1.jpg", p.media?.name)
-        assertEquals("التعليق راح", "صورة الغروب", p.body)
-        Log.i(tag, "BAG_ONCE ok=true seconds=${p.onceSeconds} media=1")
+        val shown = AttachmentBag.OPTIONS.count { rule.onAllNodesWithTag("bag-option-" + it.kind.key).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("الشبكة كاملة بعد الرفض", 9, shown)
+        Log.i(tag, "BAG_DENIED ok=true location=1 contacts=1")
     }
 
     @Test

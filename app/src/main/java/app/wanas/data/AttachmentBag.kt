@@ -190,6 +190,43 @@ object AttachmentBag {
         }
     }
 
+    /**
+     * الحمولة اللي بتتبعت — نفس تفريعات `submit()` في RN (كل نوع بياخد حقوله وبس).
+     * الشيت بينده على الدالة دي، والاختبار بيقيسها من غير أي واجهة.
+     */
+    fun payloadFor(
+        kind: BagKind,
+        body: String,
+        media: PickedMedia? = null,
+        location: BagLocation? = null,
+        contact: BagContact? = null,
+        onceView: Boolean = false,
+        onceSeconds: Int = DEFAULT_ONCE_SECONDS,
+        scheduledAt: String? = null,
+        disappearAfter: String? = null,
+        translation: String = "",
+    ): BagPayload = when (kind) {
+        BagKind.scheduled -> BagPayload(kind, body.trim(), scheduledAt = scheduledAt)
+        BagKind.temporary -> BagPayload(kind, body.trim(), disappearAfter = disappearAfter ?: DEFAULT_DISAPPEAR)
+        BagKind.translate -> BagPayload(kind, translation, translateBeforeSend = true)
+        else -> BagPayload(
+            kind = kind,
+            body = body,
+            media = media,
+            location = location,
+            contact = contact,
+            onceView = onceView,
+            onceSeconds = onceSeconds,
+        )
+    }
+
+    /** رسالة حالة جهات الاتصال: الرفض ليه رسالته، والفاضي ليه رسالته، والجاهز مالوش رسالة. */
+    fun contactsMessage(denied: Boolean, count: Int): String? = when {
+        denied -> ERR_CONTACTS_PERM
+        count == 0 -> ERR_NO_CONTACTS
+        else -> null
+    }
+
     /** رسالة التحقق من الملف — `validateMedia` في RN. */
     fun validateMedia(m: PickedMedia): String? {
         if (m.size != null && m.size > MAX_BYTES) return ERR_TOO_BIG

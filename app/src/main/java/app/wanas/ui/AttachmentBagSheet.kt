@@ -162,12 +162,9 @@ fun AttachmentBagSheet(
                     }
                     BagKind.contact -> {
                         val res = contacts()
-                        if (res.denied) {
-                            // رفض الإذن ليه رسالته زي RN — مش «مفيش جهات اتصال»
-                            error = AttachmentBag.ERR_CONTACTS_PERM
-                            kind = null
-                        } else if (res.list.isEmpty()) {
-                            error = AttachmentBag.ERR_NO_CONTACTS
+                        val msg = AttachmentBag.contactsMessage(res.denied, res.list.size)
+                        if (msg != null) {
+                            error = msg
                             kind = null
                         } else {
                             contactList = res.list
@@ -213,20 +210,18 @@ fun AttachmentBagSheet(
             error = AttachmentBag.ERR_TRANSLATE
             return
         }
-        val payload = when (k) {
-            BagKind.scheduled -> BagPayload(kind = k, body = caption.trim(), scheduledAt = scheduledAt)
-            BagKind.temporary -> BagPayload(kind = k, body = caption.trim(), disappearAfter = disappearAfter)
-            BagKind.translate -> BagPayload(kind = k, body = translation, translateBeforeSend = true)
-            else -> BagPayload(
-                kind = k,
-                body = caption,
-                media = picked,
-                location = location,
-                contact = contact,
-                onceView = onceView,
-                onceSeconds = onceSeconds,
-            )
-        }
+        val payload = AttachmentBag.payloadFor(
+            kind = k,
+            body = caption,
+            media = picked,
+            location = location,
+            contact = contact,
+            onceView = onceView,
+            onceSeconds = onceSeconds,
+            scheduledAt = scheduledAt,
+            disappearAfter = disappearAfter,
+            translation = translation,
+        )
         sendRequest = payload
         sendSeq += 1
     }
