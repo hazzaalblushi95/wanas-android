@@ -946,6 +946,24 @@ jobs:
             fi
           done
           echo "BAG_CHECK ok=true options=9 rules=1 temporary=1 once=1 wired=1"
+      - name: Check the audience picker (item 23)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.AudiencePickerTest; then
+            echo "AUDIENCE skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "AUDIENCE_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasAudience: //' | tail -6 || true
+          for m in "AUDIENCE_LABELS ok=true chips=3" "AUDIENCE_EXPIRY ok=true" "AUDIENCE_ROWS ok=true" "AUDIENCE_SHEET ok=true" "AUDIENCE_EMPTY ok=true"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "AUDIENCE_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "AUDIENCE_CHECK ok=true labels=1 expiry=1 rows=1 sheet=1 empty=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

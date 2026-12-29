@@ -1,2 +1,2 @@
-ITEM=22
-CLASSES=app.wanas.AttachmentBagTest
+ITEM=23
+CLASSES=app.wanas.AudiencePickerTest
