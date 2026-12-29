@@ -60,8 +60,8 @@ class AudiencePickerTest {
     fun theExpiryBecomesTheRightIsoTime() {
         val now = 1767000000000L
         assertEquals("لا = مفيش تاريخ", null, AudiencePicker.expiryToIso(now, Expiry.none))
-        assertEquals("٢٤ ساعة", "2026-12-30T06:40:00.000Z", AudiencePicker.expiryToIso(now, Expiry.h24))
-        assertEquals("٧ أيام", "2027-01-05T06:40:00.000Z", AudiencePicker.expiryToIso(now, Expiry.d7))
+        assertEquals("٢٤ ساعة", "2025-12-30T09:20:00.000Z", AudiencePicker.expiryToIso(now, Expiry.h24))
+        assertEquals("٧ أيام", "2026-01-05T09:20:00.000Z", AudiencePicker.expiryToIso(now, Expiry.d7))
         Log.i(tag, "AUDIENCE_EXPIRY ok=true none=1 h24=1 d7=1")
     }
 
@@ -106,12 +106,12 @@ class AudiencePickerTest {
         rule.waitForIdle()
         rule.onNodeWithText("ناس معيّنين بس").assertExists()
         rule.onNodeWithText("تمام (1)").assertExists()
-        assertEquals("علامة واحدة مختارة في الأول", 1, rule.onAllNodesWithTag("audience-check-on").fetchSemanticsNodes().size)
+        assertEquals("علامة واحدة مختارة في الأول", 1, rule.onAllNodesWithTag("audience-check-on", useUnmergedTree = true).fetchSemanticsNodes().size)
         rule.onNodeWithTag("audience-person-p1").performClick()
         rule.waitForIdle()
         assertEquals("الاختيار زاد لواحد زيادة", listOf("p2", "p1"), selected)
         rule.onNodeWithText("تمام (2)").assertExists()
-        assertEquals("علامتين اختيار", 2, rule.onAllNodesWithTag("audience-check-on").fetchSemanticsNodes().size)
+        assertEquals("علامتين اختيار", 2, rule.onAllNodesWithTag("audience-check-on", useUnmergedTree = true).fetchSemanticsNodes().size)
         assertEquals("٣ شرائح اختفاء", 3, listOf("none", "24h", "7d").count { rule.onAllNodesWithTag("audience-expiry-" + it).fetchSemanticsNodes().isNotEmpty() })
         Log.i(tag, "AUDIENCE_SHEET ok=true people=2 selected=2 chips=3")
     }
