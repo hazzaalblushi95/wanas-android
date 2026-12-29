@@ -63,6 +63,10 @@ data class MajlisRoom(
     val hostUsername: String?,
     val live: Boolean,
     val listeners: Int,
+    /** التصنيف من `settings.category` — نفس اللي RN بتقراه في app/(tabs)/councils.tsx. */
+    val category: String? = null,
+    /** وسوم المجلس من `settings.tags`. */
+    val tags: List<String> = emptyList(),
 )
 
 data class Conversation(
@@ -1852,7 +1856,7 @@ class SupabaseClient(context: Context) {
             val request = Request.Builder()
                 .url(
                     "${WanasConfig.SUPABASE_URL}/rest/v1/majlis_rooms" +
-                        "?select=id,title,topic,host_id,is_live,status,created_at" +
+                        "?select=id,title,topic,host_id,is_live,status,created_at,settings" +
                         "&status=neq.ended&order=created_at.desc&limit=$limit",
                 )
                 .addHeader("apikey", WanasConfig.SUPABASE_ANON)
@@ -1931,6 +1935,10 @@ class SupabaseClient(context: Context) {
                 hostUsername = host?.second,
                 live = r.optBoolean("is_live"),
                 listeners = counts[r.optString("id")] ?: 0,
+                category = r.optJSONObject("settings")?.optString("category")?.ifEmpty { null },
+                tags = r.optJSONObject("settings")?.optJSONArray("tags")?.let { arr ->
+                    (0 until arr.length()).mapNotNull { arr.optString(it).ifEmpty { null } }
+                } ?: emptyList(),
             )
         }
     }

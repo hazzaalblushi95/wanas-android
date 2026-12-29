@@ -132,4 +132,56 @@ class MajlisTabTest {
         assertTrue("بحث مطابق لازم يرجّع الصف", rowsAfterReal > 0)
         Log.i(tag, "MAJLIS_SEARCH ok=true real=$rowsAfterReal")
     }
+
+    /** شرائح التصنيف: قايمة RN بالحرف، والفلترة بتحصل فعلًا. */
+    @Test
+    fun theCategoryChipsFilterTheList() {
+        val client = SupabaseClient(ctx)
+        if (!client.hasSession) {
+            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val all = runCatching { client.rooms() }.getOrDefault(emptyList())
+        assertTrue("محتاج مجلس واحد على الأقل", all.isNotEmpty())
+
+        rule.setContent {
+            WanasTheme {
+                WanasDirection { MajlisTab(client = client) }
+            }
+        }
+        val deadline = System.currentTimeMillis() + 40_000
+        var rows = 0
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            rows = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true)).fetchSemanticsNodes().size
+            if (rows > 0) break
+            Thread.sleep(500)
+        }
+        assertTrue("القائمة لازم تبان", rows > 0)
+
+        val chips = listOf("الكل", "حكايات", "نقاش", "قرآن وذكر", "تعلّم")
+        val missing = chips.filter {
+            rule.onAllNodes(hasContentDescription("تصنيف " + it)).fetchSemanticsNodes().isEmpty()
+        }
+        assertTrue("شرائح التصنيف لازم تكون كلها موجودة، الناقص: $missing", missing.isEmpty())
+
+        val stories = all.count { it.category == "حكايات" }
+        rule.onAllNodes(hasContentDescription("تصنيف حكايات"))[0].performClick()
+        rule.waitForIdle()
+        Thread.sleep(800)
+        rule.waitForIdle()
+        val afterChip = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))
+            .fetchSemanticsNodes().size
+
+        rule.onAllNodes(hasContentDescription("تصنيف الكل"))[0].performClick()
+        rule.waitForIdle()
+        Thread.sleep(800)
+        rule.waitForIdle()
+        val afterAll = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))
+            .fetchSemanticsNodes().size
+
+        Log.i(tag, "MAJLIS_CHIPS chips=${chips.size} stories=$stories afterChip=$afterChip afterAll=$afterAll")
+        assertTrue("شريحة «حكايات» لازم تعرض نفس عدد المجالس بتاعها", afterChip == stories)
+        assertTrue("«الكل» لازم يرجّع القائمة كاملة", afterAll == all.size)
+        Log.i(tag, "MAJLIS_CHIPS ok=true")
+    }
 }

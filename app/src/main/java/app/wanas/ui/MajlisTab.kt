@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,12 +42,16 @@ import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** تصنيفات المجالس — منقولة حرفيًا من app/(tabs)/councils.tsx. */
+private val COUNCIL_CATEGORIES = listOf("حكايات", "نقاش", "قرآن وذكر", "تعلّم")
+
 /** المجالس — الغرف الحقيقية من majlis_rooms. */
 @Composable
 fun MajlisTab(client: SupabaseClient) {
     val c = LocalWanasColors.current
     var rooms by remember { mutableStateOf<List<MajlisRoom>?>(null) }
     var query by remember { mutableStateOf("") }
+    var cat by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         rooms = withContext(Dispatchers.IO) { client.rooms() }
@@ -67,11 +73,35 @@ fun MajlisTab(client: SupabaseClient) {
                 .padding(horizontal = 14.dp, vertical = 6.dp)
                 .semantics { contentDescription = "بحث في المجالس" },
         )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            (listOf("") + COUNCIL_CATEGORIES).forEach { cc ->
+                val on = cat == cc
+                Text(
+                    if (cc.isEmpty()) "الكل" else cc,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (on) androidx.compose.ui.graphics.Color(0xFF000000) else c.muted,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (on) c.gold else c.surface2)
+                        .clickable { cat = cc }
+                        .semantics { contentDescription = "تصنيف " + (if (cc.isEmpty()) "الكل" else cc) }
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                )
+            }
+        }
         val list = rooms
         val q = query.trim().lowercase()
         val shown = list?.filter { room ->
-            q.isEmpty() || listOfNotNull(room.title, room.topic, room.hostName, room.hostUsername)
+            val byCat = cat.isEmpty() || room.category == cat
+            val byQuery = q.isEmpty() || listOfNotNull(room.title, room.topic, room.hostName, room.hostUsername, room.category)
                 .any { it.lowercase().contains(q) }
+            byCat && byQuery
         }
         when {
             list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
