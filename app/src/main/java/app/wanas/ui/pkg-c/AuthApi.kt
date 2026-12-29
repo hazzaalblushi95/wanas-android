@@ -121,6 +121,24 @@ internal class AuthApi(private val ctx: Context) {
         return if (code in 200..299) AuthResult(true) else AuthResult(false, errorText(code, text))
     }
 
+    // ------------------------------------------------------------------ إنشاء حساب
+
+    /**
+     * إنشاء حساب جديد — نفس عقد RN في `app/auth.tsx`: البريد وكلمة المرور والاسم
+     * في `data.username`/`data.display_name`. السيرفر بيرجّع مستخدم من غير جلسة لما
+     * تأكيد البريد مطلوب، وده اللي بيودّي شاشة «تأكيد البريد».
+     */
+    fun signup(email: String, password: String, username: String): AuthResult {
+        val body = JSONObject()
+            .put("email", email)
+            .put("password", password)
+            .put("data", JSONObject().put("username", username).put("display_name", username))
+        val (code, text) = call("POST", "/auth/v1/signup", body, false)
+        if (code !in 200..299) return AuthResult(false, errorText(code, text))
+        val hasSession = saveSession(text)
+        return AuthResult(true, session = hasSession)
+    }
+
     // ------------------------------------------------------------------ الدخول بكود
 
     fun sendLoginCode(email: String): AuthResult {

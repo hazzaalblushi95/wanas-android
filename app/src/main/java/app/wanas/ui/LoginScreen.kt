@@ -52,7 +52,29 @@ fun LoginScreen(client: SupabaseClient, onSignedIn: () -> Unit) {
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var username by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf("signin") }
+    var overlay by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val api = remember { app.wanas.ui.pkg_c.AuthApi(ctx) }
+
+    // «نسيت كلمة المرور؟» و«تأكيد البريد» شاشتين فوق الدخول — زي ما RN بيعمل push
+    // للراوت، بس من غير ما نلمس مكدّس التنقّل بتاع التطبيق.
+    when (overlay) {
+        "forgot" -> {
+            app.wanas.ui.pkg_c.ForgotPasswordContent(client = client, onBack = { overlay = null })
+            return
+        }
+        "verify" -> {
+            app.wanas.ui.pkg_c.VerifyEmailContent(
+                client = client,
+                onBack = { overlay = null },
+                arg = email.trim().lowercase(),
+            )
+            return
+        }
+    }
 
     fun submit() {
         if (busy) return
@@ -61,8 +83,24 @@ fun LoginScreen(client: SupabaseClient, onSignedIn: () -> Unit) {
             error = "اكتب البريد الإلكتروني وكلمة المرور الأول."
             return
         }
+        if (mode == "signup" && username.trim().isEmpty()) {
+            error = "اكتب اسم المستخدم الأول."
+            return
+        }
         busy = true
         error = null
+        if (mode == "signup") {
+            scope.launch {
+                val r = withContext(Dispatchers.IO) { api.signup(normalized, password, username.trim()) }
+                busy = false
+                if (r.ok) {
+                    if (r.session) onSignedIn() else overlay = "verify"
+                } else {
+                    error = r.message ?: "مش قادر أعمل الحساب. جرّب تاني."
+                }
+            }
+            return
+        }
         scope.launch {
             val result = withContext(Dispatchers.IO) { client.signIn(normalized, password) }
             busy = false
@@ -93,6 +131,15 @@ fun LoginScreen(client: SupabaseClient, onSignedIn: () -> Unit) {
         Text("مساحة الونس", style = MaterialTheme.typography.bodySmall, color = c.muted)
         Spacer(Modifier.height(30.dp))
 
+        if (mode == "signup") {
+            WanasField(
+                value = username,
+                onValueChange = { username = it },
+                label = "اسم المستخدم (حروف إنجليزي وأرقام)",
+                keyboardType = KeyboardType.Text,
+            )
+            Spacer(Modifier.height(12.dp))
+        }
         WanasField(
             value = email,
             onValueChange = { email = it },
@@ -128,17 +175,31 @@ fun LoginScreen(client: SupabaseClient, onSignedIn: () -> Unit) {
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
             Text(
-                text = if (busy) "بيدخل…" else "دخول",
+                text = when {
+                    busy && mode == "signup" -> "بنعمل الحساب…"
+                    busy -> "بيدخل…"
+                    mode == "signup" -> "إنشاء الحساب وطلب كود التأكيد"
+                    else -> "دخول"
+                },
                 style = MaterialTheme.typography.labelMedium,
             )
         }
 
         Spacer(Modifier.height(10.dp))
-        TextButton(onClick = { }) {
-            Text("نسيت كلمة المرور؟", style = MaterialTheme.typography.labelLarge, color = c.muted)
+        if (mode == "signin") {
+            TextButton(onClick = { overlay = "forgot" }) {
+                Text("نسيت كلمة المرور؟", style = MaterialTheme.typography.labelLarge, color = c.muted)
+            }
         }
-        TextButton(onClick = { }) {
-            Text("إنشاء حساب", style = MaterialTheme.typography.labelLarge, color = c.goldText)
+        TextButton(onClick = {
+            mode = if (mode == "signin") "signup" else "signin"
+            error = null
+        }) {
+            Text(
+                if (mode == "signin") "معندكش حساب؟ اعمل واحد" else "عندك حساب؟ سجّل دخول",
+                style = MaterialTheme.typography.labelLarge,
+                color = c.goldText,
+            )
         }
         Spacer(Modifier.height(24.dp))
     }
