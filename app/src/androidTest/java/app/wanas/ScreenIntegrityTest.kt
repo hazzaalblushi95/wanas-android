@@ -47,6 +47,12 @@ import org.junit.runner.RunWith
  *
  * الماركر: SCREEN_<slug> ok=true nodes=N data=D rtl=1 expect=1 shot=<bytes>
  */
+
+/** نفس تنسيق الأرقام اللي الشاشات بترسمه (٠١٢٣٤٥٦٧٨٩). */
+private fun arNum(n: Int): String = n.toString().map { c ->
+    if (c in '0'..'9') "٠١٢٣٤٥٦٧٨٩"[c - '0'] else c
+}.joinToString("")
+
 @RunWith(AndroidJUnit4::class)
 class ScreenIntegrityTest {
 
@@ -92,10 +98,16 @@ class ScreenIntegrityTest {
             Screen("memories", "/memories", true, { c -> c.memories().size }, { _ -> memories.mapNotNull { it.body.take(10).takeIf { t -> t.isNotBlank() } } }),
             Screen("earnings", "/earnings", true, { c -> c.earningsRows().size + c.withdrawals().size }, { _ -> earnings.mapNotNull { it.note?.take(8)?.takeIf { t -> t.isNotBlank() } } }),
             Screen("subscription", "/subscription", true, { c -> c.subscriptions().size }, { _ -> subs.map { it.plan.take(6) } }),
-            Screen("verification", "/verification", true, { _ -> if (verification == null) 0 else 1 }),
+            // شاشة فورم: محتواها الحقيقي هو الفورم نفسه («حسابك لسه مش موثّق»)، مش صف سيرفر.
+            Screen("verification", "/verification", false, { _ -> if (verification == null) 0 else 1 }),
             Screen("remix", "/remix", true, { c -> c.remixRequests().size }),
             Screen("thank-card", "/thank-card", true, { c -> c.thankCards().size }, { _ -> thanks.mapNotNull { it.message.take(8).takeIf { t -> t.isNotBlank() } } }),
-            Screen("creator", "/creator", true, { _ -> if (stats == null) 0 else 1 }),
+            Screen("creator", "/creator", true, { _ -> if (stats == null) 0 else 1 }, { _ ->
+                // أرقام أكبر من صفر بس: «٠» بتطابق أي نص فيه صفر، فمش دليل على حاجة
+                stats?.let { st ->
+                    listOf(st.posts, st.followers, st.reactions).filter { n -> n > 0 }.map { n -> arNum(n) }
+                } ?: emptyList()
+            }),
             Screen("moderation", "/moderation", true, { c -> c.contentReports().size + c.councilReports().size + c.modCases().size }, { _ -> reports }),
         )
     }
