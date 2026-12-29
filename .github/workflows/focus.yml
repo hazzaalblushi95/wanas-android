@@ -327,6 +327,12 @@ jobs:
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         run: python3 scripts/mod_admin_grant.py
       # بذرة بيانات فحص الشاشات: منشور بيشير لـQA (شاشة الإشارات) وصداقة QA2↔QA (شاشة الناس)
+      - name: Seed the extra screen rows (remix · earnings · subscription — QA only)
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_screen_extra.py
       - name: Seed the screen audit rows (tagged post + a friend)
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
@@ -350,6 +356,20 @@ jobs:
           QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
           INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+      - name: Clean the extra screen rows (always)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set +e
+          python3 scripts/seed_screen_extra.py --cleanup
+          rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "SEED_CLEAN_CHECK ok=false"
+            exit 1
+          fi
+          echo "SEED_CLEAN_CHECK ok=true"
       - name: Clean the screen audit rows (always)
         if: always()
         env:
