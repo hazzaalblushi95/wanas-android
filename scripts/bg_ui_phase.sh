@@ -27,7 +27,7 @@ sleep 2
 python3 scripts/find_and_tap.py "دخول"
 sleep 16
 adb shell uiautomator dump /sdcard/chk.xml >/dev/null 2>&1
-if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then echo "BG_UI_LOGIN_OK"; else echo "BG_UI_LOGIN_FAILED"; fi
+if adb shell cat /sdcard/chk.xml | grep -q "الموجز"; then echo "BG_UI_LOGIN_OK"; else echo "BG_UI_LOGIN_DIAGNOSTIC ok=false"; fi
 
 python3 scripts/find_and_tap.py "اكتب بوست" && echo "BG_UI_COMPOSER_OPEN"
 sleep 3
@@ -40,7 +40,7 @@ sleep 6
 adb exec-out screencap -p > shots/07bg-composer-media.png
 adb shell uiautomator dump /sdcard/cmp.xml >/dev/null 2>&1
 adb shell cat /sdcard/cmp.xml > shots/composer-media.xml 2>/dev/null || true
-grep -q "ميديا مرفقة" shots/composer-media.xml && echo "BG_UI_MEDIA_ATTACHED" || echo "BG_UI_MEDIA_MISSING"
+grep -q "ميديا مرفقة" shots/composer-media.xml && echo "BG_UI_MEDIA_ATTACHED" || echo "BG_UI_MEDIA_DIAGNOSTIC ok=false"
 
 python3 scripts/find_and_tap.py "نشر البوست" && echo "BG_UI_PUBLISH_TAPPED"
 sleep 2

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# ملاحظة: السكربت ده مش مستخدم من الووركفلو دلوقتي (اللي بيتشغّل: shots_routes_only.sh
+# وshots_verify.sh). الماركرات _FAILED/_MISSING اللي جواه تشخيصية — مش بتوقف ران.
 PKG=app.wanas
 mkdir -p shots
 adb install -r apk/app-debug.apk

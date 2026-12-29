@@ -215,7 +215,7 @@ shot_route () {
 
 # صلاحيات المايك/الكاميرا — من غيرها شاشة المجلس بتفتح دايالوج إذن ومش بتتصل
 for PERM in android.permission.RECORD_AUDIO android.permission.CAMERA android.permission.POST_NOTIFICATIONS; do
-  adb shell pm grant $PKG $PERM >/dev/null 2>&1 && echo "PERM_GRANTED $PERM" || echo "PERM_GRANT_FAILED $PERM"
+  adb shell pm grant $PKG $PERM >/dev/null 2>&1 && echo "PERM_GRANTED $PERM" || echo "PERM_GRANT_DIAGNOSTIC ok=false perm=$PERM"
 done
 
 if [ -n "$LIVE" ]; then

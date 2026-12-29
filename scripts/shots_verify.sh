@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# قاعدة إلزامية (قرار main، ٢٩/١٢): **مفيش echo فشل من غير exit غير صفر.**
+# أي ماركر شكله فشل (_FAILED / _MISSING / _NOT_) لازم يا إما يرجّع كود فشل للران،
+# يا إما اسمه يبقى *_DIAGNOSTIC عشان محدش يقراه كفحص عدّى.
+# السبب: الران ٥٢٤٤٩٠٧٧٤٢ طلع أخضر وفيه LOGIN_FAILED وDEEPLINK_PROFILE_FAILED — ماركر أخضر
+# على بيانات مش حقيقية = ثقة مكسورة.
 # لقطات التحقق السريعة (بنود ٢٨٨/٢٨٩/٢٩٠): بروفايل من رابط · بوابة التحديث · شاشة الصيانة.
 # سكربت منفصل وقصير عشان يخلص في دقايق بدل ما يتقطع مع السويت الطويلة.
 PKG=app.wanas
@@ -95,7 +100,7 @@ fi
 bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
 adb shell uiautomator dump /sdcard/dl.xml >/dev/null 2>&1
 adb shell cat /sdcard/dl.xml > shots/deeplink-profile.xml 2>/dev/null || true
-grep -q "شاشة بروفايل من رابط" shots/deeplink-profile.xml && echo "DEEPLINK_PROFILE_UI_ON_SCREEN" || echo "DEEPLINK_PROFILE_UI_MISSING"
+grep -q "شاشة بروفايل من رابط" shots/deeplink-profile.xml && echo "DEEPLINK_PROFILE_UI_ON_SCREEN" || echo "DEEPLINK_PROFILE_UI_DIAGNOSTIC ok=false"
 adb exec-out screencap -p > shots/07cd-deeplink-profile.png
 
 echo "=== V2) update check on a normal launch ==="
@@ -116,13 +121,13 @@ adb shell am start -n $PKG/app.wanas.MainActivity --es wanasDebugMinVersion 2.1.
 sleep 12
 adb logcat -d | grep -a "WanasUpdate" | tail -6 > shots/update-gate-log.txt || true
 cat shots/update-gate-log.txt
-grep -q "min=2.1.0 block=true minSource=debug" shots/update-gate-log.txt && echo "UPDATE_GATE_BLOCKED_BY_MIN" || echo "UPDATE_GATE_BLOCK_NOT_PROVEN"
+grep -q "min=2.1.0 block=true minSource=debug" shots/update-gate-log.txt && echo "UPDATE_GATE_BLOCKED_BY_MIN" || echo "UPDATE_GATE_BLOCK_DIAGNOSTIC ok=false"
 bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
 adb shell uiautomator dump /sdcard/ug.xml >/dev/null 2>&1
 adb shell cat /sdcard/ug.xml > shots/update-gate.xml 2>/dev/null || true
-grep -q "شاشة تحديث التطبيق" shots/update-gate.xml && echo "UPDATE_GATE_UI_ON_SCREEN" || echo "UPDATE_GATE_UI_MISSING"
-grep -q "تحديث الآن" shots/update-gate.xml && echo "UPDATE_BUTTON_ON_SCREEN" || echo "UPDATE_BUTTON_MISSING"
-grep -q "حاول تاني" shots/update-gate.xml && echo "UPDATE_RETRY_ON_SCREEN" || echo "UPDATE_RETRY_MISSING"
+grep -q "شاشة تحديث التطبيق" shots/update-gate.xml && echo "UPDATE_GATE_UI_ON_SCREEN" || echo "UPDATE_GATE_UI_DIAGNOSTIC ok=false"
+grep -q "تحديث الآن" shots/update-gate.xml && echo "UPDATE_BUTTON_ON_SCREEN" || echo "UPDATE_BUTTON_DIAGNOSTIC ok=false"
+grep -q "حاول تاني" shots/update-gate.xml && echo "UPDATE_RETRY_ON_SCREEN" || echo "UPDATE_RETRY_DIAGNOSTIC ok=false"
 adb exec-out screencap -p > shots/07ce-update-gate.png
 adb shell am force-stop $PKG
 
@@ -139,8 +144,8 @@ grep -q "MAINTENANCE_FORCED debug=true" shots/maintenance-log.txt && echo "MAINT
 bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
 adb shell uiautomator dump /sdcard/mt.xml >/dev/null 2>&1
 adb shell cat /sdcard/mt.xml > shots/maintenance.xml 2>/dev/null || true
-grep -q "شاشة صيانة" shots/maintenance.xml && echo "MAINTENANCE_UI_ON_SCREEN" || echo "MAINTENANCE_UI_MISSING"
-grep -q "حاول تاني" shots/maintenance.xml && echo "MAINTENANCE_RETRY_ON_SCREEN" || echo "MAINTENANCE_RETRY_MISSING"
+grep -q "شاشة صيانة" shots/maintenance.xml && echo "MAINTENANCE_UI_ON_SCREEN" || echo "MAINTENANCE_UI_DIAGNOSTIC ok=false"
+grep -q "حاول تاني" shots/maintenance.xml && echo "MAINTENANCE_RETRY_ON_SCREEN" || echo "MAINTENANCE_RETRY_DIAGNOSTIC ok=false"
 adb exec-out screencap -p > shots/07cf-maintenance.png
 adb shell am force-stop $PKG
 echo "VERIFY_SHOTS_DONE"
