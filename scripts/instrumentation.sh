@@ -69,7 +69,7 @@ for s in "item-$ITEM-compose.png" "item-$ITEM-compose-dark.png" item-132-compose
   if [ -s "shots/$s" ]; then echo "ITEM_SHOT_PULLED name=$s bytes=$(wc -c < "shots/$s")"; else echo "ITEM_SHOT_PULL_FAILED name=$s"; rm -f "shots/$s"; fi
 done
 # لقطات فحص نزاهة الشاشات (SCREEN_BATCH): كل شاشة ليها لقطة باسمها، ولازم تكون موجودة ومش فاضية
-SCREEN_SLUGS="${SCREEN_SLUGS:-feed chat user profile-settings notifications settings settings-media discover stories council account}"
+SCREEN_SLUGS="${SCREEN_SLUGS:-post saved visitors medals my-card tagged-posts profile-extras people-list squad page}"
 screen_ok=0
 screen_bad=0
 for slug in $SCREEN_SLUGS; do

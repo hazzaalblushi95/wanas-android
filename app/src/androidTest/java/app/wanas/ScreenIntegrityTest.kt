@@ -75,43 +75,28 @@ class ScreenIntegrityTest {
         val me = client.profile()
         val myId = me?.id ?: ""
         val myName = me?.displayName ?: me?.username ?: ""
+        val myUsername = me?.username ?: ""
         val feed = runCatching { client.feed(limit = 10) }.getOrDefault(emptyList())
-        val feedTexts = feed.mapNotNull { it.body.take(12).takeIf { t -> t.isNotBlank() } } +
-            feed.mapNotNull { it.authorName.take(8).takeIf { t -> t.isNotBlank() } }
-        val conv = runCatching { client.conversations().firstOrNull() }.getOrNull()
-        val notifs = runCatching { client.notifications() }.getOrDefault(emptyList())
-        val notifTexts = notifs.take(5).flatMap { listOfNotNull(it.text.take(10).takeIf { t -> t.isNotBlank() }, it.actorName?.take(8)) }
-        val firstRoom = runCatching { client.rooms().firstOrNull()?.id }.getOrNull() ?: "none"
-        // بحث بالاسم: تاب «الناس» هو الافتراضي في شاشة اكتشف، فلازم كلمة ترجّع ناس فعلًا
-        val q = myName.ifBlank { "ونس" }
-        val searchHits = runCatching {
-            client.findPeople(q).take(3).mapNotNull { it.name?.take(6)?.takeIf { t -> t.isNotBlank() } } +
-                client.searchPosts(q).take(2).mapNotNull { it.title.take(10).takeIf { t -> t.isNotBlank() } }
-        }.getOrDefault(emptyList())
+        val post = feed.firstOrNull()
+        val saved = runCatching { client.savedPosts(limit = 5) }.getOrDefault(emptyList())
+        val visitors = runCatching { client.visitors() }.getOrDefault(emptyList())
+        val medals = runCatching { client.medalsOverview() }.getOrDefault(emptyList())
+        val pages = runCatching { client.myPages() + client.otherPages() }.getOrDefault(emptyList())
+        val squads = runCatching { client.mySquads() }.getOrDefault(emptyList())
+        val friends = runCatching { client.friendIds() }.getOrDefault(emptyList())
+        val friendNames = runCatching { client.profileNamesById(friends.take(5)).values.toList() }.getOrDefault(emptyList())
+        val tagged = runCatching { if (myUsername.isBlank()) emptyList() else client.taggedPosts(myUsername, 5) }.getOrDefault(emptyList())
         return listOf(
-            // الموجز أول — أهم شاشة: هيكل التطبيق الحقيقي بيبدأ على تاب الموجز
-            Screen("feed", "SHELL", true, { c -> c.feed(limit = 10).size }, { _ -> feedTexts }),
-            Screen("chat", "/chat/" + (conv?.peerId ?: myId), true, { c -> c.conversations().size }, { _ -> listOfNotNull(conv?.name) }),
-            Screen("user", "/user/" + myId, true, { c -> if (c.profileById(myId) != null) 1 else 0 }, { _ -> listOf(myName) }),
-            Screen("profile-settings", "/profile-settings", false, { _ -> 1 }),
-            Screen("notifications", "/notifications", true, { c -> c.notifications().size }, { _ -> notifTexts }),
-            Screen("settings", "/settings", false, { _ -> 1 }),
-            Screen("settings-media", "/settings-media", false, { _ -> 1 }),
-            Screen(
-                "discover", "/discover", true,
-                { c -> c.findPeople(q).size + c.searchPosts(q).size + c.searchRooms(q).size },
-                { _ -> searchHits },
-                {
-                    // لازم نضغط الخانة الأول عشان تاخد التركيز، وبعدها نكتب ونضغط «دوّر»
-                    val field = rule.onNodeWithContentDescription("خانة بحث اكتشف")
-                    field.performClick()
-                    field.performTextInput(q)
-                    rule.onNodeWithContentDescription("ابدأ البحث").performClick()
-                },
-            ),
-            Screen("stories", "/stories", true, { c -> if (myId.isEmpty()) 0 else c.storiesOf(myId).size }),
-            Screen("council", "/council/" + firstRoom, true, { c -> c.rooms().size }),
-            Screen("account", "/account", true, { c -> if (c.profile() != null) 1 else 0 }, { _ -> listOf(myName) }),
+            Screen("post", "/post/" + (post?.id ?: ""), true, { _ -> if (post?.id == null) 0 else 1 }, { _ -> listOfNotNull(post?.body?.take(12)) }),
+            Screen("saved", "/saved", true, { c -> c.savedPosts(limit = 5).size }, { _ -> listOfNotNull(saved.firstOrNull()?.body?.take(12)) }),
+            Screen("visitors", "/visitors", true, { c -> c.visitors().size }, { _ -> listOfNotNull(visitors.firstOrNull()?.name?.take(6)) }),
+            Screen("medals", "/medals", true, { c -> c.medalsOverview().size }, { _ -> listOfNotNull(medals.firstOrNull()?.name?.take(6)) }),
+            Screen("my-card", "/my-card", true, { c -> if (c.profile() != null) 1 else 0 }, { _ -> listOf(myName) }),
+            Screen("tagged-posts", "/tagged-posts", true, { c -> if (myUsername.isBlank()) 0 else c.taggedPosts(myUsername, 5).size }, { _ -> listOfNotNull(tagged.firstOrNull()?.body?.take(12)) }),
+            Screen("profile-extras", "/profile-extras", true, { c -> if (c.profile() != null) 1 else 0 }, { _ -> listOf(myName) }),
+            Screen("people-list", "/people-list", true, { c -> c.friendIds().size }, { _ -> friendNames.map { it.take(6) } }),
+            Screen("squad", "/squad", true, { c -> c.mySquads().size }, { _ -> listOfNotNull(squads.firstOrNull()?.name?.take(6)) }),
+            Screen("page", "/page/" + (pages.firstOrNull()?.id ?: ""), true, { _ -> pages.size }, { _ -> listOfNotNull(pages.firstOrNull()?.name?.take(6)) }),
         )
     }
 
