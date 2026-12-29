@@ -31,7 +31,9 @@ screen_kind() {
 login_once() {
   local n="$1"
   adb shell am force-stop $PKG
-  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
+  # am start مش monkey: monkey بيفشل لما اللانشر نفسه بيعلّق، فالتطبيق ماكانش بيفتح
+  adb shell am start -n $PKG/app.wanas.MainActivity >/dev/null 2>&1
   sleep 10
   bash scripts/clear_dialog.sh || true
   python3 scripts/find_and_tap.py "البريد الإلكتروني" && adb shell input text "$QA_EMAIL"
