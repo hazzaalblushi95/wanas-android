@@ -16,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.ActiveCall
 import app.wanas.data.CallHost
 import app.wanas.data.CallRoomBroadcast
+import app.wanas.data.SupabaseClient
 import app.wanas.data.WanasConfig
 import app.wanas.ui.CallHostOverlay
 import app.wanas.ui.WanasDirection
@@ -207,6 +208,8 @@ class CallHostTest {
         assertEquals("ووصفه", CallHost.A11Y_REC_ON, CallHost.recordButtonA11y(true))
         Log.i(tag, "CALL_HOST_REC ok=true mine=1 peer=1")
     }
+
+    private fun arg(k: String) = InstrumentationRegistry.getArguments().getString(k) ?: ""
 
     /** توكين حساب تاني من غير ما نلمس جلسة التطبيق. */
     private fun tokenFor(email: String, password: String): Pair<String, String> {
