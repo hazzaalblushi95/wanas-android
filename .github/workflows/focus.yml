@@ -1035,7 +1035,13 @@ jobs:
               exit 1
             fi
           done
-          echo "CHAT_UNLOCK_CHECK ok=true labels=1 flow=1 sheet=1 alert=1"
+          for m in "BIOMETRIC_GATE ok=true states=3" "BIOMETRIC_REAL ok=true" "BIOMETRIC_REAL ok=true hardware=" "builds=true fallback=pin"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "CHAT_UNLOCK_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "CHAT_UNLOCK_CHECK ok=true labels=1 flow=1 sheet=1 alert=1 gate=1 real=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

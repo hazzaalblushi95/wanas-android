@@ -21,13 +21,18 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.wanas.data.AndroidBiometricGate
+import app.wanas.data.BioOutcome
+import app.wanas.data.BiometricGate
 import app.wanas.data.ChatUnlock
+import app.wanas.data.ChatUnlockFlow
 import app.wanas.ui.ChatUnlockAlert
 import app.wanas.ui.ChatUnlockSheet
 import app.wanas.ui.WanasDirection
 import app.wanas.ui.WanasTheme
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -165,6 +170,75 @@ class ChatUnlockTest {
         rule.waitForIdle()
         assertEquals("التنبيه بيتقفل", 1, closed)
         Log.i(tag, "CHAT_UNLOCK_ALERT ok=true title=1 body=1 close=1")
+    }
+
+    /**
+     * بند ٢٨: بوابة البصمة عبر واجهة قابلة للحقن — الحالات التلاتة والقرار اللي بعدها،
+     * من غير أي هاردوير على المحاكي.
+     */
+    @Test
+    fun theBiometricGateDecidesInAllThreeStates() = runBlocking {
+        val ok = FakeGate(BioOutcome.Succeeded, hw = true, enrolled = true)
+        assertEquals("نجحت وفيه PIN → فتح", ChatUnlock.Step.Unlocked, ChatUnlockFlow.run(ok, hasPin = true, title = "أحمد"))
+        assertEquals("نجحت ومفيش PIN → فتح", ChatUnlock.Step.Unlocked, ChatUnlockFlow.run(ok, hasPin = false, title = "أحمد"))
+        assertEquals("البرومبت اتعرض", 1, ok.asked)
+        assertEquals("عنوان البرومبت = عنوان المحادثة", "أحمد", ok.lastTitle)
+
+        val failed = FakeGate(BioOutcome.Failed, hw = true, enrolled = true)
+        assertEquals("فشلت وفيه PIN → اطلب الـPIN", ChatUnlock.Step.AskPin(ChatUnlock.SUB), ChatUnlockFlow.run(failed, hasPin = true, title = "أحمد"))
+        assertEquals("فشلت ومفيش PIN → تنبيه", ChatUnlock.Step.TellToSetPin(ChatUnlock.ALERT_TITLE, ChatUnlock.ALERT_BODY), ChatUnlockFlow.run(failed, hasPin = false, title = "أحمد"))
+        assertEquals("فشلت = جرّبنا مرة", 2, failed.asked)
+
+        val none = FakeGate(BioOutcome.Succeeded, hw = false, enrolled = false)
+        assertEquals("مفيش هاردوير وفيه PIN → اطلب الـPIN", ChatUnlock.Step.AskPin(ChatUnlock.SUB), ChatUnlockFlow.run(none, hasPin = true, title = "أحمد"))
+        assertEquals("مفيش هاردوير ومفيش PIN → تنبيه", ChatUnlock.Step.TellToSetPin(ChatUnlock.ALERT_TITLE, ChatUnlock.ALERT_BODY), ChatUnlockFlow.run(none, hasPin = false, title = "أحمد"))
+        assertEquals("من غير هاردوير منعرضش برومبت", 0, none.asked)
+
+        val notEnrolled = FakeGate(BioOutcome.Succeeded, hw = true, enrolled = false)
+        assertEquals("هاردوير من غير بصمة مسجّلة → اطلب الـPIN", ChatUnlock.Step.AskPin(ChatUnlock.SUB), ChatUnlockFlow.run(notEnrolled, hasPin = true, title = "أحمد"))
+        assertEquals("من غير تسجيل منعرضش برومبت", 0, notEnrolled.asked)
+
+        Log.i(tag, "BIOMETRIC_GATE ok=true states=3 succeeded=1 failed=1 unsupported=1 pin=1 alert=1")
+    }
+
+    /**
+     * بند ٢٨: التنفيذ الحقيقي — لازم برومبت النظام يتبني فعلًا على الجهاز،
+     * ولما الجهاز ميدعمش البصمة يرجع لطلب الـPIN من غير كراش.
+     */
+    @Test
+    fun theRealBiometricGateBuildsThePromptAndFallsBackToPin() = runBlocking {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val gate = AndroidBiometricGate(ctx)
+        val hw = gate.hasHardware()
+        val enrolled = gate.isEnrolled()
+        val builds = gate.buildPrompt("المحادثة مقفولة")
+        val forcedUnsupported = object : BiometricGate by gate {
+            override fun hasHardware() = false
+            override fun isEnrolled() = false
+        }
+        val pinStep = ChatUnlockFlow.run(forcedUnsupported, hasPin = true, title = "المحادثة مقفولة")
+        val alertStep = ChatUnlockFlow.run(forcedUnsupported, hasPin = false, title = "المحادثة مقفولة")
+        assertTrue("برومبت النظام لازم يتبني على الجهاز", builds)
+        assertEquals("من غير دعم → طلب الـPIN", ChatUnlock.Step.AskPin(ChatUnlock.SUB), pinStep)
+        assertEquals("من غير دعم ومفيش PIN → تنبيه", ChatUnlock.Step.TellToSetPin(ChatUnlock.ALERT_TITLE, ChatUnlock.ALERT_BODY), alertStep)
+        Log.i(tag, "BIOMETRIC_REAL ok=true hardware=$hw enrolled=$enrolled builds=$builds fallback=pin")
+    }
+}
+
+/** بوابة وهمية للقياس — بتحقن في التيست بدل الهاردوير. */
+private class FakeGate(
+    private val outcome: BioOutcome,
+    private val hw: Boolean,
+    private val enrolled: Boolean,
+) : BiometricGate {
+    var asked = 0
+    var lastTitle: String? = null
+    override fun hasHardware(): Boolean = hw
+    override fun isEnrolled(): Boolean = enrolled
+    override suspend fun authenticate(promptMessage: String): BioOutcome {
+        asked += 1
+        lastTitle = promptMessage
+        return outcome
     }
 }
 

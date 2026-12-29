@@ -358,89 +358,92 @@ fun ChatScreen(
         reload()
     }
 
-    // محادثة مقفولة: بنطلب رمز PIN قبل ما نعرض أي رسالة، ومرة واحدة في الجلسة
+    // محادثة مقفولة: بصمة/رمز الجهاز الأول، وبعدها رمز PIN بتاع ونس — زي `useChatUnlock` في RN
     val lockStore = remember { app.wanas.data.ChatLockStore(context.applicationContext) }
     var unlockedNow by remember(peerId) { mutableStateOf(lockStore.hasAccess(peerId)) }
     if (lockStore.isLocked(peerId) && !unlockedNow) {
         val pin = remember { app.wanas.data.PinStore(context.applicationContext) }
+        val gate = remember { app.wanas.data.AndroidBiometricGate(context.applicationContext) }
+        var step by remember(peerId) { mutableStateOf<app.wanas.data.ChatUnlock.Step?>(null) }
         var value by remember { mutableStateOf("") }
         var err by remember { mutableStateOf<String?>(null) }
-        // بند ٢٨: نفس مودال RN — كارت غامق فوق خلفية معتمة
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = app.wanas.data.ChatUnlock.BACKDROP_ALPHA))
-                .padding(horizontal = 24.dp, vertical = 0.dp)
-                .testTag("chat-unlock-screen")
-                .semantics { contentDescription = "محادثة مقفولة" },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                "المحادثة مقفولة",
-                style = MaterialTheme.typography.titleMedium,
-                color = androidx.compose.ui.graphics.Color.White,
-                modifier = Modifier.testTag("chat-unlock-title"),
-            )
-            Spacer(Modifier.height(app.wanas.data.ChatUnlock.SUB_TOP.dp))
-            Text(
-                app.wanas.data.ChatUnlock.SUB,
-                style = MaterialTheme.typography.bodySmall,
-                color = theme.muted,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = value,
-                onValueChange = { v -> value = v.filter { it.isDigit() }.take(8); err = null },
-                singleLine = true,
-                placeholder = { Text("الرمز", style = MaterialTheme.typography.bodySmall, color = theme.muted) },
-                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "رمز فتح المحادثة" },
-            )
-            if (err != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(err!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        LaunchedEffect(peerId) {
+            val s = app.wanas.data.ChatUnlockFlow.run(gate, pin.hasPin(), peerName)
+            android.util.Log.i("WanasChatUnlock", "flow step=${s::class.simpleName} hasPin=${pin.hasPin()}")
+            if (s is app.wanas.data.ChatUnlock.Step.Unlocked) {
+                lockStore.grantAccess(peerId)
+                unlockedNow = true
+            } else {
+                step = s
             }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "فتح المحادثة",
-                style = MaterialTheme.typography.titleSmall,
-                color = theme.accentText,
-                textAlign = TextAlign.Center,
+        }
+        when (val s = step) {
+            null -> Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(theme.accent, RoundedCornerShape(999.dp))
-                    .clickable {
-                        android.util.Log.i("WanasChatLock", "unlock tapped digits=${value.length}")
-                        val check = pin.verify(value)
-                        if (check.ok) {
-                            lockStore.grantAccess(peerId)
-                            unlockedNow = true
-                        } else {
-                            err = if (check.waitMs > 0) {
-                                "استنى " + ((check.waitMs + 999) / 1000) + " ثانية وجرّب تاني"
-                            } else {
-                                "الرمز غلط"
-                            }
-                            value = ""
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = app.wanas.data.ChatUnlock.BACKDROP_ALPHA))
+                    .testTag("chat-unlock-checking"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("بنتحقق…", color = Color.White, style = MaterialTheme.typography.bodySmall)
+            }
+
+            is app.wanas.data.ChatUnlock.Step.AskPin -> app.wanas.ui.ChatUnlockSheet(
+                title = s.title,
+                onCancel = { onBack() },
+                pinEntry = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = value,
+                            onValueChange = { v -> value = v.filter { it.isDigit() }.take(8); err = null },
+                            singleLine = true,
+                            placeholder = { Text("الرمز", style = MaterialTheme.typography.bodySmall, color = theme.muted) },
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
+                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "رمز فتح المحادثة" },
+                        )
+                        if (err != null) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(err!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         }
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            "فتح المحادثة",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = theme.accentText,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(theme.accent, RoundedCornerShape(999.dp))
+                                .clickable {
+                                    android.util.Log.i("WanasChatLock", "unlock tapped digits=${value.length}")
+                                    val check = pin.verify(value)
+                                    if (check.ok) {
+                                        lockStore.grantAccess(peerId)
+                                        unlockedNow = true
+                                    } else {
+                                        err = if (check.waitMs > 0) {
+                                            "استنى " + ((check.waitMs + 999) / 1000) + " ثانية وجرّب تاني"
+                                        } else {
+                                            "الرمز غلط"
+                                        }
+                                        value = ""
+                                    }
+                                }
+                                .padding(vertical = 12.dp)
+                                .semantics { contentDescription = "تأكيد فتح المحادثة" },
+                        )
                     }
-                    .padding(vertical = 12.dp)
-                    .semantics { contentDescription = "تأكيد فتح المحادثة" },
+                },
             )
-            Spacer(Modifier.height(app.wanas.data.ChatUnlock.CANCEL_TOP.dp))
-            Text(
-                app.wanas.data.ChatUnlock.CANCEL,
-                style = MaterialTheme.typography.bodySmall,
-                color = theme.muted,
-                modifier = Modifier
-                    .clickable { onBack() }
-                    .padding(10.dp)
-                    .testTag("chat-unlock-cancel")
-                    .semantics { contentDescription = app.wanas.data.ChatUnlock.CANCEL },
+
+            is app.wanas.data.ChatUnlock.Step.TellToSetPin -> app.wanas.ui.ChatUnlockAlert(
+                title = s.title,
+                body = s.body,
+                onClose = { onBack() },
             )
+
+            else -> Box(Modifier.fillMaxSize().testTag("chat-unlock-open"))
         }
         return
     }
