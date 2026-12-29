@@ -105,7 +105,7 @@ class AudiencePickerTest {
             }
         }
         rule.waitForIdle()
-        assertTrue("الشيت ظاهر", rule.onAllNodesWithTag("audience").fetchSemanticsNodes().isNotEmpty())
+        assertTrue("الشيت ظاهر", rule.onAllNodesWithTag("audience", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         assertEquals("علامة واحدة مختارة في الأول", 1, rule.onAllNodesWithTag("audience-check-on", useUnmergedTree = true).fetchSemanticsNodes().size)
         rule.onNodeWithTag("audience-person-p1").performClick()
         rule.waitForIdle()
@@ -128,7 +128,7 @@ class AudiencePickerTest {
             }
         }
         rule.waitForIdle()
-        assertTrue("نص الفاضي ظاهر", rule.onAllNodesWithTag("audience-empty").fetchSemanticsNodes().isNotEmpty())
+        assertTrue("نص الفاضي ظاهر", rule.onAllNodesWithTag("audience-empty", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         assertTrue("زرار تمام لسه موجود", rule.onAllNodesWithTag("audience-done").fetchSemanticsNodes().isNotEmpty())
         assertEquals("مفيش شرائح اخفاء", 0, listOf("none", "24h", "7d").count { rule.onAllNodesWithTag("audience-expiry-" + it).fetchSemanticsNodes().isNotEmpty() })
         Log.i(tag, "AUDIENCE_EMPTY ok=true empty=1 chips=0")

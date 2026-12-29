@@ -961,7 +961,7 @@ class SupabaseClient(context: Context) {
                 }
                 .toString()
             if (audience.isNotEmpty() || expiresAt != null) {
-                Log.i("WanasAudience", "AUDIENCE_PLAN rows=" + audience.size + " expires=" + (expiresAt ?: "none"))
+                android.util.Log.i("WanasAudience", "AUDIENCE_PLAN rows=" + audience.size + " expires=" + (expiresAt ?: "none"))
             }
             val request = Request.Builder()
                 .url("${WanasConfig.SUPABASE_URL}/rest/v1/posts")
@@ -979,7 +979,7 @@ class SupabaseClient(context: Context) {
                     if (arr.length() == 0) null else arr.getJSONObject(0).optString("id").takeIf { it.isNotEmpty() }
                 }.getOrNull()
                 if (postId == null) {
-                    Log.w("WanasAudience", "AUDIENCE_SAVE ok=false reason=no_post_id")
+                    android.util.Log.w("WanasAudience", "AUDIENCE_SAVE ok=false reason=no_post_id")
                     return@use true
                 }
                 val rows = org.json.JSONArray()
@@ -993,7 +993,7 @@ class SupabaseClient(context: Context) {
                     .post(rows.toString().toRequestBody(JSON))
                     .build()
                 val saved = runCatching { http.newCall(ins).execute().use { it.isSuccessful } }.getOrDefault(false)
-                Log.i("WanasAudience", "AUDIENCE_SAVE ok=" + saved + " rows=" + audience.size + " expires=" + (expiresAt ?: "none"))
+                android.util.Log.i("WanasAudience", "AUDIENCE_SAVE ok=" + saved + " rows=" + audience.size + " expires=" + (expiresAt ?: "none"))
                 true
             }
         } catch (e: Exception) {
