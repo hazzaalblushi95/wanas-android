@@ -104,10 +104,11 @@ class ScreenIntegrityTest {
                 { c -> c.searchPosts(q).size + c.searchRooms(q).size },
                 { _ -> searchHits },
                 {
-                    runCatching {
-                        rule.onNodeWithContentDescription("خانة بحث اكتشف").performTextInput(q)
-                        rule.onNodeWithContentDescription("ابدأ البحث").performClick()
-                    }
+                    // لازم نضغط الخانة الأول عشان تاخد التركيز، وبعدها نكتب ونضغط «دوّر»
+                    val field = rule.onNodeWithContentDescription("خانة بحث اكتشف")
+                    field.performClick()
+                    field.performTextInput(q)
+                    rule.onNodeWithContentDescription("ابدأ البحث").performClick()
                 },
             ),
             Screen("stories", "/stories", true, { c -> if (myId.isEmpty()) 0 else c.storiesOf(myId).size }),
@@ -192,7 +193,8 @@ class ScreenIntegrityTest {
             val candidates = runCatching { s.candidates(client) }.getOrDefault(emptyList()).filter { it.isNotBlank() }
             current = s.route
             rule.waitForIdle()
-            runCatching { s.action() }
+            var actionErr = ""
+            runCatching { s.action() }.onFailure { actionErr = (it.message ?: it.javaClass.simpleName).take(70) }
 
             var distinct: List<String> = emptyList()
             var expectOk = false
@@ -212,7 +214,7 @@ class ScreenIntegrityTest {
             val onlyEmpty = distinct.isNotEmpty() && distinct.all { t -> emptyTexts.any { t.contains(it) } || t.length < 4 }
             val contentOk = distinct.size >= 3 && !hasPlaceholder && !onlyEmpty && expectOk
             val dataOk = !s.needsData || data > 0
-            val ok = contentOk && dataOk && rtl
+            val ok = contentOk && dataOk && rtl && actionErr.isEmpty()
             val bytes = shoot(s.slug)
 
             Log.i(
@@ -222,6 +224,7 @@ class ScreenIntegrityTest {
                     " placeholder=" + (if (hasPlaceholder) 1 else 0) +
                     " onlyEmpty=" + (if (onlyEmpty) 1 else 0) +
                     " expect=" + (if (expectOk) 1 else 0) +
+                    " action=" + (if (actionErr.isEmpty()) "ok" else actionErr) +
                     " shot=" + bytes +
                     " sample=" + distinct.take(3).joinToString(" | ").take(110),
             )
