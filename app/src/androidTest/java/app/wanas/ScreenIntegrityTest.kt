@@ -16,7 +16,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -95,6 +94,19 @@ class ScreenIntegrityTest {
         )
     }
 
+    /** كل النصوص الظاهرة في شجرة الواجهة دلوقتي. */
+    private fun visibleTexts(): List<String> {
+        val nodes = rule.onAllNodes(hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+        val out = ArrayList<String>(nodes.size)
+        for (node in nodes) {
+            val t = runCatching {
+                node.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString(" ") { it.text }
+            }.getOrNull()
+            if (!t.isNullOrBlank()) out.add(t)
+        }
+        return out
+    }
+
     @Test
     fun theScreensShowRealData() {
         val client = SupabaseClient(ctx)
@@ -134,10 +146,7 @@ class ScreenIntegrityTest {
             while (tries < 20) {
                 Thread.sleep(500)
                 rule.waitForIdle()
-                val all = rule.onAllNodes(hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
-                val texts = all.mapNotNull { n ->
-                    n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString(" ") { it.text }
-                }.filter { it.isNotBlank() }
+                val texts = visibleTexts()
                 nodes = texts.distinct().size
                 val hasPh = texts.any { t -> placeholderTexts.any { t.contains(it) } }
                 val onlyEmpty = texts.isNotEmpty() && texts.all { t -> emptyTexts.any { t.contains(it) } || t.length < 4 }
@@ -145,11 +154,7 @@ class ScreenIntegrityTest {
                 tries++
             }
 
-            val all = rule.onAllNodes(hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
-            val texts = all.mapNotNull { n ->
-                n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString(" ") { it.text }
-            }.filter { it.isNotBlank() }
-            val distinct = texts.distinct()
+            val distinct = visibleTexts().distinct()
             val hasPlaceholder = distinct.any { t -> placeholderTexts.any { t.contains(it) } }
             val onlyEmpty = distinct.isNotEmpty() && distinct.all { t -> emptyTexts.any { t.contains(it) } || t.length < 4 }
             val expected = runCatching { s.expect(client) }.getOrDefault("")
