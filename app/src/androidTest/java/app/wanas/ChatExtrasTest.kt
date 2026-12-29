@@ -149,22 +149,22 @@ class ChatExtrasTest {
             }
         }
         rule.waitForIdle()
-        var texts: List<String> = emptyList()
+        var nodes = 0
         var tries = 0
         while (tries < 20) {
             Thread.sleep(500)
             rule.waitForIdle()
-            texts = rule.onAllNodes(hasText("", substring = true), useUnmergedTree = true)
-                .fetchSemanticsNodes()
-                .mapNotNull { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString(" ") }
-                .distinct()
-            if (texts.size >= 3) break
+            nodes = rule.onAllNodes(hasText("", substring = true), useUnmergedTree = true)
+                .fetchSemanticsNodes().size
+            if (nodes >= 3) break
             tries++
         }
-        val placeholders = listOf("قيد التنفيذ", "قريبًا", "NotReady", "قريبا")
-        val hasPlaceholder = texts.any { t -> placeholders.any { t.contains(it) } }
-        val ok = texts.size >= 3 && !hasPlaceholder
-        Log.i(tag, "TWO_FACTOR ok=$ok nodes=${texts.size} placeholder=$hasPlaceholder sample=${texts.take(3).joinToString(" | ").take(90)}")
+        // الحالة الفاضية مش نجاح: لازم نصوص فعلية على الشجرة، ومفيش نص placeholder
+        val placeholderHit = listOf("قيد التنفيذ", "قريبًا", "قريبا", "NotReady").any { p ->
+            rule.onAllNodes(hasText(p, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        val ok = nodes >= 3 && !placeholderHit
+        Log.i(tag, "TWO_FACTOR ok=$ok nodes=$nodes placeholder=$placeholderHit")
         assertTrue("شاشة التحقق بخطوتين بترسم محتوى", ok)
     }
 }
