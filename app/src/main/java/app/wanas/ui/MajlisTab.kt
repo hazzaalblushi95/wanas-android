@@ -137,7 +137,7 @@ fun MajlisTab(client: SupabaseClient) {
                 val rest = if (hero == null) shown else shown.filter { it.id != hero.id }
                 LazyColumn(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
                     .semantics { contentDescription = "قائمة المجالس" },
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 24.dp),
             ) {
