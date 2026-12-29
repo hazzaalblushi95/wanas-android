@@ -66,6 +66,8 @@ fun VideoTab(client: SupabaseClient) {
     var sleepMin by remember { mutableStateOf(0) }
     var optionsOpen by remember { mutableStateOf(false) }
     var openPostId by remember { mutableStateOf<String?>(null) }
+    // بند ٣٠: اللقطة بملء الشاشة (مشغّل اللقطات) — فهرس الفيديو المفتوح
+    var clipIndex by remember { mutableStateOf<Int?>(null) }
     var quality by remember { mutableStateOf(app.wanas.data.VideoQuality.choice(context)) }
     var hidden by remember { mutableStateOf<Set<String>>(emptySet()) }
     // ريميكس: الحالة اللي جاية من السيرفر لكل فيديو (زي remix_status في RN)
@@ -243,6 +245,19 @@ fun VideoTab(client: SupabaseClient) {
                         },
                         onPlayer = { playerRef = it },
                     )
+                    // بند ٣٠: فتح اللقطة في مشغّل اللقطات (نفس مسار `open(p)` في RN)
+                    Text(
+                        "⛶",
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(14.dp)
+                            .testTag("video-open-clip")
+                            .clickable { clipIndex = page }
+                            .padding(6.dp)
+                            .semantics { contentDescription = "فتح اللقطة" },
+                    )
                     // شريط تقدم بيتحرك مع التشغيل — والضغط عليه بيسحب للفيديو نفسه
                     Box(
                         modifier = Modifier
@@ -380,6 +395,25 @@ fun VideoTab(client: SupabaseClient) {
             }
             }
         }
+    }
+
+    // بند ٣٠: مشغّل اللقطات بملء الشاشة — التالي/السابق من نفس القائمة زي RN
+    val clipAt = clipIndex
+    if (clipAt != null && list.isNotEmpty() && clipAt in list.indices) {
+        val clip = list[clipAt]
+        val clipUrl = clip.mediaUrl
+        if (clipUrl != null) ClipPlayerScreen(
+            uri = clipUrl,
+            title = clip.body,
+            authorName = clip.authorName,
+            onClose = { clipIndex = null },
+            onNext = if (list.size > 1) {
+                { clipIndex = (clipAt + 1) % list.size }
+            } else null,
+            onPrev = if (list.size > 1) {
+                { clipIndex = (clipAt - 1 + list.size) % list.size }
+            } else null,
+        )
     }
 
     // البوست اللي الشيت اتفتح عليه

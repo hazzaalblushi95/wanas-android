@@ -1018,6 +1018,24 @@ jobs:
             fi
           done
           echo "CHAT_BACKDROP_CHECK ok=true numbers=1 pixels=1 touch=1"
+      - name: Check the clip player (item 30)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ClipPlayerTest; then
+            echo "CLIP skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "CLIP_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasClipPlayer: //' | tail -8 || true
+          for m in "CLIP_GEOMETRY ok=true" "CLIP_SWIPE ok=true" "CLIP_CHROME ok=true" "CLIP_RENDER ok=true"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "CLIP_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "CLIP_CHECK ok=true geometry=1 swipe=1 chrome=1 render=1"
       - name: Check the chat video player (item 29)
         if: always()
         env:

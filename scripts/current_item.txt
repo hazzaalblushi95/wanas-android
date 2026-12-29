@@ -1,2 +1,2 @@
-ITEM=29
-CLASSES=app.wanas.ChatUnlockTest,app.wanas.ChatVideoTest
+ITEM=30
+CLASSES=app.wanas.ClipPlayerTest
