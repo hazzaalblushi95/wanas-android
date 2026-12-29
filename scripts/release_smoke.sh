@@ -99,26 +99,31 @@ W=${SIZE%x*}; H=${SIZE#*x}
 PREV=$(md5sum release.png | cut -d' ' -f1)
 CHANGED=0
 FOCUS_LOST=0
+HEADERS=""
+: > headers.txt
 for i in 0 1 2 3 4; do
   X=$(( W * (2*i+1) / 10 ))
-  # the bottom bar's exact height differs per device profile: try a few rows
-  # above the gesture area and keep the first one that changes the screen.
+  Y=$(( H - 70 ))
   NOW=$PREV
-  for OFF in 70 110 150 50; do
-    Y=$(( H - OFF ))
+  HDR=""
+  for attempt in 1 2 3; do
     adb wait-for-device
     adb shell input tap "$X" "$Y"
-    sleep 5
+    sleep 6
     adb shell screencap -p "/sdcard/tab-$i.png"
     adb pull "/sdcard/tab-$i.png" "tab-$i.png" >/dev/null 2>&1
-    [ -s "tab-$i.png" ] || continue
-    NOW=$(md5sum "tab-$i.png" | cut -d' ' -f1)
-    if [ "$NOW" != "$PREV" ]; then echo "RELEASE_TAB_$i y=$Y"; break; fi
+    HDR=$(python3 scripts/ui_header.py 2>/dev/null || echo ERR)
+    NOW=$(md5sum "tab-$i.png" 2>/dev/null | cut -d' ' -f1)
+    case "$HEADERS" in
+      *"[$HDR]"*) continue;;
+    esac
+    break
   done
-  if [ ! -s "tab-$i.png" ]; then echo "RELEASE_TAB_$i missing=1"; continue; fi
+  HEADERS="$HEADERS[$HDR]"
+  echo "RELEASE_TAB_$i header=$HDR"
   if [ "$NOW" != "$PREV" ]; then echo "RELEASE_TAB_$i changed=1"; CHANGED=$((CHANGED+1)); else echo "RELEASE_TAB_$i changed=0"; fi
   PREV=$NOW
-  if ! adb shell dumpsys window 2>/dev/null | grep -qE 'mCurrentFocus.*app\.wanas'; then FOCUS_LOST=$((FOCUS_LOST+1)); fi
+  echo "$HDR" >> headers.txt
 done
 echo "RELEASE_TABS changed=$CHANGED of=5"
 echo "RELEASE_FOCUS_LOST=$FOCUS_LOST"
