@@ -1,2 +1,2 @@
-ITEM=screens2
+ITEM=screens3
 CLASSES=app.wanas.ScreenIntegrityTest

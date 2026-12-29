@@ -73,39 +73,27 @@ class ScreenIntegrityTest {
     )
 
     private fun batch(client: SupabaseClient): List<Screen> {
-        val me = client.profile()
-        val myId = me?.id ?: ""
-        val myName = me?.displayName ?: me?.username ?: ""
-        val myUsername = me?.username ?: ""
-        val feed = runCatching { client.feed(limit = 10) }.getOrDefault(emptyList())
-        val post = feed.firstOrNull()
-        val saved = runCatching { client.savedPosts(limit = 5) }.getOrDefault(emptyList())
-        val visitors = runCatching { client.visitors() }.getOrDefault(emptyList())
-        val medals = runCatching { client.medalsOverview() }.getOrDefault(emptyList())
-        val pages = runCatching { client.myPages() + client.otherPages() }.getOrDefault(emptyList())
-        val squads = runCatching { client.mySquads() }.getOrDefault(emptyList())
-        val friends = runCatching { client.friendIds() }.getOrDefault(emptyList())
-        val friendNames = runCatching { client.profileNamesById(friends.take(5)).values.toList() }.getOrDefault(emptyList())
-        val tagged = runCatching { if (myUsername.isBlank()) emptyList() else client.taggedPosts(myUsername, 5) }.getOrDefault(emptyList())
+        val publicStories = runCatching { client.publicStories(limit = 20) }.getOrDefault(emptyList())
+        val starred = runCatching { client.starred() }.getOrDefault(emptyList())
+        val memories = runCatching { client.memories() }.getOrDefault(emptyList())
+        val earnings = runCatching { client.earningsRows() }.getOrDefault(emptyList())
+        val subs = runCatching { client.subscriptions() }.getOrDefault(emptyList())
+        val verification = runCatching { client.myVerificationRequest() }.getOrNull()
+        val remixes = runCatching { client.remixRequests() }.getOrDefault(emptyList())
+        val thanks = runCatching { client.thankCards() }.getOrDefault(emptyList())
+        val stats = runCatching { client.creatorStats() }.getOrNull()
+        val reports = runCatching { client.contentReports() + client.councilReports() }.getOrDefault(emptyList())
         return listOf(
-            Screen("post", "/post/" + (post?.id ?: ""), true, { _ -> if (post?.id == null) 0 else 1 }, { _ -> listOfNotNull(post?.body?.take(12)) }),
-            Screen("saved", "/saved", true, { c -> c.savedPosts(limit = 5).size }, { _ -> listOfNotNull(saved.firstOrNull()?.body?.take(12)) }),
-            Screen("visitors", "/visitors", true, { c -> c.visitors().size }, { _ -> listOfNotNull(visitors.firstOrNull()?.name?.take(6)) }),
-            Screen("medals", "/medals", true, { c -> c.medalsOverview().size }, { _ -> listOfNotNull(medals.firstOrNull()?.name?.take(6)) }),
-            Screen("my-card", "/my-card", true, { c -> if (c.profile() != null) 1 else 0 }, { _ -> listOf(myName) }),
-            Screen("tagged-posts", "/tagged-posts", true, { c -> if (myUsername.isBlank()) 0 else c.taggedPosts(myUsername, 5).size }, { _ -> listOfNotNull(tagged.firstOrNull()?.body?.take(12)) }),
-            Screen("profile-extras", "/profile-extras", true, { c -> if (c.profile() != null) 1 else 0 }, { _ -> listOf(myName) }),
-            Screen(
-                "people-list", "/people-list", true,
-                { c -> c.friendIds().size },
-                { _ -> friendNames.map { it.take(6) } },
-                {
-                    // تاب «أصدقاء» هو اللي بيقرا friendIds — «متابعين» الافتراضي وممكن يكون فاضي
-                    rule.onNodeWithText("أصدقاء").performClick()
-                },
-            ),
-            Screen("squad", "/squad", true, { c -> c.mySquads().size }, { _ -> listOfNotNull(squads.firstOrNull()?.name?.take(6)) }),
-            Screen("page", "/page/" + (pages.firstOrNull()?.id ?: ""), true, { _ -> pages.size }, { _ -> listOfNotNull(pages.firstOrNull()?.name?.take(6)) }),
+            Screen("public-stories", "/public-stories", true, { c -> c.publicStories(limit = 20).size }, { _ -> publicStories.mapNotNull { it.caption?.take(8)?.takeIf { t -> t.isNotBlank() } } }),
+            Screen("starred", "/starred", true, { c -> c.starred().size }, { _ -> starred.mapNotNull { it.body.take(10).takeIf { t -> t.isNotBlank() } } }),
+            Screen("memories", "/memories", true, { c -> c.memories().size }, { _ -> memories.mapNotNull { it.body.take(10).takeIf { t -> t.isNotBlank() } } }),
+            Screen("earnings", "/earnings", true, { c -> c.earningsRows().size + c.withdrawals().size }, { _ -> earnings.mapNotNull { it.note?.take(8)?.takeIf { t -> t.isNotBlank() } } }),
+            Screen("subscription", "/subscription", true, { c -> c.subscriptions().size }, { _ -> subs.map { it.plan.take(6) } }),
+            Screen("verification", "/verification", true, { _ -> if (verification == null) 0 else 1 }),
+            Screen("remix", "/remix", true, { c -> c.remixRequests().size }),
+            Screen("thank-card", "/thank-card", true, { c -> c.thankCards().size }, { _ -> thanks.mapNotNull { it.message.take(8).takeIf { t -> t.isNotBlank() } } }),
+            Screen("creator", "/creator", true, { _ -> if (stats == null) 0 else 1 }),
+            Screen("moderation", "/moderation", true, { c -> c.contentReports().size + c.councilReports().size + c.modCases().size }, { _ -> reports.mapNotNull { it.id.take(6) } }),
         )
     }
 
