@@ -32,7 +32,17 @@ object CallAudio {
         }
     }
 
-    /** هل الصوت طالع من السماعة الخارجية دلوقتي؟ */
+    /** وضع الصوت الحالي (MODE_IN_COMMUNICATION في المكالمة، MODE_NORMAL بعدها). */
+    fun mode(ctx: Context): Int {
+        val am = manager(ctx) ?: return -1
+        return try {
+            am.mode
+        } catch (e: Exception) {
+            -1
+        }
+    }
+
+    /** هل الصوت طالع من السماعة الخارجية دلوقتي؟ (المحاكي بيرجّع false دايمًا — مش مقيس هناك) */
     fun speakerOn(ctx: Context): Boolean {
         val am = manager(ctx) ?: return false
         return try {

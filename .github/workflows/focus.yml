@@ -993,7 +993,7 @@ jobs:
             exit 0
           fi
           grep -a "CALL_ROOM_\|CALL_AUDIO_SPK" logcat-suite.txt 2>/dev/null | sed 's/.*WanasCallRoomUi: //;s/.*WanasCallAudio: //' | tail -8 || true
-          for m in "CALL_ROOM_LABELS ok=true strings=11 numbers=2" "CALL_ROOM_STATE ok=true retries=3 failed=1" "CALL_ROOM_HEADER ok=true voice=1 video=1 close=1" "CALL_AUDIO_SPK ok=true on=1 off=1"; do
+          for m in "CALL_ROOM_LABELS ok=true strings=11 numbers=2" "CALL_ROOM_STATE ok=true retries=3 failed=1" "CALL_ROOM_HEADER ok=true voice=1 video=1 close=1" "CALL_AUDIO_SPK ok=true set=1 mode=1 reset=1"; do
             if ! grep -aq "$m" logcat-suite.txt; then
               echo "CALL_ROOM_CHECK ok=false missing=$m"
               exit 1

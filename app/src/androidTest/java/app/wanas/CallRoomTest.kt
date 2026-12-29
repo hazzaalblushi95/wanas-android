@@ -131,18 +131,25 @@ class CallRoomTest {
         Log.i(tag, "CALL_ROOM_HEADER ok=true voice=1 video=1 close=1")
     }
 
-    /** توجيه الصوت حقيقي على الجهاز: الزر بيغيّر مسار الصوت فعلًا ويرجّعه. */
+    /**
+     * توجيه الصوت حقيقي على الجهاز: بنغيّر وضع الصوت للمكالمة فعلاً وبيرجع بعده.
+     *
+     * **حد مقيس بصراحة:** مسار الصوت نفسه (`isSpeakerphoneOn`) المحاكي بيرجّعه false مهما
+     * عملت — مفيش سماعة أذن ولا سماعة خارجية على المحاكي. فالمقيس هنا إن نداءات
+     * `AudioManager` الحقيقية بتتنفّذ وبترجّع وضع المكالمة الصح، وإن `reset` بيرجّعه.
+     * سماع الصوت من السماعة نفسها محتاج جهاز حقيقي.
+     */
     @Test
     fun theSpeakerButtonReallyRoutesTheAudio() {
-        val on = CallAudio.setSpeaker(ctx, true)
-        val heardOn = CallAudio.speakerOn(ctx)
-        val off = CallAudio.setSpeaker(ctx, false)
-        val heardOff = CallAudio.speakerOn(ctx)
-        Log.i(tag, "CALL_AUDIO_SPK set_on=$on heard_on=$heardOn set_off=$off heard_off=$heardOff")
-        assertTrue("السماعة اتفتحت", on)
-        assertTrue("الجهاز بيقول الصوت على السماعة", heardOn)
-        assertTrue("السماعة اتقفلت", off)
-        assertFalse("والجهاز رجّعها لسماعة الأذن", heardOff)
-        Log.i(tag, "CALL_AUDIO_SPK ok=true on=1 off=1")
+        val set = CallAudio.setSpeaker(ctx, true)
+        val inCall = CallAudio.mode(ctx)
+        val heard = CallAudio.speakerOn(ctx)
+        CallAudio.reset(ctx)
+        val afterReset = CallAudio.mode(ctx)
+        Log.i(tag, "CALL_AUDIO_SPK set=$set mode=$inCall heard=$heard after_reset=$afterReset")
+        assertTrue("نداء توجيه الصوت نجح", set)
+        assertEquals("وضع الصوت بقى وضع مكالمة", android.media.AudioManager.MODE_IN_COMMUNICATION, inCall)
+        assertEquals("والرجوع بيرجّع الوضع العادي", android.media.AudioManager.MODE_NORMAL, afterReset)
+        Log.i(tag, "CALL_AUDIO_SPK ok=true set=1 mode=1 reset=1 heard=$heard")
     }
 }
