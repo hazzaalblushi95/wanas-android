@@ -56,6 +56,34 @@ BLANK=$(awk -v m="$MEANOUT" 'BEGIN { print (m + 0 >= 0.985) ? "1" : "0" }')
 echo "RELEASE_BLANK=$BLANK"
 if [ "$BLANK" = "1" ]; then echo "RELEASE_VERDICT=blank_screen"; exit 1; fi
 
+# --- the release build opens on the login screen: sign in with the QA account
+#     (the same one every other CI check in this repo uses) so the tab bar exists ---
+if python3 scripts/ui_tap.py --by text --value "دخول" --check; then
+  echo "RELEASE_LOGIN_SCREEN=1"
+  if [ -z "${QA_EMAIL:-}" ] || [ -z "${QA_PASSWORD:-}" ]; then
+    echo "RELEASE_VERDICT=no_qa_credentials"; exit 1
+  fi
+  python3 scripts/ui_tap.py --by desc --value "البريد الإلكتروني" --wait 30
+  adb shell input text "$QA_EMAIL"
+  sleep 2
+  python3 scripts/ui_tap.py --by desc --value "كلمة المرور" --wait 15
+  adb shell input text "$(printf '%s' "$QA_PASSWORD" | sed 's/ /%s/g')"
+  sleep 2
+  adb shell input keyevent 111
+  sleep 2
+  python3 scripts/ui_tap.py --by text --value "دخول" --wait 15
+  sleep 20
+  adb shell screencap -p /sdcard/after-login.png
+  adb pull /sdcard/after-login.png after-login.png >/dev/null 2>&1
+  echo "RELEASE_AFTER_LOGIN_MEAN=$(python3 scripts/png_mean.py after-login.png 2>/dev/null || echo ERR)"
+  if python3 scripts/ui_tap.py --by text --value "دخول" --check; then
+    echo "RELEASE_VERDICT=login_failed"; exit 1
+  fi
+  echo "RELEASE_LOGIN=ok"
+else
+  echo "RELEASE_LOGIN_SCREEN=0"
+fi
+
 # --- screen size (retry: the emulator can drop out mid-run) ---
 SIZE=""
 for t in 1 2 3 4 5 6; do

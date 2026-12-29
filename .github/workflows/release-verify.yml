@@ -29,6 +29,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Install the release APK on an emulator and smoke-test it
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         with:
           api-level: 34
           target: google_apis
@@ -42,6 +45,7 @@ jobs:
           name: release-screenshot
           path: |
             release.png
+            after-login.png
             tab-*.png
             ui.xml
           if-no-files-found: warn
