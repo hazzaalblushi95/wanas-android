@@ -399,19 +399,20 @@ fun VideoTab(client: SupabaseClient) {
 
     // بند ٣٠: مشغّل اللقطات بملء الشاشة — التالي/السابق من نفس القائمة زي RN
     val clipAt = clipIndex
-    if (clipAt != null && list.isNotEmpty() && clipAt in list.indices) {
-        val clip = list[clipAt]
+    val clipList = list ?: emptyList()
+    if (clipAt != null && clipList.isNotEmpty() && clipAt in clipList.indices) {
+        val clip = clipList[clipAt]
         val clipUrl = clip.mediaUrl
         if (clipUrl != null) ClipPlayerScreen(
             uri = clipUrl,
             title = clip.body,
             authorName = clip.authorName,
             onClose = { clipIndex = null },
-            onNext = if (list.size > 1) {
-                { clipIndex = (clipAt + 1) % list.size }
+            onNext = if (clipList.size > 1) {
+                { clipIndex = (clipAt + 1) % clipList.size }
             } else null,
-            onPrev = if (list.size > 1) {
-                { clipIndex = (clipAt - 1 + list.size) % list.size }
+            onPrev = if (clipList.size > 1) {
+                { clipIndex = (clipAt - 1 + clipList.size) % clipList.size }
             } else null,
         )
     }
