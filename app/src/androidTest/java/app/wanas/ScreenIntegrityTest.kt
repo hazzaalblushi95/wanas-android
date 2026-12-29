@@ -82,9 +82,14 @@ class ScreenIntegrityTest {
         val notifs = runCatching { client.notifications() }.getOrDefault(emptyList())
         val notifTexts = notifs.take(5).flatMap { listOfNotNull(it.text.take(10).takeIf { t -> t.isNotBlank() }, it.actorName?.take(8)) }
         val firstRoom = runCatching { client.rooms().firstOrNull()?.id }.getOrNull() ?: "none"
-        val q = myName.ifBlank { "ونس" }
-        val searchHits = runCatching { client.searchPosts(q).take(3).mapNotNull { it.title.take(10).takeIf { t -> t.isNotBlank() } } }
-            .getOrDefault(emptyList())
+        // كلمة بحث موجودة فعلًا على السيرفر: من أول بوست في الموجز، وإلا الاسم
+        val seed = feed.firstOrNull()?.body ?: ""
+        val q = seed.split(" ").firstOrNull { it.length >= 3 }?.take(8) ?: myName.ifBlank { "ونس" }
+        val searchHits = runCatching {
+            (client.searchPosts(q) + client.searchRooms(q))
+                .take(3)
+                .mapNotNull { it.title.take(10).takeIf { t -> t.isNotBlank() } }
+        }.getOrDefault(emptyList())
         return listOf(
             // الموجز أول — أهم شاشة: هيكل التطبيق الحقيقي بيبدأ على تاب الموجز
             Screen("feed", "SHELL", true, { c -> c.feed(limit = 10).size }, { _ -> feedTexts }),
@@ -96,7 +101,7 @@ class ScreenIntegrityTest {
             Screen("settings-media", "/settings-media", false, { _ -> 1 }),
             Screen(
                 "discover", "/discover", true,
-                { c -> c.searchPosts(q).size },
+                { c -> c.searchPosts(q).size + c.searchRooms(q).size },
                 { _ -> searchHits },
                 {
                     runCatching {
