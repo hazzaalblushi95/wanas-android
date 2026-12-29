@@ -47,11 +47,14 @@ if [ "$INSTALLED" != "1" ]; then echo "RELEASE_VERDICT=not_installed"; exit 1; f
 
 # a blank (all-white) screenshot must not pass as "the app opened"
 if [ ! -s release.png ]; then echo "RELEASE_VERDICT=no_screenshot"; exit 1; fi
-MEAN=$(convert release.png -colorspace Gray -format "%[fx:mean]" info: 2>/dev/null || echo "")
-echo "RELEASE_MEAN=$MEAN"
-case "$MEAN" in
-  ""|0.98*|0.99*|1) echo "RELEASE_VERDICT=blank_screen"; exit 1;;
+MEANOUT=$(python3 scripts/png_mean.py release.png 2>/dev/null || true)
+echo "RELEASE_MEAN=$MEANOUT"
+case "$MEANOUT" in
+  ERR*|"") echo "RELEASE_VERDICT=mean_unavailable"; exit 1;;
 esac
+BLANK=$(awk -v m="$MEANOUT" 'BEGIN { print (m + 0 >= 0.985) ? "1" : "0" }')
+echo "RELEASE_BLANK=$BLANK"
+if [ "$BLANK" = "1" ]; then echo "RELEASE_VERDICT=blank_screen"; exit 1; fi
 
 # --- screen size (retry: the emulator can drop out mid-run) ---
 SIZE=""
