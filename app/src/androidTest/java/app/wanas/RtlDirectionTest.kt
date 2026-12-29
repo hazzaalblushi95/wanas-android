@@ -1,7 +1,8 @@
 package app.wanas
 
 import android.util.Log
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.LayoutDirection
@@ -20,7 +21,7 @@ import org.junit.runner.RunWith
  *
  * بنقيس الاتجاه الفعلي اللي الكومبوز شايفه (`LocalLayoutDirection.current`) جوه نفس
  * `WanasDirection` اللي التطبيق بيستخدمها في الـroot — مرة والتطبيق عربي والنظام
- * إنجليزي، ومرة والتطبيق إنجليزي.
+ * إنجليزي، ومرة والتطبيق إنجليزي، **في نفس التركيب** (setContent مينفعش يتنادى مرتين).
  */
 @RunWith(AndroidJUnit4::class)
 class RtlDirectionTest {
@@ -30,34 +31,30 @@ class RtlDirectionTest {
 
     private val tag = "WanasRtl"
 
-    private fun directionFor(code: String): LayoutDirection {
-        var seen = LayoutDirection.Ltr
-        rule.setContent {
-            WanasDirection(code = code) {
-                Capture { seen = it }
-            }
-        }
-        rule.waitForIdle()
-        return seen
-    }
-
-    @Composable
-    private fun Capture(onDir: (LayoutDirection) -> Unit) {
-        onDir(LocalLayoutDirection.current)
-    }
-
     @Test
     fun arabicAppOnAnEnglishPhoneIsStillRtl() {
         val sys = Locale.getDefault().toString()
         val previous = LangMode.code
-        LangMode.code = "ar"
-        val ar = directionFor("ar")
-        LangMode.code = "en"
-        val en = directionFor("en")
-        LangMode.code = previous
-        Log.i(tag, "RTL_DIR ar=$ar en=$en app_lang=ar sys_locale=$sys")
-        assertEquals("التطبيق العربي لازم يكون RTL مهما كانت لغة النظام", LayoutDirection.Rtl, ar)
-        assertEquals("التطبيق الإنجليزي لازم يكون LTR", LayoutDirection.Ltr, en)
-        Log.i(tag, "RTL_DIR ok=true ar=Rtl en=Ltr sys_locale=$sys")
+        val code = mutableStateOf("ar")
+        val seen = mutableStateOf(LayoutDirection.Ltr)
+        try {
+            rule.setContent {
+                WanasDirection(code = code.value) {
+                    SideEffect { seen.value = LocalLayoutDirection.current }
+                }
+            }
+            rule.waitForIdle()
+            val ar = seen.value
+            code.value = "en"
+            rule.waitForIdle()
+            val en = seen.value
+            Log.i(tag, "RTL_DIR ar=$ar en=$en app_lang=ar sys_locale=$sys")
+            assertEquals("التطبيق العربي لازم يكون RTL مهما كانت لغة النظام", LayoutDirection.Rtl, ar)
+            assertEquals("التطبيق الإنجليزي لازم يكون LTR", LayoutDirection.Ltr, en)
+            Log.i(tag, "RTL_DIR ok=true ar=Rtl en=Ltr sys_locale=$sys")
+        } finally {
+            // من غير كده لغة التطبيق تفضل متغيّرة وتلوّث التيستات اللي بعدنا
+            LangMode.code = previous
+        }
     }
 }

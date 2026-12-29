@@ -53,6 +53,20 @@ class AlertSealTest {
 
     private val tag = "WanasAlertSeal"
 
+    private var previousLang: String? = null
+
+    /** التيست بيقيس اتجاه عربي — نثبّت لغة التطبيق بدل ما نعتمد على اللي كلاس تاني سابه. */
+    @org.junit.Before
+    fun forceArabic() {
+        previousLang = app.wanas.ui.LangMode.code
+        app.wanas.ui.LangMode.code = "ar"
+    }
+
+    @org.junit.After
+    fun restoreLang() {
+        previousLang?.let { app.wanas.ui.LangMode.code = it }
+    }
+
     private fun rgb(c: Long): Triple<Int, Int, Int> = Triple(
         ((c shr 16) and 0xFF).toInt(),
         ((c shr 8) and 0xFF).toInt(),
