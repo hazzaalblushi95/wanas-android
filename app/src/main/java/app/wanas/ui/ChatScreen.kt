@@ -1094,12 +1094,8 @@ private fun Bubble(
                 )
                 if (mine) {
                     Spacer(Modifier.width(4.dp))
-                    val label = when {
-                        m.read -> "اتقرأت"
-                        m.delivered -> "اتسلمت"
-                        else -> "اتبعتت"
-                    }
-                    val glyph = if (m.delivered || m.read) "\u2713\u2713" else "\u2713"
+                    val label = readTickLabel(m.read, m.delivered)
+                    val glyph = readTickGlyph(m.read, m.delivered)
                     if (m.read) {
                         // مقروءة = شارة معكوسة (خلفية بلون نص الفقاعة ونص بلون الفقاعة) — تبان في كل الثيمات
                         Box(
@@ -1139,3 +1135,14 @@ private fun ChatAction(label: String, description: String, onClick: () -> Unit) 
             .semantics { contentDescription = description },
     )
 }
+
+/** تسمية حالة الرسالة — دالة نقية عشان تتقاس لوحدها (بند ٢٥٤). */
+internal fun readTickLabel(read: Boolean, delivered: Boolean): String = when {
+    read -> "اتقرأت"
+    delivered -> "اتسلمت"
+    else -> "اتبعتت"
+}
+
+/** علامة الحالة: علامة واحدة = اتبعتت، علامتين = اتسلمت أو اتقرأت (بند ٢٥٤). */
+internal fun readTickGlyph(read: Boolean, delivered: Boolean): String =
+    if (delivered || read) "\u2713\u2713" else "\u2713"
