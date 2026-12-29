@@ -46,6 +46,9 @@ jobs:
           path: |
             release.png
             after-login.png
+            login.png
+            forgot.png
+            signup.png
             tab-*.png
             ui.xml
           if-no-files-found: warn

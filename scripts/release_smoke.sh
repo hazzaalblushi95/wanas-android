@@ -56,6 +56,48 @@ BLANK=$(awk -v m="$MEANOUT" 'BEGIN { print (m + 0 >= 0.985) ? "1" : "0" }')
 echo "RELEASE_BLANK=$BLANK"
 if [ "$BLANK" = "1" ]; then echo "RELEASE_VERDICT=blank_screen"; exit 1; fi
 
+# --- the three login buttons must actually do something (بلاغ عبدالله) ---
+adb shell screencap -p /sdcard/login.png
+adb pull /sdcard/login.png login.png >/dev/null 2>&1
+echo "RELEASE_LOGIN_PAGE bytes=$(stat -c%s login.png 2>/dev/null || echo 0)"
+
+if python3 scripts/ui_tap.py --by text --value "نسيت كلمة المرور؟" --wait 20; then
+  sleep 4
+  adb shell screencap -p /sdcard/forgot.png
+  adb pull /sdcard/forgot.png forgot.png >/dev/null 2>&1
+  FORGOT=$(python3 scripts/ui_header.py 2>/dev/null || echo ERR)
+  echo "RELEASE_LOGIN_FORGOT header=$FORGOT"
+  case "$FORGOT" in
+    *"استعادة"*|*"كلمة المرور"*) echo "RELEASE_LOGIN_FORGOT ok=1";;
+    *) echo "RELEASE_LOGIN_FORGOT ok=0"; FORGOT_DEAD=1;;
+  esac
+  python3 scripts/ui_tap.py --by text --value "رجوع" --wait 10 >/dev/null 2>&1 || true
+  sleep 3
+else
+  echo "RELEASE_LOGIN_FORGOT ok=0 reason=no_link"
+  FORGOT_DEAD=1
+fi
+
+if python3 scripts/ui_tap.py --by text --value "معندكش حساب؟ اعمل واحد" --wait 20; then
+  sleep 4
+  adb shell screencap -p /sdcard/signup.png
+  adb pull /sdcard/signup.png signup.png >/dev/null 2>&1
+  if python3 scripts/ui_tap.py --by text --value "اسم المستخدم" --check; then
+    echo "RELEASE_LOGIN_SIGNUP ok=1"
+  else
+    echo "RELEASE_LOGIN_SIGNUP ok=0 reason=no_username_field"
+    SIGNUP_DEAD=1
+  fi
+  python3 scripts/ui_tap.py --by text --value "عندك حساب؟ سجّل دخول" --wait 10 >/dev/null 2>&1 || true
+  sleep 3
+else
+  echo "RELEASE_LOGIN_SIGNUP ok=0 reason=no_switch"
+  SIGNUP_DEAD=1
+fi
+if [ "${FORGOT_DEAD:-0}" = "1" ] || [ "${SIGNUP_DEAD:-0}" = "1" ]; then
+  echo "RELEASE_VERDICT=login_links_dead"; exit 1
+fi
+
 # --- the release build opens on the login screen: sign in with the QA account
 #     (the same one every other CI check in this repo uses) so the tab bar exists ---
 if python3 scripts/ui_tap.py --by text --value "دخول" --check; then
