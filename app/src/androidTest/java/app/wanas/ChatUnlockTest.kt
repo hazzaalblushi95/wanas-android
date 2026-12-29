@@ -180,9 +180,11 @@ class ChatUnlockTest {
     fun theBiometricGateDecidesInAllThreeStates() { runBlocking {
         val ok = FakeGate(BioOutcome.Succeeded, hw = true, enrolled = true)
         assertEquals("نجحت وفيه PIN → فتح", ChatUnlock.Step.Unlocked, ChatUnlockFlow.run(ok, hasPin = true, title = "أحمد"))
-        assertEquals("نجحت ومفيش PIN → فتح", ChatUnlock.Step.Unlocked, ChatUnlockFlow.run(ok, hasPin = false, title = "أحمد"))
-        assertEquals("البرومبت اتعرض", 1, ok.asked)
+        assertEquals("البرومبت اتعرض مرة", 1, ok.asked)
         assertEquals("عنوان البرومبت = عنوان المحادثة", "أحمد", ok.lastTitle)
+        val okNoPin = FakeGate(BioOutcome.Succeeded, hw = true, enrolled = true)
+        assertEquals("نجحت ومفيش PIN → فتح", ChatUnlock.Step.Unlocked, ChatUnlockFlow.run(okNoPin, hasPin = false, title = "أحمد"))
+        assertEquals("البرومبت اتعرض مرة", 1, okNoPin.asked)
 
         val failed = FakeGate(BioOutcome.Failed, hw = true, enrolled = true)
         assertEquals("فشلت وفيه PIN → اطلب الـPIN", ChatUnlock.Step.AskPin(ChatUnlock.SUB), ChatUnlockFlow.run(failed, hasPin = true, title = "أحمد"))

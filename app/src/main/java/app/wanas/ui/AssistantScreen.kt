@@ -40,7 +40,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private data class AiTurn(val mine: Boolean, val text: String, val image: android.graphics.Bitmap? = null)
+private data class AiTurn(
+    val mine: Boolean,
+    val text: String,
+    val image: android.graphics.Bitmap? = null,
+    val video: String? = null,
+)
 
 /** مساعد ونس — بيستخدم دالة ai-chat اللي على السيرفر (نفس اللي التطبيق الحالي بيستخدمها). */
 @Composable
@@ -133,6 +138,13 @@ fun AssistantScreen(client: SupabaseClient, onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             horizontalArrangement = if (t.mine) Arrangement.Start else Arrangement.End,
                         ) {
+                            if (t.video != null) {
+                                // بند ٢٩: فيديو في فقاعة المساعد — نفس مشغّل RN (عناصر تحكم النظام، contain)
+                                Box(Modifier.testTag("assistant-video")) {
+                                    ChatVideoView(url = t.video)
+                                }
+                                return@Row
+                            }
                             if (t.image != null) {
                                 androidx.compose.foundation.Image(
                                     bitmap = t.image.asImageBitmap(),

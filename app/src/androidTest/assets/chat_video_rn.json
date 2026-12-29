@@ -1,0 +1,15 @@
+{
+  "numbers": {
+    "width": 250,
+    "ratioNum": 9,
+    "ratioDen": 16,
+    "extraHeight": 40,
+    "radius": 14
+  },
+  "colors": {
+    "box": "#000"
+  },
+  "fit": "contain",
+  "nativeControls": true,
+  "pictureInPictureAllowed": false
+}
