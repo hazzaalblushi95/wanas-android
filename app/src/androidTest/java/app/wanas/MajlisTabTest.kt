@@ -42,13 +42,41 @@ class MajlisTabTest {
     @After
     fun cleanUp() {
         Nav.open = null
-        // التنظيف جزء من الران: أي مجلس التست عمله بيتشال في الآخر
         runCatching {
             val c = SupabaseClient(ctx)
-            if (c.hasSession) {
-                c.rooms().filter { it.title.startsWith("TST-") }.forEach { c.deleteCouncil(it.id) }
-            }
+            if (!c.hasSession) return@runCatching
+            // الاكتشاف بالبادئة، والحذف بالمعرّف واحد واحد، وبقراءة قبل وبعد
+            val found = c.rooms().filter { it.title.startsWith("TST-") }
+            found.forEach { Log.i(tag, "MAJLIS_SWEEP id=${it.id} title=${it.title}") }
+            found.forEach { c.deleteCouncil(it.id) }
+            val still = c.rooms().count { it.title.startsWith("TST-") }
+            Log.i(tag, "MAJLIS_SWEEP found=${found.size} still=$still")
         }
+    }
+
+    /**
+     * المجلس الأصلي «مجلس تجريبي (سكلتون)» اتمسح بالغلط في تست سابق.
+     * بنعيد إنشاؤه مرة واحدة لو مش موجود — بالعنوان بالظبط، وبس لو مفيش ولا واحد بالاسم ده.
+     */
+    @Test
+    fun theOriginalQaCouncilExists() {
+        val client = client()
+        val existing = runCatching { client.rooms().filter { it.title == "مجلس تجريبي (سكلتون)" } }
+            .getOrDefault(emptyList())
+        Log.i(tag, "MAJLIS_RESTORE existing=${existing.size} ids=${existing.map { it.id }}")
+        if (existing.isEmpty()) {
+            val id = client.createCouncil(
+                title = "مجلس تجريبي (سكلتون)",
+                topic = "اختبار السكلتون",
+                category = null,
+            )
+            Log.i(tag, "MAJLIS_RESTORE created=$id")
+            assertTrue("المجلس الأصلي لازم يترجع", id != null)
+        }
+        val after = runCatching { client.rooms().count { it.title == "مجلس تجريبي (سكلتون)" } }
+            .getOrDefault(0)
+        Log.i(tag, "MAJLIS_RESTORE ok=${after == 1} count=$after")
+        assertTrue("لازم يكون فيه مجلس أصلي واحد بالاسم ده", after == 1)
     }
 
     /** المجلس اللي التست بيشتغل عليه: موجود، أو بيتعمل باسم TST- ويتشال في الآخر. */
