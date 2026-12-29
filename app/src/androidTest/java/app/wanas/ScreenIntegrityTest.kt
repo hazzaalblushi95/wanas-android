@@ -82,7 +82,10 @@ class ScreenIntegrityTest {
         val remixes = runCatching { client.remixRequests() }.getOrDefault(emptyList())
         val thanks = runCatching { client.thankCards() }.getOrDefault(emptyList())
         val stats = runCatching { client.creatorStats() }.getOrNull()
-        val reports = runCatching { client.contentReports() + client.councilReports() }.getOrDefault(emptyList())
+        val reports = runCatching {
+            client.contentReports().mapNotNull { it.reason?.take(8)?.takeIf { t -> t.isNotBlank() } } +
+                client.councilReports().mapNotNull { it.reason?.take(8)?.takeIf { t -> t.isNotBlank() } }
+        }.getOrDefault(emptyList<String>())
         return listOf(
             Screen("public-stories", "/public-stories", true, { c -> c.publicStories(limit = 20).size }, { _ -> publicStories.mapNotNull { it.caption?.take(8)?.takeIf { t -> t.isNotBlank() } } }),
             Screen("starred", "/starred", true, { c -> c.starred().size }, { _ -> starred.mapNotNull { it.body.take(10).takeIf { t -> t.isNotBlank() } } }),
@@ -93,7 +96,7 @@ class ScreenIntegrityTest {
             Screen("remix", "/remix", true, { c -> c.remixRequests().size }),
             Screen("thank-card", "/thank-card", true, { c -> c.thankCards().size }, { _ -> thanks.mapNotNull { it.message.take(8).takeIf { t -> t.isNotBlank() } } }),
             Screen("creator", "/creator", true, { _ -> if (stats == null) 0 else 1 }),
-            Screen("moderation", "/moderation", true, { c -> c.contentReports().size + c.councilReports().size + c.modCases().size }, { _ -> reports.mapNotNull { it.id.take(6) } }),
+            Screen("moderation", "/moderation", true, { c -> c.contentReports().size + c.councilReports().size + c.modCases().size }, { _ -> reports }),
         )
     }
 
@@ -183,7 +186,8 @@ class ScreenIntegrityTest {
                 Thread.sleep(700)
                 rule.waitForIdle()
                 distinct = visibleTexts().distinct()
-                expectOk = candidates.isEmpty() || candidates.any { c -> distinct.any { t -> t.contains(c) } }
+                // القايمة الفاضية مش دليل نجاح: لو الشاشة محتاجة صفوف من السيرفر ومفيش ولا مرشّح، تبقى فاشلة.
+                expectOk = if (candidates.isEmpty()) !s.needsData else candidates.any { c -> distinct.any { t -> t.contains(c) } }
                 val hasPh = distinct.any { t -> placeholderTexts.any { t.contains(it) } }
                 val onlyEmpty = distinct.isNotEmpty() && distinct.all { t -> emptyTexts.any { t.contains(it) } || t.length < 4 }
                 if (distinct.size >= 3 && expectOk && !hasPh && !onlyEmpty) break
@@ -196,6 +200,7 @@ class ScreenIntegrityTest {
             val dataOk = !s.needsData || data > 0
             val ok = contentOk && dataOk && rtl && actionErr.isEmpty()
             if (actionErr.isNotEmpty()) Log.i(tag, "SCREEN_ACTION_FAILED slug=" + s.slug + " err=" + actionErr)
+            if (s.needsData && candidates.isEmpty()) Log.i(tag, "SCREEN_EXPECT_EMPTY slug=" + s.slug + " reason=no-server-rows")
             val bytes = shoot(s.slug)
 
             Log.i(
