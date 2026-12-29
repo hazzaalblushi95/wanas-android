@@ -16,7 +16,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -31,16 +34,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * فحص نزاهة الشاشات — الدفعة الأولى (١٠ شاشات بالأهمية للمستخدم).
+ * فحص نزاهة الشاشات — الدفعة الأولى (١١ شاشة: الموجز الأول، وبعده المحادثات والباقي).
  *
- * لكل شاشة: بتفتح بالراوت الحقيقي على جلسة QA مسجّلة الدخول، وبتتقاس:
- * ١) مفيش placeholder (لا NotReadyScreen ولا «قيد التنفيذ» ولا «قريبًا»).
- * ٢) فيه محتوى حقيقي على الشجرة (نصوص غير نصوص الهيدر/الرجوع) — والحالة الفاضية مش نجاح.
- * ٣) الداتا اللي الشاشة بتقراها موجودة فعلًا على السيرفر (نفس استدعاءات العميل).
+ * لكل شاشة:
+ * ١) بتفتح بالراوت الحقيقي على جلسة QA مسجّلة الدخول.
+ * ٢) مفيش placeholder (لا NotReadyScreen ولا «قيد التنفيذ» ولا «قريبًا»).
+ * ٣) محتوى حقيقي: نصوص على الشجرة + **نص من صف حقيقي على السيرفر لازم يبان**.
+ *    الحالة الفاضية أو السبينر مش نجاح.
  * ٤) الاتجاه RTL.
- * ٥) لقطة PNG باسم الشاشة في مجلد files/screens.
+ * ٥) لقطة PNG باسمها في المعرض، والسكربت بيسحبها وبيتحقق من حجمها.
  *
- * الماركر: SCREEN_<slug> ok=true nodes=N data=D rtl=1
+ * الماركر: SCREEN_<slug> ok=true nodes=N data=D rtl=1 expect=1 shot=<bytes>
  */
 @RunWith(AndroidJUnit4::class)
 class ScreenIntegrityTest {
@@ -54,43 +58,56 @@ class ScreenIntegrityTest {
     private fun arg(k: String) = InstrumentationRegistry.getArguments().getString(k) ?: ""
 
     private val placeholderTexts = listOf("قيد التنفيذ", "قريبًا", "قريبا", "مبنعرضش حاجة ناقصة")
-    private val emptyTexts = listOf("مفيش", "مفيش حاجة", "لا يوجد", "تعذّر", "خطأ", "حصل خطأ")
+    private val emptyTexts = listOf("مفيش", "لا يوجد", "تعذّر", "خطأ", "حصل خطأ")
 
-    /** شاشة في الدفعة: الراوت اللي بيتفتح، واسمها في الماركر، والتحقق من داتا السيرفر. */
     private data class Screen(
         val slug: String,
         val route: String,
         val needsData: Boolean,
         val probe: (SupabaseClient) -> Int,
-        /** نص من صف حقيقي على السيرفر لازم يظهر في الشجرة — أقوى دليل إن الشاشة بتعرض داتا مش حالة فاضية. */
-        val expect: (SupabaseClient) -> String = { _ -> "" },
+        /** نصوص من صفوف حقيقية على السيرفر — واحد منها لازم يظهر في الشجرة. */
+        val candidates: (SupabaseClient) -> List<String> = { emptyList() },
+        /** خطوة إضافية على الشاشة قبل القياس (زي كتابة بحث). */
+        val action: () -> Unit = {},
     )
 
     private fun batch(client: SupabaseClient): List<Screen> {
         val me = client.profile()
         val myId = me?.id ?: ""
         val myName = me?.displayName ?: me?.username ?: ""
-        val firstConv = runCatching { client.conversations().firstOrNull() }.getOrNull()
-        val firstPeer = firstConv?.peerId ?: myId
-        val peerName = firstConv?.name ?: ""
+        val feed = runCatching { client.feed(limit = 10) }.getOrDefault(emptyList())
+        val feedTexts = feed.mapNotNull { it.body.take(12).takeIf { t -> t.isNotBlank() } } +
+            feed.mapNotNull { it.authorName.take(8).takeIf { t -> t.isNotBlank() } }
+        val conv = runCatching { client.conversations().firstOrNull() }.getOrNull()
+        val notifs = runCatching { client.notifications() }.getOrDefault(emptyList())
+        val notifTexts = notifs.take(5).flatMap { listOfNotNull(it.text.take(10).takeIf { t -> t.isNotBlank() }, it.actorName?.take(8)) }
         val firstRoom = runCatching { client.rooms().firstOrNull()?.id }.getOrNull() ?: "none"
-        val firstPost = runCatching { client.feed(limit = 10).firstOrNull() }.getOrNull()
-        val postBody = firstPost?.body?.take(18) ?: ""
-        val firstNotif = runCatching { client.notifications().firstOrNull() }.getOrNull()
-        val notifText = firstNotif?.text?.take(14) ?: ""
+        val q = myName.ifBlank { "ونس" }
+        val searchHits = runCatching { client.searchPosts(q).take(3).mapNotNull { it.title.take(10).takeIf { t -> t.isNotBlank() } } }
+            .getOrDefault(emptyList())
         return listOf(
             // الموجز أول — أهم شاشة: هيكل التطبيق الحقيقي بيبدأ على تاب الموجز
-            Screen("feed", "SHELL", true, { c -> c.feed(limit = 10).size }, { _ -> postBody }),
-            Screen("chat", "/chat/" + firstPeer, true, { c -> c.conversations().size }, { _ -> peerName }),
-            Screen("user", "/user/" + myId, true, { c -> if (c.profileById(myId) != null) 1 else 0 }, { _ -> myName }),
+            Screen("feed", "SHELL", true, { c -> c.feed(limit = 10).size }, { _ -> feedTexts }),
+            Screen("chat", "/chat/" + (conv?.peerId ?: myId), true, { c -> c.conversations().size }, { _ -> listOfNotNull(conv?.name) }),
+            Screen("user", "/user/" + myId, true, { c -> if (c.profileById(myId) != null) 1 else 0 }, { _ -> listOf(myName) }),
             Screen("profile-settings", "/profile-settings", false, { _ -> 1 }),
-            Screen("notifications", "/notifications", true, { c -> c.notifications().size }, { _ -> notifText }),
+            Screen("notifications", "/notifications", true, { c -> c.notifications().size }, { _ -> notifTexts }),
             Screen("settings", "/settings", false, { _ -> 1 }),
             Screen("settings-media", "/settings-media", false, { _ -> 1 }),
-            Screen("discover", "/discover", true, { c -> c.feed(limit = 10).size }, { _ -> postBody }),
+            Screen(
+                "discover", "/discover", true,
+                { c -> c.searchPosts(q).size },
+                { _ -> searchHits },
+                {
+                    runCatching {
+                        rule.onNodeWithContentDescription("خانة بحث اكتشف").performTextInput(q)
+                        rule.onNodeWithContentDescription("ابدأ البحث").performClick()
+                    }
+                },
+            ),
             Screen("stories", "/stories", true, { c -> if (myId.isEmpty()) 0 else c.storiesOf(myId).size }),
             Screen("council", "/council/" + firstRoom, true, { c -> c.rooms().size }),
-            Screen("account", "/account", true, { c -> if (c.profile() != null) 1 else 0 }, { _ -> myName }),
+            Screen("account", "/account", true, { c -> if (c.profile() != null) 1 else 0 }, { _ -> listOf(myName) }),
         )
     }
 
@@ -107,12 +124,41 @@ class ScreenIntegrityTest {
         return out
     }
 
+    private fun shoot(slug: String): Long {
+        return try {
+            val name = "screen-" + slug + ".png"
+            val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+            ctx.contentResolver.delete(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                MediaStore.Images.Media.DISPLAY_NAME + "=?",
+                arrayOf(name),
+            )
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/wanas")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: return 0L
+            ctx.contentResolver.openOutputStream(uri)?.use { out ->
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            values.clear()
+            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            ctx.contentResolver.update(uri, values, null, null)
+            ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().size.toLong() } ?: 0L
+        } catch (t: Throwable) {
+            Log.w(tag, "shot failed " + slug + ": " + t.message)
+            0L
+        }
+    }
+
     @Test
     fun theScreensShowRealData() {
         val client = SupabaseClient(ctx)
         if (!client.hasSession) {
-            val ok = client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess
-            assertTrue("دخول QA", ok)
+            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
         }
         val screens = batch(client)
         var current by mutableStateOf<String?>(null)
@@ -138,60 +184,31 @@ class ScreenIntegrityTest {
         var failed = 0
         for (s in screens) {
             val data = runCatching { s.probe(client) }.getOrDefault(-1)
+            val candidates = runCatching { s.candidates(client) }.getOrDefault(emptyList()).filter { it.isNotBlank() }
             current = s.route
             rule.waitForIdle()
-            // بنستنى المحتوى يوصل من السيرفر (التحميل غير متزامن جوه الشاشة)
-            var nodes = 0
+            runCatching { s.action() }
+
+            var distinct: List<String> = emptyList()
+            var expectOk = false
             var tries = 0
-            while (tries < 20) {
-                Thread.sleep(500)
+            while (tries < 30) {
+                Thread.sleep(700)
                 rule.waitForIdle()
-                val texts = visibleTexts()
-                nodes = texts.distinct().size
-                val hasPh = texts.any { t -> placeholderTexts.any { t.contains(it) } }
-                val onlyEmpty = texts.isNotEmpty() && texts.all { t -> emptyTexts.any { t.contains(it) } || t.length < 4 }
-                if (nodes >= 3 && !hasPh && !onlyEmpty) break
+                distinct = visibleTexts().distinct()
+                expectOk = candidates.isEmpty() || candidates.any { c -> distinct.any { t -> t.contains(c) } }
+                val hasPh = distinct.any { t -> placeholderTexts.any { t.contains(it) } }
+                val onlyEmpty = distinct.isNotEmpty() && distinct.all { t -> emptyTexts.any { t.contains(it) } || t.length < 4 }
+                if (distinct.size >= 3 && expectOk && !hasPh && !onlyEmpty) break
                 tries++
             }
 
-            val distinct = visibleTexts().distinct()
             val hasPlaceholder = distinct.any { t -> placeholderTexts.any { t.contains(it) } }
             val onlyEmpty = distinct.isNotEmpty() && distinct.all { t -> emptyTexts.any { t.contains(it) } || t.length < 4 }
-            val expected = runCatching { s.expect(client) }.getOrDefault("")
-            val expectedOk = expected.isBlank() || distinct.any { t -> t.contains(expected) }
-            val contentOk = distinct.size >= 3 && !hasPlaceholder && !onlyEmpty && expectedOk
+            val contentOk = distinct.size >= 3 && !hasPlaceholder && !onlyEmpty && expectOk
             val dataOk = !s.needsData || data > 0
             val ok = contentOk && dataOk && rtl
-
-            // لقطة بالاسم في المعرض (زي باقي لقطات البنود) — gradle بيلغي تثبيت التطبيق بعد الاختبار
-            var bytes = 0L
-            try {
-                val name = "screen-" + s.slug + ".png"
-                val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
-                ctx.contentResolver.delete(
-                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                    MediaStore.Images.Media.DISPLAY_NAME + "=?",
-                    arrayOf(name),
-                )
-                val values = ContentValues().apply {
-                    put(MediaStore.Images.Media.DISPLAY_NAME, name)
-                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/wanas")
-                    put(MediaStore.Images.Media.IS_PENDING, 1)
-                }
-                val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                if (uri != null) {
-                    ctx.contentResolver.openOutputStream(uri)?.use { out ->
-                        bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
-                    }
-                    values.clear()
-                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                    ctx.contentResolver.update(uri, values, null, null)
-                    bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().size.toLong() } ?: 0L
-                }
-            } catch (t: Throwable) {
-                Log.w(tag, "shot failed " + s.slug + ": " + t.message)
-            }
+            val bytes = shoot(s.slug)
 
             Log.i(
                 tag,
@@ -199,9 +216,9 @@ class ScreenIntegrityTest {
                     " nodes=" + distinct.size + " data=" + data + " rtl=" + (if (rtl) 1 else 0) +
                     " placeholder=" + (if (hasPlaceholder) 1 else 0) +
                     " onlyEmpty=" + (if (onlyEmpty) 1 else 0) +
-                    " expect=" + (if (expectedOk) 1 else 0) +
+                    " expect=" + (if (expectOk) 1 else 0) +
                     " shot=" + bytes +
-                    " sample=" + distinct.take(3).joinToString(" | ").take(120),
+                    " sample=" + distinct.take(3).joinToString(" | ").take(110),
             )
             if (ok) done++ else failed++
         }
