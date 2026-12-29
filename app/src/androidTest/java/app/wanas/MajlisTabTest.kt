@@ -47,7 +47,10 @@ class MajlisTabTest {
         if (!client.hasSession) {
             assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
         }
-        rule.activityRule.scenario.recreate()
+        // إعادة الإنشاء لازم تكون على الـmain thread، وإلا الشاشة بتفضل فاضية
+        rule.activityRule.scenario.onActivity { it.recreate() }
+        rule.waitForIdle()
+        Thread.sleep(3000)
         rule.passRulesGateIfShown()
 
         assertTrue(
