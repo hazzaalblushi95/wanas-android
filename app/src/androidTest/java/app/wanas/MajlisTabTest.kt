@@ -249,4 +249,38 @@ class MajlisTabTest {
         assertTrue("نص الزرار لازم يطابق قاعدة RN", label)
         Log.i(tag, "MAJLIS_ACTION ok=true buttons=$actions")
     }
+
+    /** كارت المجلس المباشر: يظهر لو فيه مجلس مباشر، ويغيب لو مفيش — والحالتين متقاسين. */
+    @Test
+    fun theHeroCardFollowsTheLiveRoom() {
+        val client = SupabaseClient(ctx)
+        if (!client.hasSession) {
+            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val all = runCatching { client.rooms() }.getOrDefault(emptyList())
+        assertTrue("محتاج مجلس واحد على الأقل", all.isNotEmpty())
+        val live = all.firstOrNull { it.live || it.status == "live" }
+
+        rule.setContent {
+            WanasTheme {
+                WanasDirection { MajlisTab(client = client) }
+            }
+        }
+        val deadline = System.currentTimeMillis() + 40_000
+        var rows = 0
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            rows = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true)).fetchSemanticsNodes().size +
+                rule.onAllNodes(hasContentDescription("المجلس المباشر")).fetchSemanticsNodes().size
+            if (rows > 0) break
+            Thread.sleep(500)
+        }
+        val heroShown = rule.onAllNodes(hasContentDescription("المجلس المباشر")).fetchSemanticsNodes().isNotEmpty()
+        val joinShown = rule.onAllNodes(hasContentDescription("انضم")).fetchSemanticsNodes().isNotEmpty()
+        val stateShown = rule.onAllNodes(hasContentDescription("حالة المجلس المباشر")).fetchSemanticsNodes().isNotEmpty()
+        val ok = if (live != null) heroShown && joinShown && stateShown else !heroShown
+        Log.i(tag, "MAJLIS_HERO ok=$ok live=${live != null} hero=$heroShown join=$joinShown state=$stateShown")
+        assertTrue("كارت المباشر لازم يطابق وجود مجلس مباشر في السيرفر", ok)
+        Log.i(tag, "MAJLIS_HERO ok=true live=${live != null}")
+    }
 }

@@ -123,7 +123,10 @@ fun MajlisTab(client: SupabaseClient) {
                     textAlign = TextAlign.Center,
                 )
             }
-            else -> LazyColumn(
+            else -> {
+                val hero = shown.firstOrNull { it.live || it.status == "live" }
+                val rest = if (hero == null) shown else shown.filter { it.id != hero.id }
+                LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .semantics { contentDescription = "قائمة المجالس" },
@@ -140,7 +143,11 @@ fun MajlisTab(client: SupabaseClient) {
                             .semantics { contentDescription = "قسم المجالس" },
                     )
                 }
-                items(shown, key = { it.id }) { room -> MajlisRow(room) }
+                if (hero != null) {
+                    item(key = "hero") { MajlisHero(hero) }
+                }
+                items(rest, key = { it.id }) { room -> MajlisRow(room) }
+                }
             }
         }
     }
@@ -219,6 +226,54 @@ private fun MajlisRow(room: MajlisRoom) {
                 color = c.muted,
                 fontSize = 11.sp,
             )
+        }
+    }
+}
+
+
+/** كارت المجلس المباشر — نفس نصوص RN: «مباشر · N مستمع» · العنوان · «انضم». */
+@Composable
+private fun MajlisHero(room: MajlisRoom) {
+    val g = androidx.compose.ui.graphics.Color
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(g(0xFF7B47E0), g(0xFF4B2A8C), g(0xFF2A1763)),
+                ),
+            )
+            .clickable { Nav.to("/council/" + room.id) }
+            .semantics { contentDescription = "المجلس المباشر" }
+            .padding(16.dp),
+    ) {
+        Column {
+            Text(
+                "مباشر · " + room.listeners + " مستمع",
+                style = MaterialTheme.typography.bodySmall,
+                color = g(0xFFFFD84D),
+                modifier = Modifier.semantics { contentDescription = "حالة المجلس المباشر" },
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                room.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = g(0xFFFFFFFF),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(g(0x33FFFFFF))
+                    .padding(horizontal = 18.dp, vertical = 8.dp)
+                    .semantics { contentDescription = "انضم" },
+            ) {
+                Text("انضم", style = MaterialTheme.typography.bodySmall, color = g(0xFFFFFFFF))
+            }
         }
     }
 }
