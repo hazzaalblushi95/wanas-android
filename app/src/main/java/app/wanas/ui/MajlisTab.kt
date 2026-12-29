@@ -204,11 +204,21 @@ private fun MajlisRow(room: MajlisRoom) {
             )
         }
         Spacer(Modifier.width(8.dp))
-        Text(
-            "${room.listeners} مستمع",
-            style = MaterialTheme.typography.bodySmall,
-            color = c.muted,
-            fontSize = 11.sp,
-        )
+        Column(horizontalAlignment = Alignment.End) {
+            // زرار الكارت بنص RN: «تذكير» للمجدول و«ادخل» للمتاح
+            Text(
+                if (room.status == "scheduled") "تذكير" else "ادخل",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.goldText,
+                modifier = Modifier.semantics { contentDescription = "زرار المجلس" },
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                "${room.listeners} مستمع",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+                fontSize = 11.sp,
+            )
+        }
     }
 }

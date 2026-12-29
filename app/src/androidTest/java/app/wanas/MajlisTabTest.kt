@@ -216,4 +216,37 @@ class MajlisTabTest {
         assertTrue("عنوان القسم لازم يطابق نص RN", titleShown)
         Log.i(tag, "MAJLIS_SECTION ok=true")
     }
+
+    /** زرار الكارت بنص RN: «ادخل» للمتاح و«تذكير» للمجدول. */
+    @Test
+    fun theCardActionMatchesRn() {
+        val client = SupabaseClient(ctx)
+        if (!client.hasSession) {
+            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val all = runCatching { client.rooms() }.getOrDefault(emptyList())
+        assertTrue("محتاج مجلس واحد على الأقل", all.isNotEmpty())
+        val expected = if (all.any { it.status == "scheduled" }) "تذكير" else "ادخل"
+
+        rule.setContent {
+            WanasTheme {
+                WanasDirection { MajlisTab(client = client) }
+            }
+        }
+        var rows = 0
+        val deadline = System.currentTimeMillis() + 40_000
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            rows = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true)).fetchSemanticsNodes().size
+            if (rows > 0) break
+            Thread.sleep(500)
+        }
+        assertTrue("القائمة لازم تبان", rows > 0)
+        val actions = rule.onAllNodes(hasContentDescription("زرار المجلس")).fetchSemanticsNodes().size
+        val label = rule.onAllNodes(hasText(expected, substring = true)).fetchSemanticsNodes().isNotEmpty()
+        Log.i(tag, "MAJLIS_ACTION ok=${actions == rows && label} buttons=$actions rows=$rows expected=$expected")
+        assertTrue("كل كارت لازم يكون معاه زرار", actions == rows)
+        assertTrue("نص الزرار لازم يطابق قاعدة RN", label)
+        Log.i(tag, "MAJLIS_ACTION ok=true buttons=$actions")
+    }
 }
