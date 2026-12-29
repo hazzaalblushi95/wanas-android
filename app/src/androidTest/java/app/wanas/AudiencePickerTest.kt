@@ -166,4 +166,51 @@ class AudiencePickerTest {
         assertTrue("شيت «مين يشوف» لازم يبان (فرق=$changed)", changed > before.width * before.height / 20)
         Log.i(tag, "AUDIENCE_IN_POST ok=true chip=1 diff=$changed")
     }
+
+    /**
+     * الكتابة الحقيقية على السيرفر بجلسة QA (أمر main): بوست بجمهور محدود و`expires_at`،
+     * قراءة رجوع من `posts`، صفوف `post_audience_members`، وبعدها تنضيف.
+     */
+    @Test
+    fun theAudienceAndExpiryAreReallySavedToTheServer() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val client = SupabaseClient(ctx)
+        if (!client.hasSession) {
+            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val me = client.profile()?.id
+        assertTrue("معرّف حساب QA", me != null && me.isNotEmpty())
+        val friends = runCatching { client.friendIds() }.getOrDefault(emptyList())
+        val audience = friends.take(2).ifEmpty { listOf(me!!) }.distinct()
+        val expires = AudiencePicker.expiryToIso(System.currentTimeMillis(), Expiry.h24)
+        assertTrue("تاريخ الاختفاء", expires != null)
+        Log.i(tag, "AUDIENCE_SAVE plan people=" + audience.size + " from=" + (if (friends.isEmpty()) "self" else "friends") + " expires=" + expires)
+
+        val created = client.createPostReturningId(
+            body = "QA audience " + System.currentTimeMillis(),
+            audience = audience,
+            expiresAt = expires,
+        )
+        assertTrue("البوست لازم يتكتب", created != null && created.isNotEmpty())
+        val postId = created!!
+        val storedExpires = client.postField(postId, "expires_at")
+        val rows = client.postAudienceIds(postId)
+        val cleaned = client.deletePostRow(postId)
+        val gone = client.postField(postId, "expires_at") == null
+        Log.i(
+            tag,
+            "AUDIENCE_SAVE stored=" + storedExpires + " rows=" + (rows?.size ?: -1) + " cleaned=" + cleaned + " gone=" + gone,
+        )
+        assertTrue("expires_at لازم يتخزن", storedExpires != null && storedExpires!!.take(16) == expires!!.take(16))
+        assertEquals("صف لكل شخص في الجمهور", audience.size, rows?.size ?: -1)
+        assertEquals("الجمهور اللي اتكتب", audience.toSet(), rows!!.toSet())
+        assertTrue("تنضيف البوست", cleaned && gone)
+        Log.i(
+            tag,
+            "AUDIENCE_SAVE ok=true expires=1 rows=" + audience.size + " readback=1 cleaned=1",
+        )
+    }
+
+    private fun arg(k: String) = InstrumentationRegistry.getArguments().getString(k) ?: ""
+
 }

@@ -937,12 +937,25 @@ class SupabaseClient(context: Context) {
         audience: List<String> = emptyList(),
         /** بند ٢٣: وقت اختفاء البوست (ISO) أو null. */
         expiresAt: String? = null,
-    ): Boolean {
+    ): Boolean = createPostReturningId(body, sharedPostId, media, music, audience, expiresAt) != null
+
+    /**
+     * نفس `createPost` بس بترجّع معرّف البوست اللي اتكتب (أو null لو فشل).
+     * محتاجينه عشان صفوف الجمهور تتكتب على نفس البوست، وعشان نقدر نقرا اللي اتخزن فعلًا.
+     */
+    fun createPostReturningId(
+        body: String,
+        sharedPostId: String? = null,
+        media: List<PostMedia> = emptyList(),
+        music: JSONObject? = null,
+        audience: List<String> = emptyList(),
+        expiresAt: String? = null,
+    ): String? {
         if (!prefs.contains(KEY_TOKEN)) netLog("createPost", "no token in session")
-        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        val token = prefs.getString(KEY_TOKEN, null) ?: return null
         if (!prefs.contains(KEY_USER)) netLog("createPost", "no uid in session")
-        val uid = prefs.getString(KEY_USER, null) ?: return false
-        if (body.isBlank() && sharedPostId == null && media.isEmpty()) { netLog("createPost", "rejected locally: nothing to post"); return false }
+        val uid = prefs.getString(KEY_USER, null) ?: return null
+        if (body.isBlank() && sharedPostId == null && media.isEmpty()) { netLog("createPost", "rejected locally: nothing to post"); return null }
         return try {
             val payload = JSONObject()
                 .put("author_id", uid)
@@ -968,22 +981,26 @@ class SupabaseClient(context: Context) {
                 .addHeader("apikey", WanasConfig.SUPABASE_ANON)
                 .addHeader("Authorization", "Bearer $token")
                 .addHeader("Content-Type", "application/json")
-                .addHeader("Prefer", if (audience.isEmpty()) "return=minimal" else "return=representation")
+                .addHeader("Prefer", "return=representation")
                 .post(payload.toRequestBody(JSON))
                 .build()
             http.newCall(request).execute().use { r ->
-                if (!r.isSuccessful) return@use false
-                if (audience.isEmpty()) return@use true
+                val text = r.body?.string().orEmpty()
+                if (!r.isSuccessful) {
+                    netLog("createPost", "http=" + r.code + " " + text.take(200))
+                    return@use null
+                }
                 val postId = runCatching {
-                    val arr = org.json.JSONArray(r.body?.string().orEmpty())
+                    val arr = org.json.JSONArray(text)
                     if (arr.length() == 0) null else arr.getJSONObject(0).optString("id").takeIf { it.isNotEmpty() }
                 }.getOrNull()
                 if (postId == null) {
                     android.util.Log.w("WanasAudience", "AUDIENCE_SAVE ok=false reason=no_post_id")
-                    return@use true
+                    return@use postId
                 }
+                if (audience.isEmpty()) return@use postId
                 val rows = org.json.JSONArray()
-                audience.forEach { uid -> rows.put(JSONObject().put("post_id", postId).put("user_id", uid)) }
+                audience.forEach { member -> rows.put(JSONObject().put("post_id", postId).put("user_id", member)) }
                 val ins = Request.Builder()
                     .url("${WanasConfig.SUPABASE_URL}/rest/v1/post_audience_members")
                     .addHeader("apikey", WanasConfig.SUPABASE_ANON)
@@ -994,12 +1011,62 @@ class SupabaseClient(context: Context) {
                     .build()
                 val saved = runCatching { http.newCall(ins).execute().use { it.isSuccessful } }.getOrDefault(false)
                 android.util.Log.i("WanasAudience", "AUDIENCE_SAVE ok=" + saved + " rows=" + audience.size + " expires=" + (expiresAt ?: "none"))
-                true
+                postId
             }
         } catch (e: Exception) {
             netLog("createPost", "threw ${e.message}")
-            false
+            null
         }
+    }
+
+    /** قراءة عمود واحد من صف بوست — للتحقق إن اللي اتبعت اتخزن فعلًا. */
+    fun postField(postId: String, column: String): String? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        val request = Request.Builder()
+            .url("${WanasConfig.SUPABASE_URL}/rest/v1/posts?id=eq.$postId&select=$column")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .build()
+        return runCatching {
+            http.newCall(request).execute().use { r ->
+                if (!r.isSuccessful) return@use null
+                val arr = org.json.JSONArray(r.body?.string().orEmpty())
+                if (arr.length() == 0) null else arr.getJSONObject(0).optString(column).takeIf { it.isNotEmpty() && it != "null" }
+            }
+        }.getOrNull()
+    }
+
+    /** صفوف جمهور البوست من `post_audience_members` — null لو القراءة نفسها فشلت. */
+    fun postAudienceIds(postId: String): List<String>? {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return null
+        val request = Request.Builder()
+            .url("${WanasConfig.SUPABASE_URL}/rest/v1/post_audience_members?post_id=eq.$postId&select=user_id")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .addHeader("Authorization", "Bearer $token")
+            .build()
+        return runCatching {
+            http.newCall(request).execute().use { r ->
+                if (!r.isSuccessful) return@use null
+                val arr = org.json.JSONArray(r.body?.string().orEmpty())
+                (0 until arr.length()).map { arr.getJSONObject(it).optString("user_id") }.filter { it.isNotEmpty() }
+            }
+        }.getOrNull()
+    }
+
+    /** مسح بوست الاختبار وصفوف جمهوره — الاختبار ميسيبش أثر. */
+    fun deletePostRow(postId: String): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        fun del(path: String): Boolean = runCatching {
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/$path")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .delete()
+                .build()
+            http.newCall(request).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
+        del("post_audience_members?post_id=eq.$postId")
+        return del("posts?id=eq.$postId")
     }
 
     // ===================== بند ٢٨٤: الكريتور والأرباح =====================

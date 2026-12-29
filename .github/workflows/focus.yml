@@ -957,13 +957,13 @@ jobs:
             exit 0
           fi
           grep -a "AUDIENCE_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasAudience: //' | tail -6 || true
-          for m in "AUDIENCE_LABELS ok=true chips=3" "AUDIENCE_EXPIRY ok=true" "AUDIENCE_ROWS ok=true" "AUDIENCE_SHEET ok=true" "AUDIENCE_EMPTY ok=true" "AUDIENCE_IN_POST ok=true"; do
+          for m in "AUDIENCE_LABELS ok=true chips=3" "AUDIENCE_EXPIRY ok=true" "AUDIENCE_ROWS ok=true" "AUDIENCE_SHEET ok=true" "AUDIENCE_EMPTY ok=true" "AUDIENCE_IN_POST ok=true" "AUDIENCE_SAVE ok=true expires=1 rows=" "readback=1 cleaned=1"; do
             if ! grep -aq "$m" logcat-suite.txt; then
               echo "AUDIENCE_CHECK ok=false missing=$m"
               exit 1
             fi
           done
-          echo "AUDIENCE_CHECK ok=true labels=1 expiry=1 rows=1 sheet=1 empty=1"
+          echo "AUDIENCE_CHECK ok=true labels=1 expiry=1 rows=1 sheet=1 empty=1 saved=1 readback=1 cleaned=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
