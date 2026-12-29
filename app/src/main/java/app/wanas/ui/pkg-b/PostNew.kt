@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -73,6 +74,10 @@ fun PostNewScreen(client: SupabaseClient, onBack: () -> Unit) {
     var progress by remember { mutableIntStateOf(-1) }
     var note by remember { mutableStateOf<String?>(null) }
     var posted by remember { mutableStateOf(false) }
+    // بند ٢٣: «مين يشوف» — ناس معيّنين + اختفاء البوست
+    var audienceOpen by remember { mutableStateOf(false) }
+    var audienceIds by remember { mutableStateOf<List<String>>(emptyList()) }
+    var expiry by remember { mutableStateOf(app.wanas.data.Expiry.none) }
 
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(PostMedia.MAX),
@@ -80,6 +85,26 @@ fun PostNewScreen(client: SupabaseClient, onBack: () -> Unit) {
         if (uris.isNotEmpty()) picked = (picked + uris).take(PostMedia.MAX)
         android.util.Log.i("WanasPostB", "POST_NEW picked=" + picked.size)
     }
+
+    app.wanas.ui.AudiencePickerSheet(
+        visible = audienceOpen,
+        onClose = { audienceOpen = false },
+        selected = audienceIds,
+        onChange = { audienceIds = it },
+        expiry = expiry,
+        onExpiry = { expiry = it },
+        loadPeople = {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    client.friendIds().take(100).mapNotNull { fid ->
+                        client.profileById(fid)?.let { pr ->
+                            app.wanas.data.AudiencePerson(pr.id, pr.displayName ?: pr.username ?: "—")
+                        }
+                    }
+                }.getOrDefault(emptyList())
+            }
+        },
+    )
 
     BScreen(
         title = StringsB.s("newPost.title"),
@@ -130,7 +155,18 @@ fun PostNewScreen(client: SupabaseClient, onBack: () -> Unit) {
                                 }
                             }
                             withContext(Dispatchers.IO) {
-                                UploadQueue.enqueue(appCtx, body, null, prepared, itemId)
+                                UploadQueue.enqueue(
+                                    appCtx,
+                                    body,
+                                    null,
+                                    prepared,
+                                    itemId,
+                                    audience = audienceIds,
+                                    expiresAt = app.wanas.data.AudiencePicker.expiryToIso(
+                                        System.currentTimeMillis(),
+                                        expiry,
+                                    ),
+                                )
                                 UploadScheduler.schedule(appCtx)
                             }
                             val drained = withContext(Dispatchers.IO) {
@@ -206,6 +242,19 @@ fun PostNewScreen(client: SupabaseClient, onBack: () -> Unit) {
                         }
                         .padding(horizontal = 16.dp, vertical = 9.dp)
                         .semantics { contentDescription = "أرفق ميديا للبوست" },
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = if (audienceIds.isEmpty()) "مين يشوف" else "مين يشوف (" + arNum(audienceIds.size) + ")",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (audienceIds.isEmpty()) c.text else c.background,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (audienceIds.isEmpty()) c.surface2 else c.gold)
+                        .clickable(enabled = !busy) { audienceOpen = true }
+                        .padding(horizontal = 16.dp, vertical = 9.dp)
+                        .testTag("post-audience")
+                        .semantics { contentDescription = "مين يشوف البوست" },
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(

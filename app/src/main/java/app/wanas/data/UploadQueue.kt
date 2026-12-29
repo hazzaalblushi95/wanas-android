@@ -112,6 +112,9 @@ object UploadQueue {
         forcedId: String? = null,
         /** مرجع ريميكس ({remix_of, remix_credit}) — بيتحط في posts.music وقت النشر. */
         remix: JSONObject? = null,
+        /** بند ٢٣: ناس معيّنين + وقت الاختفاء — بيتنفذوا وقت النشر. */
+        audience: List<String> = emptyList(),
+        expiresAt: String? = null,
     ): String =
         synchronized(lock) {
             val items = read(ctx)
@@ -153,6 +156,8 @@ object UploadQueue {
                     .put("shared_post_id", sharedPostId)
                     .put("media", mediaArr)
                     .put("remix", remix ?: JSONObject.NULL)
+                    .put("audience", if (audience.isEmpty()) JSONObject.NULL else JSONArray(audience))
+                    .put("expires_at", expiresAt ?: JSONObject.NULL)
                     .put("created_at", System.currentTimeMillis())
                     .put("attempts", 0),
             )
@@ -348,7 +353,11 @@ object UploadQueue {
                 }
             }
             if (remixRef != null) Log.i(TAG, "remix_of=" + remixRef.optString("remix_of") + " id=$id")
-            val ok = client.createPost(body, shared, uploaded, finalMusic)
+            val aud = item.optJSONArray("audience")?.let { arr ->
+                (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { u -> u.isNotEmpty() } }
+            } ?: emptyList()
+            val exp = item.optString("expires_at").takeIf { it.isNotEmpty() && it != "null" }
+            val ok = client.createPost(body, shared, uploaded, finalMusic, aud, exp)
             if (ok) {
                 dropLocalFiles(item)
                 remaining.remove(item)

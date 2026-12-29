@@ -11,9 +11,11 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.AudiencePerson
+import app.wanas.data.SupabaseClient
 import app.wanas.data.AudiencePicker
 import app.wanas.data.Expiry
 import app.wanas.ui.AudiencePickerSheet
+import app.wanas.ui.pkg_b.PostNewScreen
 import app.wanas.ui.WanasDirection
 import app.wanas.ui.WanasTheme
 import org.json.JSONObject
@@ -130,5 +132,38 @@ class AudiencePickerTest {
         assertTrue("زرار تمام لسه موجود", rule.onAllNodesWithTag("audience-done").fetchSemanticsNodes().isNotEmpty())
         assertEquals("مفيش شرائح اخفاء", 0, listOf("none", "24h", "7d").count { rule.onAllNodesWithTag("audience-expiry-" + it).fetchSemanticsNodes().isNotEmpty() })
         Log.i(tag, "AUDIENCE_EMPTY ok=true empty=1 chips=0")
+    }
+
+    /** التوصيل الحقيقي: زر «مين يشوف» موجود في شاشة البوست، وبيفتح الشيت على الشاشة. */
+    @Test
+    fun thePostScreenHasTheAudienceChipAndItOpens() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val client = SupabaseClient(ctx)
+        rule.setContent {
+            WanasTheme {
+                WanasDirection {
+                    PostNewScreen(client = client, onBack = {})
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertEquals("زر «مين يشوف» في شاشة البوست", 1, rule.onAllNodesWithTag("post-audience").fetchSemanticsNodes().size)
+        val instr = InstrumentationRegistry.getInstrumentation()
+        val ui = instr.uiAutomation
+        val before = ui.takeScreenshot() ?: error("الشاشة مااتصورتش")
+        rule.onNodeWithTag("post-audience").performClick()
+        rule.waitForIdle()
+        Thread.sleep(900)
+        val after = ui.takeScreenshot() ?: error("الشاشة مااتصورتش بعد الفتح")
+        var changed = 0
+        if (before.width == after.width && before.height == after.height) {
+            val pa = IntArray(before.width * before.height)
+            val pb = IntArray(after.width * after.height)
+            before.getPixels(pa, 0, before.width, 0, 0, before.width, before.height)
+            after.getPixels(pb, 0, after.width, 0, 0, after.width, after.height)
+            for (i in pa.indices) if (pa[i] != pb[i]) changed++
+        }
+        assertTrue("شيت «مين يشوف» لازم يبان (فرق=$changed)", changed > before.width * before.height / 20)
+        Log.i(tag, "AUDIENCE_IN_POST ok=true chip=1 diff=$changed")
     }
 }

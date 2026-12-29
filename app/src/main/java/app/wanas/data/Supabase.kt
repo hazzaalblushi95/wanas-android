@@ -933,6 +933,10 @@ class SupabaseClient(context: Context) {
         sharedPostId: String? = null,
         media: List<PostMedia> = emptyList(),
         music: JSONObject? = null,
+        /** بند ٢٣: ناس معيّنين يشوفوا البوست — بيتحفظوا في post_audience_members بعد الإنشاء. */
+        audience: List<String> = emptyList(),
+        /** بند ٢٣: وقت اختفاء البوست (ISO) أو null. */
+        expiresAt: String? = null,
     ): Boolean {
         if (!prefs.contains(KEY_TOKEN)) netLog("createPost", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
@@ -953,17 +957,45 @@ class SupabaseClient(context: Context) {
                     }
                     // جودات الفيديو والغلاف (posts.music) — نفس اللي RN بيكتبه
                     if (music != null) put("music", music)
+                    if (expiresAt != null) put("expires_at", expiresAt)
                 }
                 .toString()
+            if (audience.isNotEmpty() || expiresAt != null) {
+                Log.i("WanasAudience", "AUDIENCE_PLAN rows=" + audience.size + " expires=" + (expiresAt ?: "none"))
+            }
             val request = Request.Builder()
                 .url("${WanasConfig.SUPABASE_URL}/rest/v1/posts")
                 .addHeader("apikey", WanasConfig.SUPABASE_ANON)
                 .addHeader("Authorization", "Bearer $token")
                 .addHeader("Content-Type", "application/json")
-                .addHeader("Prefer", "return=minimal")
+                .addHeader("Prefer", if (audience.isEmpty()) "return=minimal" else "return=representation")
                 .post(payload.toRequestBody(JSON))
                 .build()
-            http.newCall(request).execute().use { it.isSuccessful }
+            http.newCall(request).execute().use { r ->
+                if (!r.isSuccessful) return@use false
+                if (audience.isEmpty()) return@use true
+                val postId = runCatching {
+                    val arr = org.json.JSONArray(r.body?.string().orEmpty())
+                    if (arr.length() == 0) null else arr.getJSONObject(0).optString("id").takeIf { it.isNotEmpty() }
+                }.getOrNull()
+                if (postId == null) {
+                    Log.w("WanasAudience", "AUDIENCE_SAVE ok=false reason=no_post_id")
+                    return@use true
+                }
+                val rows = org.json.JSONArray()
+                audience.forEach { uid -> rows.put(JSONObject().put("post_id", postId).put("user_id", uid)) }
+                val ins = Request.Builder()
+                    .url("${WanasConfig.SUPABASE_URL}/rest/v1/post_audience_members")
+                    .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                    .addHeader("Authorization", "Bearer " + token)
+                    .addHeader("Content-Type", "application/json")
+                    .addHeader("Prefer", "return=minimal")
+                    .post(rows.toString().toRequestBody(JSON))
+                    .build()
+                val saved = runCatching { http.newCall(ins).execute().use { it.isSuccessful } }.getOrDefault(false)
+                Log.i("WanasAudience", "AUDIENCE_SAVE ok=" + saved + " rows=" + audience.size + " expires=" + (expiresAt ?: "none"))
+                true
+            }
         } catch (e: Exception) {
             netLog("createPost", "threw ${e.message}")
             false
