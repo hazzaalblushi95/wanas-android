@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Release-APK smoke: does the release build actually open, and do the five tabs navigate?
+# Runs inside reactivecircus/android-emulator-runner, which executes this file as one script.
+set -u
+APK=$(ls apk/*.apk 2>/dev/null | head -1)
+if [ -z "${APK:-}" ]; then echo "RELEASE_VERDICT=no_apk"; exit 1; fi
+echo "RELEASE_APK=$(basename "$APK") bytes=$(stat -c%s "$APK")"
+
+# --- toolchain: aapt2 is not always where ANDROID_HOME says ---
+AAPT=$(command -v aapt2 2>/dev/null || true)
+if [ -z "$AAPT" ]; then
+  for root in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/android-sdk"; do
+    [ -n "$root" ] || continue
+    cand=$(ls -d "$root"/build-tools/* 2>/dev/null | sort -V | tail -1)
+    if [ -n "$cand" ] && [ -x "$cand/aapt2" ]; then AAPT="$cand/aapt2"; break; fi
+  done
+fi
+if [ -z "$AAPT" ]; then AAPT=$(find / -type f -name aapt2 2>/dev/null | head -1); fi
+echo "RELEASE_AAPT=${AAPT:-none}"
+
+if [ -n "$AAPT" ]; then
+  ION=$("$AAPT" dump resources "$APK" 2>/dev/null | grep -c "ic_ion_" || true)
+  ART=$("$AAPT" dump resources "$APK" 2>/dev/null | grep -c "ic_art_" || true)
+else
+  ION=-1; ART=-1
+fi
+echo "RELEASE_ION_ICONS=$ION"
+echo "RELEASE_ART_ICONS=$ART"
+
+TESTCLASSES=$(unzip -l "$APK" | grep -ci "androidTest" || true)
+echo "RELEASE_TEST_FILES=$TESTCLASSES"
+QASTUFF=$(unzip -p "$APK" 'classes*.dex' 2>/dev/null | strings | grep -ciE "QA_PASSWORD|QA_EMAIL|androidx/test/runner" || true)
+echo "RELEASE_QA_STRINGS=$QASTUFF"
+
+# --- install and open ---
+adb wait-for-device
+adb install -r "$APK" || { echo "RELEASE_VERDICT=install_failed"; exit 1; }
+adb logcat -c
+adb shell am start -n app.wanas/.MainActivity
+sleep 20
+adb wait-for-device
+adb shell screencap -p /sdcard/release.png
+adb pull /sdcard/release.png release.png >/dev/null 2>&1
+INSTALLED=$(adb shell pm list packages 2>/dev/null | grep -c app.wanas || true)
+echo "RELEASE_INSTALL_OK=$INSTALLED"
+if [ "$INSTALLED" != "1" ]; then echo "RELEASE_VERDICT=not_installed"; exit 1; fi
+
+# a blank (all-white) screenshot must not pass as "the app opened"
+if [ ! -s release.png ]; then echo "RELEASE_VERDICT=no_screenshot"; exit 1; fi
+MEAN=$(convert release.png -colorspace Gray -format "%[fx:mean]" info: 2>/dev/null || echo "")
+echo "RELEASE_MEAN=$MEAN"
+case "$MEAN" in
+  ""|0.98*|0.99*|1) echo "RELEASE_VERDICT=blank_screen"; exit 1;;
+esac
+
+# --- screen size (retry: the emulator can drop out mid-run) ---
+SIZE=""
+for t in 1 2 3 4 5 6; do
+  SIZE=$(adb shell wm size 2>/dev/null | awk '{print $3}' | tr -d '\r')
+  [ -n "$SIZE" ] && break
+  adb wait-for-device; sleep 5
+done
+echo "RELEASE_SCREEN=$SIZE"
+if [ -z "$SIZE" ]; then echo "RELEASE_VERDICT=no_screen_size"; exit 1; fi
+W=${SIZE%x*}; H=${SIZE#*x}
+
+# --- five tabs, each tap must change the pixels AND keep the app in front ---
+PREV=$(md5sum release.png | cut -d' ' -f1)
+CHANGED=0
+FOCUS_LOST=0
+for i in 0 1 2 3 4; do
+  X=$(( W * (2*i+1) / 10 ))
+  Y=$(( H - 120 ))
+  adb wait-for-device
+  adb shell input tap "$X" "$Y"
+  sleep 6
+  adb shell screencap -p "/sdcard/tab-$i.png"
+  adb pull "/sdcard/tab-$i.png" "tab-$i.png" >/dev/null 2>&1
+  if [ ! -s "tab-$i.png" ]; then echo "RELEASE_TAB_$i missing=1"; continue; fi
+  NOW=$(md5sum "tab-$i.png" | cut -d' ' -f1)
+  if [ "$NOW" != "$PREV" ]; then echo "RELEASE_TAB_$i changed=1"; CHANGED=$((CHANGED+1)); else echo "RELEASE_TAB_$i changed=0"; fi
+  PREV=$NOW
+  if ! adb shell dumpsys window 2>/dev/null | grep -qE 'mCurrentFocus.*app\.wanas'; then FOCUS_LOST=$((FOCUS_LOST+1)); fi
+done
+echo "RELEASE_TABS changed=$CHANGED of=5"
+echo "RELEASE_FOCUS_LOST=$FOCUS_LOST"
+
+# --- crashes ---
+CRASH=$(adb logcat -d 2>/dev/null | grep -c 'FATAL EXCEPTION' || true)
+echo "RELEASE_CRASHES=$CRASH"
+if [ "$CRASH" != "0" ]; then adb logcat -d | grep -A20 'FATAL EXCEPTION' | head -40; fi
+
+if [ "$CRASH" != "0" ]; then echo "RELEASE_VERDICT=crashed"; exit 1; fi
+if [ "$CHANGED" != "5" ]; then echo "RELEASE_VERDICT=tabs_not_changing"; exit 1; fi
+if [ "$FOCUS_LOST" != "0" ]; then echo "RELEASE_VERDICT=app_left_foreground"; exit 1; fi
+echo "RELEASE_VERDICT=ok"
