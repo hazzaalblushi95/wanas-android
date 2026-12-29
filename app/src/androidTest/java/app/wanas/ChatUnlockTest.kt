@@ -177,7 +177,7 @@ class ChatUnlockTest {
      * من غير أي هاردوير على المحاكي.
      */
     @Test
-    fun theBiometricGateDecidesInAllThreeStates() = runBlocking {
+    fun theBiometricGateDecidesInAllThreeStates() { runBlocking {
         val ok = FakeGate(BioOutcome.Succeeded, hw = true, enrolled = true)
         assertEquals("نجحت وفيه PIN → فتح", ChatUnlock.Step.Unlocked, ChatUnlockFlow.run(ok, hasPin = true, title = "أحمد"))
         assertEquals("نجحت ومفيش PIN → فتح", ChatUnlock.Step.Unlocked, ChatUnlockFlow.run(ok, hasPin = false, title = "أحمد"))
@@ -199,14 +199,14 @@ class ChatUnlockTest {
         assertEquals("من غير تسجيل منعرضش برومبت", 0, notEnrolled.asked)
 
         Log.i(tag, "BIOMETRIC_GATE ok=true states=3 succeeded=1 failed=1 unsupported=1 pin=1 alert=1")
-    }
+    } }
 
     /**
      * بند ٢٨: التنفيذ الحقيقي — لازم برومبت النظام يتبني فعلًا على الجهاز،
      * ولما الجهاز ميدعمش البصمة يرجع لطلب الـPIN من غير كراش.
      */
     @Test
-    fun theRealBiometricGateBuildsThePromptAndFallsBackToPin() = runBlocking {
+    fun theRealBiometricGateBuildsThePromptAndFallsBackToPin() { runBlocking {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val gate = AndroidBiometricGate(ctx)
         val hw = gate.hasHardware()
@@ -222,7 +222,7 @@ class ChatUnlockTest {
         assertEquals("من غير دعم → طلب الـPIN", ChatUnlock.Step.AskPin(ChatUnlock.SUB), pinStep)
         assertEquals("من غير دعم ومفيش PIN → تنبيه", ChatUnlock.Step.TellToSetPin(ChatUnlock.ALERT_TITLE, ChatUnlock.ALERT_BODY), alertStep)
         Log.i(tag, "BIOMETRIC_REAL ok=true hardware=$hw enrolled=$enrolled builds=$builds fallback=pin")
-    }
+    } }
 }
 
 /** بوابة وهمية للقياس — بتحقن في التيست بدل الهاردوير. */
