@@ -577,7 +577,9 @@ def main():
 
     if only in ("all", "art"):
         import cairosvg
-        DENS = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+        # ٣ كثافات بدل ٥ (قرار main: APK < ٢ ميجا). 144px عند 48dp = ٣x، والرسومات
+        # بتتعرض في ٢٠–٣٢dp فده أكتر من كفاية.
+        DENS = {"mdpi": 48, "xhdpi": 96, "xxhdpi": 144}
         for bucket in DENS:
             (ROOT / f"app/src/main/res/drawable-{bucket}").mkdir(parents=True, exist_ok=True)
         for (block, k), svg in sorted(art_svgs.items()):

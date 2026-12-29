@@ -180,7 +180,7 @@ def main():
             slug = re.sub(r"[^a-z0-9_]", "_", name.lower())
             if not re.search(r"[a-z0-9]", slug):
                 slug = "k" + hashlib.sha1(name.encode("utf-8")).hexdigest()[:8]
-            for bucket, px in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
+            for bucket, px in (("mdpi", 48), ("xhdpi", 96), ("xxhdpi", 144)):
                 f = ROOT / f"app/src/main/res/drawable-{bucket}/ic_art_{slug}.png"
                 if not f.exists():
                     bad.append(("art", name, f"missing-{bucket}", 0, 0, 0))

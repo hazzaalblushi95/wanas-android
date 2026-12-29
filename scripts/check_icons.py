@@ -51,7 +51,7 @@ def main():
         is_art = res.startswith("ic_art_")
         if is_art:
             ok = any((ROOT / f"app/src/main/res/drawable-{b}" / f"{res}.png").exists()
-                     for b in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"))
+                     for b in ("mdpi", "xhdpi", "xxhdpi"))
         else:
             ok = (ROOT / "app/src/main/res/drawable" / f"{res}.xml").exists()
         if not ok:
