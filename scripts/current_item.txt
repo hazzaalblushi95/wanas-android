@@ -1,2 +1,2 @@
-ITEM=247
-CLASSES=app.wanas.CallConnectTest
+ITEM=224
+CLASSES=app.wanas.LoginLinksTest
