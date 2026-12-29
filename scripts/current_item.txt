@@ -1,2 +1,2 @@
-ITEM=screens3
-CLASSES=app.wanas.ScreenIntegrityTest
+ITEM=594
+CLASSES=app.wanas.IconSwapTest

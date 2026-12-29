@@ -23,21 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LocalActivity
-import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.wanas.ui.icons.IonIcon
 import app.wanas.R
 import app.wanas.data.FeedPost
 import app.wanas.data.Profile
@@ -77,18 +63,19 @@ import kotlinx.coroutines.withContext
 
 private data class TabItem(
     val label: String,
-    val icon: ImageVector,
-    val activeIcon: ImageVector,
+    /** نفس أسماء app/(tabs)/_layout.tsx: name (مطفي) و activeName (مفعّل). */
+    val icon: String,
+    val activeIcon: String,
 )
 
 /** نفس ترتيب ووسوم الشريط السفلي في app/(tabs)/_layout.tsx — من اليمين للشمال. */
 private val TABS: List<TabItem>
     get() = listOf(
-        TabItem(Lang.t("tab.home"), Icons.Outlined.Home, Icons.Filled.Home),
-        TabItem(Lang.t("tab.video"), Icons.Outlined.PlayCircle, Icons.Filled.PlayCircle),
-        TabItem(Lang.t("tab.councils"), Icons.Outlined.Mic, Icons.Filled.Mic),
-        TabItem(Lang.t("tab.chat"), Icons.Outlined.Forum, Icons.Filled.Forum),
-        TabItem(Lang.t("tab.profile"), Icons.Outlined.Person, Icons.Filled.Person),
+        TabItem(Lang.t("tab.home"), "home-outline", "home"),
+        TabItem(Lang.t("tab.video"), "play-circle-outline", "play-circle"),
+        TabItem(Lang.t("tab.councils"), "mic-outline", "mic"),
+        TabItem(Lang.t("tab.chat"), "chatbubbles-outline", "chatbubbles"),
+        TabItem(Lang.t("tab.profile"), "person-outline", "person"),
     )
 
 @Composable
@@ -404,9 +391,9 @@ private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}, onAssistant: (
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
         Spacer(Modifier.weight(1f))
-        HeaderIcon(Icons.Outlined.LocalActivity, onClick = onAssistant, label = Lang.t("shell.assistant"))
+        HeaderIcon("sparkles-outline", onClick = onAssistant, label = Lang.t("shell.assistant"))
         Box {
-            HeaderIcon(Icons.Outlined.NotificationsNone, onClick = onBell, label = Lang.t("shell.notifications"))
+            HeaderIcon("notifications-outline", onClick = onBell, label = Lang.t("shell.notifications"))
             if (unread > 0) {
                 Box(
                     modifier = Modifier
@@ -425,14 +412,14 @@ private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}, onAssistant: (
                 }
             }
         }
-        HeaderIcon(Icons.Outlined.Search)
-        HeaderIcon(Icons.Outlined.Menu)
+        HeaderIcon("search-outline")
+        HeaderIcon("menu-outline")
     }
     Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.border))
 }
 
 @Composable
-private fun HeaderIcon(icon: ImageVector, onClick: () -> Unit = {}, label: String? = null) {
+private fun HeaderIcon(name: String, onClick: () -> Unit = {}, label: String? = null) {
     val c = LocalWanasColors.current
     Box(
         // بند ٧: مساحة اللمس ٤٤dp — الشكل الداخلي (٢٤dp) زي ما هو
@@ -441,7 +428,7 @@ private fun HeaderIcon(icon: ImageVector, onClick: () -> Unit = {}, label: Strin
             .then(if (label != null) Modifier.clickable { onClick() }.semantics { contentDescription = label } else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = c.text, modifier = Modifier.size(24.dp))
+        IonIcon(name = name, tint = c.text, size = 24.dp)
     }
 }
 
@@ -768,11 +755,11 @@ private fun BottomTab(item: TabItem, selected: Boolean, modifier: Modifier, badg
             modifier = Modifier.fillMaxWidth(),
         ) {
             Box {
-                Icon(
-                    imageVector = if (selected) item.activeIcon else item.icon,
-                    contentDescription = item.label,
+                IonIcon(
+                    name = if (selected) item.activeIcon else item.icon,
                     tint = tabTint,
-                    modifier = Modifier.size(26.dp),
+                    size = 26.dp,
+                    contentDescription = item.label,
                 )
                 if (badge > 0) {
                     Box(

@@ -26,8 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import app.wanas.ui.icons.IonIcon
 import app.wanas.data.ChatMessage
 import app.wanas.data.Conversation
 import app.wanas.data.RealtimeWatcher
@@ -463,11 +462,12 @@ fun ChatScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                IonIcon(
+                    name = "chevron-back",
                     contentDescription = Lang.t("common.back"),
                     tint = c.goldText,
-                    modifier = Modifier.size(26.dp).clickable { onBack() },
+                    size = 26.dp,
+                    modifier = Modifier.clickable { onBack() },
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(peerName, style = MaterialTheme.typography.titleMedium, color = c.text)

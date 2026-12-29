@@ -1035,6 +1035,10 @@ jobs:
             fi
           done
           echo "CHAT_BACKDROP_CHECK ok=true numbers=1 pixels=1 touch=1"
+      - name: Check the icon inventory (Ionicons + drawn art, zero Material)
+        if: always()
+        run: |
+          python3 scripts/check_icons.py
       - name: Check the screen integrity batch (screens 1)
         if: always()
         env:
@@ -1055,6 +1059,24 @@ jobs:
             exit 1
           fi
           echo "SCREEN_AUDIT_CHECK ok=true batch=1"
+      - name: Check the icon swap (before/after pixels)
+        if: always()
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.IconSwapTest; then
+            echo "ICON_SWAP_CHECK skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "ICON_SWAP" logcat-suite.txt | sed 's/.*WanasIconSwap: //' | tail -12 || true
+          if ! grep -aq "ICON_SWAP ok=true" logcat-suite.txt; then
+            echo "ICON_SWAP_CHECK ok=false reason=marker_missing"
+            exit 1
+          fi
+          if ! grep -aq "ICON_SHOTS ok=true" logcat-suite.txt; then
+            echo "ICON_SWAP_CHECK ok=false reason=shots_missing"
+            exit 1
+          fi
+          echo "ICON_SWAP_CHECK ok=true"
       - name: Check the comment media (item 31)
         if: always()
         env:

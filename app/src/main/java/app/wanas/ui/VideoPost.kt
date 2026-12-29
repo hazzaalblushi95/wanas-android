@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -35,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import android.util.Log
+import app.wanas.ui.icons.IonIcon
 import app.wanas.data.VideoQuality
 import app.wanas.data.VideoQualityChoice
 import app.wanas.data.VideoRenditions
@@ -299,11 +298,11 @@ fun VideoPost(
                         .clip(RoundedCornerShape(999.dp))
                         .background(c.gold),
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
+                    IonIcon(
+                        name = "play",
                         contentDescription = "تشغيل الفيديو",
                         tint = Color(0xFF000000),
-                        modifier = Modifier.size(30.dp),
+                        size = 30.dp,
                     )
                 }
             }

@@ -88,6 +88,27 @@ echo "SCREEN_SHOTS ok=$([ "$screen_bad" -eq 0 ] && echo true || echo false) pull
 if [ "$screen_bad" -ne 0 ] && grep -aq "SCREEN_BATCH" logcat-suite.txt; then
   RC=1
 fi
+# لقطات قبل/بعد لأيقونات بند ٥٩٤: القديم Material جنب الجديد Ionicons في نفس الصورة
+if grep -aq "ICON_SWAP" logcat-suite.txt; then
+  icon_ok=0
+  icon_bad=0
+  for slug in tab-home tab-video tab-councils tab-chat tab-profile header-assistant header-bell header-search header-menu; do
+    f="shots/iconswap-$slug.png"
+    adb pull "/sdcard/Pictures/wanas/iconswap-$slug.png" "$f" 2>/dev/null
+    if [ -s "$f" ] && [ "$(wc -c < "$f")" -gt 2000 ]; then
+      echo "ICON_SHOT ok=true name=iconswap-$slug.png bytes=$(wc -c < "$f")"
+      icon_ok=$((icon_ok+1))
+    else
+      echo "ICON_SHOT ok=false name=iconswap-$slug.png"
+      rm -f "$f"
+      icon_bad=$((icon_bad+1))
+    fi
+  done
+  echo "ICON_SHOTS ok=$([ "$icon_bad" -eq 0 ] && echo true || echo false) pulled=$icon_ok missing=$icon_bad" | tee -a logcat-suite.txt
+  if [ "$icon_bad" -ne 0 ]; then
+    RC=1
+  fi
+fi
 adb pull /sdcard/Pictures/wanas/feed-media.png shots/07media-feed.png 2>/dev/null
 if [ -s shots/07media-feed.png ]; then echo "MEDIA_SHOT_PULLED bytes=$(wc -c < shots/07media-feed.png)"; else echo "MEDIA_SHOT_PULL_FAILED"; rm -f shots/07media-feed.png; fi
 adb logcat -d -v time > logcat-instr.txt

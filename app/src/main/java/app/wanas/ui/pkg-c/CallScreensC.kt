@@ -19,12 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.wanas.ui.icons.IonIcon
 import app.wanas.data.ActiveCall
 import app.wanas.data.CallAudio
 import app.wanas.data.CallRoom
@@ -286,7 +281,7 @@ internal fun CallRoomBody(
 
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundAction(
-                    icon = if (voice.micOn) Icons.Filled.Mic else Icons.Filled.MicOff,
+                    icon = if (voice.micOn) "mic" else "mic-off-outline",
                     label = if (voice.micOn) StringsC.t("call.mute") else StringsC.t("call.unmute"),
                     on = !voice.micOn,
                     enabled = voice.status == "connected",
@@ -295,7 +290,7 @@ internal fun CallRoomBody(
 
                 if (video) {
                     RoundAction(
-                        icon = if (voice.camOn) Icons.Filled.Videocam else Icons.Filled.VideocamOff,
+                        icon = if (voice.camOn) "videocam" else "videocam-off-outline",
                         label = if (voice.camOn) StringsC.t("call.camOff") else StringsC.t("call.camOn"),
                         on = !voice.camOn,
                         enabled = voice.status == "connected",
@@ -304,7 +299,7 @@ internal fun CallRoomBody(
                 }
 
                 RoundAction(
-                    icon = Icons.Filled.CallEnd,
+                    icon = "call",
                     label = StringsC.t("call.end"),
                     on = false,
                     danger = true,
@@ -374,7 +369,7 @@ internal fun CallRoomHeader(
 
 @Composable
 private fun RoundAction(
-    icon: ImageVector,
+    icon: String,
     label: String,
     on: Boolean,
     danger: Boolean = false,
@@ -393,10 +388,12 @@ private fun RoundAction(
                 .semantics { contentDescription = desc },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = icon,
+            IonIcon(
+                name = icon,
                 contentDescription = desc,
                 tint = if (danger || on) c.background else c.text,
+                // زي RN بالظبط: إنهاء المكالمة أيقونة call ملفوفة ١٣٥° (call-host.tsx / incoming-call.tsx)
+                rotation = if (icon == "call") 135f else 0f,
             )
         }
         Spacer(Modifier.height(6.dp))

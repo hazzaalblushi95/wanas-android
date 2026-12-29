@@ -22,12 +22,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import app.wanas.ui.icons.IonIcon
 import app.wanas.data.FeedPost
 
 /** الـ٩ تفاعلات بترتيبها في constants/wanas.ts */
@@ -187,7 +182,7 @@ fun PostCard(
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.Image, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+                    IonIcon("image-outline", tint = c.muted, size = 18.dp)
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = mediaLabel(post.mediaType),
@@ -432,7 +427,7 @@ fun PostCard(
                     .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = c.muted, modifier = Modifier.size(16.dp))
+                IonIcon("chatbubble-outline", tint = c.muted, size = 16.dp)
                 // زي RN بالظبط: عدد التعليقات بيظهر بس لما يكون أكبر من صفر (post-card.tsx: comments_count > 0)
                 if (post.comments > 0) {
                     Spacer(Modifier.width(2.dp))

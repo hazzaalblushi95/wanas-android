@@ -22,8 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.wanas.ui.icons.IonIcon
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
 import app.wanas.ui.arNum
@@ -356,11 +355,11 @@ private fun LiveRoom(
                 remote != null -> VoiceVideo(remote, Modifier.fillMaxSize())
                 else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // مفيش فيديو → أيقونة كاميرا مقفولة وسط المساحة بدل فراغ أسود
-                    Icon(
-                        imageVector = Icons.Filled.VideocamOff,
+                    IonIcon(
+                        name = "videocam-off-outline",
                         contentDescription = "الكاميرا مقفولة",
                         tint = c.muted,
-                        modifier = Modifier.size(46.dp),
+                        size = 46.dp,
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
