@@ -129,6 +129,17 @@ fun MajlisTab(client: SupabaseClient) {
                     .semantics { contentDescription = "قائمة المجالس" },
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 24.dp),
             ) {
+                // عنوان القسم بنص RN: «مجالس قادمة» لو فيه مجلس مجدول، وإلا «مجالس متاحة»
+                item(key = "section") {
+                    Text(
+                        if (shown.any { it.status == "scheduled" }) "مجالس قادمة" else "مجالس متاحة",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = c.text,
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .semantics { contentDescription = "قسم المجالس" },
+                    )
+                }
                 items(shown, key = { it.id }) { room -> MajlisRow(room) }
             }
         }

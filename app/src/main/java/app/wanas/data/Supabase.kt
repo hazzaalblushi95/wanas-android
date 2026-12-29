@@ -67,6 +67,8 @@ data class MajlisRoom(
     val category: String? = null,
     /** وسوم المجلس من `settings.tags`. */
     val tags: List<String> = emptyList(),
+    /** حالة المجلس من `majlis_rooms.status` — `scheduled` معناها مجلس قادم (زي RN). */
+    val status: String? = null,
 )
 
 data class Conversation(
@@ -1939,6 +1941,7 @@ class SupabaseClient(context: Context) {
                 tags = r.optJSONObject("settings")?.optJSONArray("tags")?.let { arr ->
                     (0 until arr.length()).mapNotNull { arr.optString(it).ifEmpty { null } }
                 } ?: emptyList(),
+                status = r.optString("status").ifEmpty { null },
             )
         }
     }
