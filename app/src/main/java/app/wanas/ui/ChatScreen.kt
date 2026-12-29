@@ -365,21 +365,26 @@ fun ChatScreen(
         val pin = remember { app.wanas.data.PinStore(context.applicationContext) }
         var value by remember { mutableStateOf("") }
         var err by remember { mutableStateOf<String?>(null) }
+        // بند ٢٨: نفس مودال RN — كارت غامق فوق خلفية معتمة
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(theme.bg)
-                .padding(horizontal = 28.dp, vertical = 0.dp)
+                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = app.wanas.data.ChatUnlock.BACKDROP_ALPHA))
+                .padding(horizontal = 24.dp, vertical = 0.dp)
+                .testTag("chat-unlock-screen")
                 .semantics { contentDescription = "محادثة مقفولة" },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("\uD83D\uDD12", fontSize = 34.sp)
-            Spacer(Modifier.height(10.dp))
-            Text("المحادثة مقفولة", style = MaterialTheme.typography.titleMedium, color = theme.text)
-            Spacer(Modifier.height(6.dp))
             Text(
-                "اكتب رمز PIN اللي عملته للتطبيق",
+                "المحادثة مقفولة",
+                style = MaterialTheme.typography.titleMedium,
+                color = androidx.compose.ui.graphics.Color.White,
+                modifier = Modifier.testTag("chat-unlock-title"),
+            )
+            Spacer(Modifier.height(app.wanas.data.ChatUnlock.SUB_TOP.dp))
+            Text(
+                app.wanas.data.ChatUnlock.SUB,
                 style = MaterialTheme.typography.bodySmall,
                 color = theme.muted,
                 textAlign = TextAlign.Center,
@@ -424,6 +429,17 @@ fun ChatScreen(
                     }
                     .padding(vertical = 12.dp)
                     .semantics { contentDescription = "تأكيد فتح المحادثة" },
+            )
+            Spacer(Modifier.height(app.wanas.data.ChatUnlock.CANCEL_TOP.dp))
+            Text(
+                app.wanas.data.ChatUnlock.CANCEL,
+                style = MaterialTheme.typography.bodySmall,
+                color = theme.muted,
+                modifier = Modifier
+                    .clickable { onBack() }
+                    .padding(10.dp)
+                    .testTag("chat-unlock-cancel")
+                    .semantics { contentDescription = app.wanas.data.ChatUnlock.CANCEL },
             )
         }
         return

@@ -1018,6 +1018,24 @@ jobs:
             fi
           done
           echo "CHAT_BACKDROP_CHECK ok=true numbers=1 pixels=1 touch=1"
+      - name: Check the chat unlock (item 28)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ChatUnlockTest; then
+            echo "CHAT_UNLOCK skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "CHAT_UNLOCK_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasChatUnlock: //' | tail -8 || true
+          for m in "CHAT_UNLOCK_LABELS ok=true strings=6 numbers=7" "CHAT_UNLOCK_FLOW ok=true cases=4 bio=1 pin=1 alert=1" "CHAT_UNLOCK_SHEET ok=true diff=" "CHAT_UNLOCK_ALERT ok=true title=1 body=1 close=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "CHAT_UNLOCK_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "CHAT_UNLOCK_CHECK ok=true labels=1 flow=1 sheet=1 alert=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:

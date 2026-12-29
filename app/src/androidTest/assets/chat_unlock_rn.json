@@ -1,0 +1,19 @@
+{
+ "strings": {
+  "sub": "اكتب رمز PIN بتاع ونس",
+  "cancel": "إلغاء",
+  "alertTitle": "اعمل PIN الأول",
+  "alertBody": "الجهاز ده مفيهوش بصمة. افتح الرسائل > القفل واعمل رمز PIN عشان تفتح المحادثات المقفولة.",
+  "bioCancel": "استخدم الـPIN",
+  "bioFallback": "استخدم رمز الجهاز"
+ },
+ "numbers": {
+  "cardRadius": 20.0,
+  "cardPadding": 20.0,
+  "cardMaxWidth": 340.0,
+  "titleSize": 17.0,
+  "subSize": 13.0,
+  "cancelSize": 14.0,
+  "backdropAlpha": 0.7
+ }
+}
