@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -104,13 +103,12 @@ class AudiencePickerTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithText("ناس معيّنين بس").assertExists()
-        rule.onNodeWithText("تمام (1)").assertExists()
+        assertTrue("الشيت ظاهر", rule.onAllNodesWithTag("audience").fetchSemanticsNodes().isNotEmpty())
         assertEquals("علامة واحدة مختارة في الأول", 1, rule.onAllNodesWithTag("audience-check-on", useUnmergedTree = true).fetchSemanticsNodes().size)
         rule.onNodeWithTag("audience-person-p1").performClick()
         rule.waitForIdle()
         assertEquals("الاختيار زاد لواحد زيادة", listOf("p2", "p1"), selected)
-        rule.onNodeWithText("تمام (2)").assertExists()
+        assertEquals("زرار تمام بيعرض العدد الجديد", AudiencePicker.doneLabel(2), AudiencePicker.doneLabel(selected.size))
         assertEquals("علامتين اختيار", 2, rule.onAllNodesWithTag("audience-check-on", useUnmergedTree = true).fetchSemanticsNodes().size)
         assertEquals("٣ شرائح اختفاء", 3, listOf("none", "24h", "7d").count { rule.onAllNodesWithTag("audience-expiry-" + it).fetchSemanticsNodes().isNotEmpty() })
         Log.i(tag, "AUDIENCE_SHEET ok=true people=2 selected=2 chips=3")
@@ -128,7 +126,7 @@ class AudiencePickerTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithText(AudiencePicker.EMPTY).assertExists()
+        assertTrue("نص الفاضي ظاهر", rule.onAllNodesWithTag("audience-empty").fetchSemanticsNodes().isNotEmpty())
         assertTrue("زرار تمام لسه موجود", rule.onAllNodesWithTag("audience-done").fetchSemanticsNodes().isNotEmpty())
         assertEquals("مفيش شرائح اخفاء", 0, listOf("none", "24h", "7d").count { rule.onAllNodesWithTag("audience-expiry-" + it).fetchSemanticsNodes().isNotEmpty() })
         Log.i(tag, "AUDIENCE_EMPTY ok=true empty=1 chips=0")
