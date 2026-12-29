@@ -1,2 +1,2 @@
-ITEM=30
-CLASSES=app.wanas.ClipPlayerTest
+ITEM=31
+CLASSES=app.wanas.CommentMediaTest

@@ -1,0 +1,23 @@
+{
+  "strings": {
+    "done": "تم التحميل",
+    "fail": "تعذّر الحفظ، جرّب تاني"
+  },
+  "numbers": {
+    "backdropAlpha": 0.96,
+    "barPaddingX": 18,
+    "barPaddingTop": 44,
+    "barPaddingBottom": 10,
+    "closeIcon": 26,
+    "downloadIcon": 24,
+    "discSize": 56,
+    "discRadius": 28,
+    "discAlpha": 0.25
+  },
+  "filePrefix": "wanas-c-",
+  "okStatus": 200,
+  "exts": [
+    "jpg",
+    "mp4"
+  ]
+}
