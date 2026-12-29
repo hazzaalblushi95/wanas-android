@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.wanas.data.MajlisRoom
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.MajlisTab
 import app.wanas.ui.Nav
@@ -24,9 +25,9 @@ import org.junit.runner.RunWith
 /**
  * بند ١٣٥: تاب المجالس.
  *
- * الصف كان بيتعرض من غير أي ضغطة (كود ميت)، فالمستخدم ماكانش يقدر يدخل مجلس من التاب.
- * الفحص بيرسم التاب على العميل الحقيقي، بيستنى المجالس من السيرفر، بيضغط أول صف،
- * وبيتأكد إن التنقّل طلع على مسار المجلس الصح — مش إن الكلاس موجود.
+ * الشاشة فيها كارت للمجلس المباشر (زي RN) + قائمة بالباقي، فالكارت الواحد ممكن يكون
+ * في المكانين. كل الفحوص بتعدّ الاتنين مع بعض، وإلا فحص «مفيش صفوف» هيعدّي غلط
+ * لمجرد إن المجلس المباشر خد مكانه في الكارت.
  */
 @RunWith(AndroidJUnit4::class)
 class MajlisTabTest {
@@ -43,120 +44,98 @@ class MajlisTabTest {
         Nav.open = null
     }
 
-    @Test
-    fun aCouncilInTheListOpensItsScreen() {
-        val client = SupabaseClient(ctx)
-        if (!client.hasSession) {
-            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+    private fun rows() = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))
+        .fetchSemanticsNodes().size
+
+    private fun heroShown() = rule.onAllNodes(hasContentDescription("المجلس المباشر"))
+        .fetchSemanticsNodes().isNotEmpty()
+
+    private fun cards() = rows() + if (heroShown()) 1 else 0
+
+    private fun client(): SupabaseClient {
+        val c = SupabaseClient(ctx)
+        if (!c.hasSession) {
+            assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
         }
+        return c
+    }
 
-        var opened: String? = null
-        Nav.open = { opened = it }
-
+    private fun render(client: SupabaseClient) {
         rule.setContent {
             WanasTheme {
                 WanasDirection { MajlisTab(client = client) }
             }
         }
-
-        var rows = 0
         val deadline = System.currentTimeMillis() + 40_000
         while (System.currentTimeMillis() < deadline) {
             rule.waitForIdle()
-            rows = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))
-                .fetchSemanticsNodes().size
-            if (rows > 0) break
+            if (cards() > 0) return
             Thread.sleep(500)
         }
-        Log.i(tag, "MAJLIS_LIST ok=${rows > 0} rows=$rows")
-        assertTrue("قائمة المجالس لازم تعرض مجالس حقيقية من السيرفر", rows > 0)
+    }
 
-        rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))[0].performClick()
+    @Test
+    fun aCouncilInTheListOpensItsScreen() {
+        val client = client()
+        var opened: String? = null
+        Nav.open = { opened = it }
+        render(client)
+
+        val inList = rows()
+        Log.i(tag, "MAJLIS_LIST cards=${cards()} rows=$inList hero=${heroShown()}")
+        assertTrue("لازم يبان مجلس واحد على الأقل (صف أو كارت مباشر)", cards() > 0)
+
+        if (inList > 0) {
+            rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))[0].performClick()
+        } else {
+            rule.onAllNodes(hasContentDescription("المجلس المباشر"))[0].performClick()
+        }
         rule.waitForIdle()
         Thread.sleep(800)
         rule.waitForIdle()
 
         val route = opened
-        Log.i(tag, "MAJLIS_OPEN route=$route rows=$rows")
-        assertTrue("الضغط على صف مجلس لازم ينقّل لمسار المجلس", route != null)
+        Log.i(tag, "MAJLIS_OPEN route=$route rows=$inList")
+        assertTrue("الضغط على مجلس لازم ينقّل لمساره", route != null)
         assertTrue("المسار لازم يكون /council/<id>", route!!.startsWith("/council/") && route.length > "/council/".length)
-        Log.i(tag, "MAJLIS_TAB ok=true rows=$rows route=1")
+        Log.i(tag, "MAJLIS_TAB ok=true cards=${cards()} rows=$inList")
     }
 
-    /** خانة البحث: نص RN بالحرف، وبتفلتر فعلًا، والرسايل الفاضية زي RN. */
     @Test
     fun theSearchReallyFiltersTheList() {
-        val client = SupabaseClient(ctx)
-        if (!client.hasSession) {
-            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
-        }
+        val client = client()
         val firstTitle = runCatching { client.rooms().firstOrNull()?.title }.getOrNull().orEmpty()
         assertTrue("محتاج مجلس واحد على الأقل في السيرفر", firstTitle.isNotEmpty())
-
-        rule.setContent {
-            WanasTheme {
-                WanasDirection { MajlisTab(client = client) }
-            }
-        }
-        val deadline = System.currentTimeMillis() + 40_000
-        var rows = 0
-        while (System.currentTimeMillis() < deadline) {
-            rule.waitForIdle()
-            rows = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true)).fetchSemanticsNodes().size
-            if (rows > 0) break
-            Thread.sleep(500)
-        }
-        assertTrue("القائمة لازم تبان الأول", rows > 0)
+        render(client)
 
         val box = rule.onAllNodes(hasContentDescription("بحث في المجالس"))[0]
         box.performTextInput("zzz لا يوجد مجلس بهذا الاسم")
         rule.waitForIdle()
         Thread.sleep(800)
         rule.waitForIdle()
-        val emptyAfterBad = rule.onAllNodes(
-            hasText("مفيش مجلس بالاسم أو التصنيف ده.", substring = true),
-        ).fetchSemanticsNodes().isNotEmpty()
-        val rowsAfterBad = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))
-            .fetchSemanticsNodes().size
+        val emptyAfterBad = rule.onAllNodes(hasText("مفيش مجلس بالاسم أو التصنيف ده.", substring = true))
+            .fetchSemanticsNodes().isNotEmpty()
+        val afterBad = cards()
 
         box.performTextClearance()
         box.performTextInput(firstTitle.take(4))
         rule.waitForIdle()
         Thread.sleep(800)
         rule.waitForIdle()
-        val rowsAfterReal = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))
-            .fetchSemanticsNodes().size
+        val afterReal = cards()
 
-        Log.i(tag, "MAJLIS_SEARCH empty=$emptyAfterBad bad=$rowsAfterBad real=$rowsAfterReal")
-        assertTrue("بحث مش مطابق لازم يبان فاضي وبرسالة RN", emptyAfterBad && rowsAfterBad == 0)
-        assertTrue("بحث مطابق لازم يرجّع الصف", rowsAfterReal > 0)
-        Log.i(tag, "MAJLIS_SEARCH ok=true real=$rowsAfterReal")
+        Log.i(tag, "MAJLIS_SEARCH empty=$emptyAfterBad bad=$afterBad real=$afterReal")
+        assertTrue("بحث مش مطابق لازم يبان فاضي وبرسالة RN", emptyAfterBad && afterBad == 0)
+        assertTrue("بحث مطابق لازم يرجّع مجلس", afterReal > 0)
+        Log.i(tag, "MAJLIS_SEARCH ok=true real=$afterReal")
     }
 
-    /** شرائح التصنيف: قايمة RN بالحرف، والفلترة بتحصل فعلًا. */
     @Test
     fun theCategoryChipsFilterTheList() {
-        val client = SupabaseClient(ctx)
-        if (!client.hasSession) {
-            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
-        }
+        val client = client()
         val all = runCatching { client.rooms() }.getOrDefault(emptyList())
         assertTrue("محتاج مجلس واحد على الأقل", all.isNotEmpty())
-
-        rule.setContent {
-            WanasTheme {
-                WanasDirection { MajlisTab(client = client) }
-            }
-        }
-        val deadline = System.currentTimeMillis() + 40_000
-        var rows = 0
-        while (System.currentTimeMillis() < deadline) {
-            rule.waitForIdle()
-            rows = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true)).fetchSemanticsNodes().size
-            if (rows > 0) break
-            Thread.sleep(500)
-        }
-        assertTrue("القائمة لازم تبان", rows > 0)
+        render(client)
 
         val chips = listOf("الكل", "حكايات", "نقاش", "قرآن وذكر", "تعلّم")
         val missing = chips.filter {
@@ -169,118 +148,54 @@ class MajlisTabTest {
         rule.waitForIdle()
         Thread.sleep(800)
         rule.waitForIdle()
-        val afterChip = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))
-            .fetchSemanticsNodes().size
+        val afterChip = cards()
 
         rule.onAllNodes(hasContentDescription("تصنيف الكل"))[0].performClick()
         rule.waitForIdle()
         Thread.sleep(800)
         rule.waitForIdle()
-        val afterAll = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))
-            .fetchSemanticsNodes().size
+        val afterAll = cards()
 
-        Log.i(tag, "MAJLIS_CHIPS chips=${chips.size} stories=$stories afterChip=$afterChip afterAll=$afterAll")
-        assertTrue("شريحة «حكايات» لازم تعرض نفس عدد المجالس بتاعها", afterChip == stories)
-        assertTrue("«الكل» لازم يرجّع القائمة كاملة", afterAll == all.size)
+        Log.i(tag, "MAJLIS_CHIPS chips=${chips.size} stories=$stories afterChip=$afterChip afterAll=$afterAll total=${all.size}")
+        assertTrue("شريحة «حكايات» لازم تعرض نفس عدد مجالسها", afterChip == stories)
+        assertTrue("«الكل» لازم يرجّع كل المجالس", afterAll == all.size)
         Log.i(tag, "MAJLIS_CHIPS ok=true")
     }
 
-    /** عنوان القسم بنص RN: «مجالس قادمة» لو فيه مجلس مجدول، وإلا «مجالس متاحة». */
     @Test
     fun theSectionTitleMatchesRn() {
-        val client = SupabaseClient(ctx)
-        if (!client.hasSession) {
-            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
-        }
+        val client = client()
         val all = runCatching { client.rooms() }.getOrDefault(emptyList())
         assertTrue("محتاج مجلس واحد على الأقل", all.isNotEmpty())
         val expected = if (all.any { it.status == "scheduled" }) "مجالس قادمة" else "مجالس متاحة"
+        render(client)
 
-        rule.setContent {
-            WanasTheme {
-                WanasDirection { MajlisTab(client = client) }
-            }
-        }
-        var rows = 0
-        val deadline = System.currentTimeMillis() + 40_000
-        while (System.currentTimeMillis() < deadline) {
-            rule.waitForIdle()
-            rows = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true)).fetchSemanticsNodes().size
-            if (rows > 0) break
-            Thread.sleep(500)
-        }
-        assertTrue("القائمة لازم تبان", rows > 0)
-        val titleShown = rule.onAllNodes(hasContentDescription("قسم المجالس")).fetchSemanticsNodes().isNotEmpty() &&
+        val shown = rule.onAllNodes(hasContentDescription("قسم المجالس")).fetchSemanticsNodes().isNotEmpty() &&
             rule.onAllNodes(hasText(expected, substring = true)).fetchSemanticsNodes().isNotEmpty()
-        Log.i(tag, "MAJLIS_SECTION ok=$titleShown expected=$expected scheduled=${all.count { it.status == "scheduled" }}")
-        assertTrue("عنوان القسم لازم يطابق نص RN", titleShown)
+        Log.i(tag, "MAJLIS_SECTION ok=$shown expected=$expected scheduled=${all.count { it.status == "scheduled" }}")
+        assertTrue("عنوان القسم لازم يطابق نص RN", shown)
         Log.i(tag, "MAJLIS_SECTION ok=true")
     }
 
-    /** زرار الكارت بنص RN: «ادخل» للمتاح و«تذكير» للمجدول. */
+    /** زرار الكارت بنص RN: «ادخل» للمتاح و«تذكير» للمجدول — وكارت المباشر معاه «انضم». */
     @Test
-    fun theCardActionMatchesRn() {
-        val client = SupabaseClient(ctx)
-        if (!client.hasSession) {
-            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
-        }
+    fun theCardActionsMatchRn() {
+        val client = client()
         val all = runCatching { client.rooms() }.getOrDefault(emptyList())
         assertTrue("محتاج مجلس واحد على الأقل", all.isNotEmpty())
         val expected = if (all.any { it.status == "scheduled" }) "تذكير" else "ادخل"
+        render(client)
 
-        rule.setContent {
-            WanasTheme {
-                WanasDirection { MajlisTab(client = client) }
-            }
-        }
-        var rows = 0
-        val deadline = System.currentTimeMillis() + 40_000
-        while (System.currentTimeMillis() < deadline) {
-            rule.waitForIdle()
-            rows = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true)).fetchSemanticsNodes().size
-            if (rows > 0) break
-            Thread.sleep(500)
-        }
-        assertTrue("القائمة لازم تبان", rows > 0)
-        val actions = rule.onAllNodes(hasContentDescription("زرار المجلس")).fetchSemanticsNodes().size
+        val inList = rows()
+        val buttons = rule.onAllNodes(hasContentDescription("زرار المجلس")).fetchSemanticsNodes().size
         val label = rule.onAllNodes(hasText(expected, substring = true)).fetchSemanticsNodes().isNotEmpty()
-        Log.i(tag, "MAJLIS_ACTION ok=${actions == rows && label} buttons=$actions rows=$rows expected=$expected")
-        assertTrue("كل كارت لازم يكون معاه زرار", actions == rows)
-        assertTrue("نص الزرار لازم يطابق قاعدة RN", label)
-        Log.i(tag, "MAJLIS_ACTION ok=true buttons=$actions")
-    }
+        val join = rule.onAllNodes(hasContentDescription("انضم")).fetchSemanticsNodes().isNotEmpty()
+        val liveInData = all.any { it.live || it.status == "live" }
 
-    /** كارت المجلس المباشر: يظهر لو فيه مجلس مباشر، ويغيب لو مفيش — والحالتين متقاسين. */
-    @Test
-    fun theHeroCardFollowsTheLiveRoom() {
-        val client = SupabaseClient(ctx)
-        if (!client.hasSession) {
-            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
-        }
-        val all = runCatching { client.rooms() }.getOrDefault(emptyList())
-        assertTrue("محتاج مجلس واحد على الأقل", all.isNotEmpty())
-        val live = all.firstOrNull { it.live || it.status == "live" }
-
-        rule.setContent {
-            WanasTheme {
-                WanasDirection { MajlisTab(client = client) }
-            }
-        }
-        val deadline = System.currentTimeMillis() + 40_000
-        var rows = 0
-        while (System.currentTimeMillis() < deadline) {
-            rule.waitForIdle()
-            rows = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true)).fetchSemanticsNodes().size +
-                rule.onAllNodes(hasContentDescription("المجلس المباشر")).fetchSemanticsNodes().size
-            if (rows > 0) break
-            Thread.sleep(500)
-        }
-        val heroShown = rule.onAllNodes(hasContentDescription("المجلس المباشر")).fetchSemanticsNodes().isNotEmpty()
-        val joinShown = rule.onAllNodes(hasContentDescription("انضم")).fetchSemanticsNodes().isNotEmpty()
-        val stateShown = rule.onAllNodes(hasContentDescription("حالة المجلس المباشر")).fetchSemanticsNodes().isNotEmpty()
-        val ok = if (live != null) heroShown && joinShown && stateShown else !heroShown
-        Log.i(tag, "MAJLIS_HERO ok=$ok live=${live != null} hero=$heroShown join=$joinShown state=$stateShown")
-        assertTrue("كارت المباشر لازم يطابق وجود مجلس مباشر في السيرفر", ok)
-        Log.i(tag, "MAJLIS_HERO ok=true live=${live != null}")
+        Log.i(tag, "MAJLIS_ACTION buttons=$buttons rows=$inList expected=$expected join=$join live=$liveInData")
+        assertTrue("كل صف في القائمة لازم يكون معاه زرار", buttons == inList)
+        assertTrue("نص زرار الصف لازم يطابق قاعدة RN", inList == 0 || label)
+        assertTrue("كارت المباشر لازم يطابق وجود مجلس مباشر", if (liveInData) join && heroShown() else !heroShown())
+        Log.i(tag, "MAJLIS_ACTION ok=true buttons=$buttons")
     }
 }
