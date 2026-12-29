@@ -111,7 +111,7 @@ class CommentMediaTest {
                                 url = url,
                                 kind = CommentMedia.Kind.Video,
                                 onOpen = { open.value = true },
-                                modifier = Modifier.size(200.dp, 260.dp).testTag("cm-thumb"),
+                                modifier = Modifier.size(200.dp, 260.dp),
                             )
                         }
                     }

@@ -1,2 +1,2 @@
-ITEM=31
-CLASSES=app.wanas.CommentMediaTest
+ITEM=screens1
+CLASSES=app.wanas.CommentMediaTest,app.wanas.ScreenIntegrityTest

@@ -68,6 +68,26 @@ for s in "item-$ITEM-compose.png" "item-$ITEM-compose-dark.png" item-132-compose
   adb pull "/sdcard/Pictures/wanas/$s" "shots/$s" 2>/dev/null
   if [ -s "shots/$s" ]; then echo "ITEM_SHOT_PULLED name=$s bytes=$(wc -c < "shots/$s")"; else echo "ITEM_SHOT_PULL_FAILED name=$s"; rm -f "shots/$s"; fi
 done
+# لقطات فحص نزاهة الشاشات (SCREEN_BATCH): كل شاشة ليها لقطة باسمها، ولازم تكون موجودة ومش فاضية
+SCREEN_SLUGS="${SCREEN_SLUGS:-feed chat user profile-settings notifications settings settings-media discover stories council account}"
+screen_ok=0
+screen_bad=0
+for slug in $SCREEN_SLUGS; do
+  f="shots/screen-$slug.png"
+  adb pull "/sdcard/Pictures/wanas/screen-$slug.png" "$f" 2>/dev/null
+  if [ -s "$f" ] && [ "$(wc -c < "$f")" -gt 5000 ]; then
+    echo "SCREEN_SHOT ok=true name=screen-$slug.png bytes=$(wc -c < "$f")"
+    screen_ok=$((screen_ok+1))
+  else
+    echo "SCREEN_SHOT ok=false name=screen-$slug.png"
+    rm -f "$f"
+    screen_bad=$((screen_bad+1))
+  fi
+done
+echo "SCREEN_SHOTS ok=$([ "$screen_bad" -eq 0 ] && echo true || echo false) pulled=$screen_ok missing=$screen_bad" | tee -a logcat-suite.txt
+if [ "$screen_bad" -ne 0 ] && grep -aq "SCREEN_BATCH" logcat-suite.txt; then
+  RC=1
+fi
 adb pull /sdcard/Pictures/wanas/feed-media.png shots/07media-feed.png 2>/dev/null
 if [ -s shots/07media-feed.png ]; then echo "MEDIA_SHOT_PULLED bytes=$(wc -c < shots/07media-feed.png)"; else echo "MEDIA_SHOT_PULL_FAILED"; rm -f shots/07media-feed.png; fi
 adb logcat -d -v time > logcat-instr.txt
