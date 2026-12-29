@@ -1,0 +1,20 @@
+{
+ "numbers": {
+  "opacityArabesque": 0.16,
+  "opacityOther": 0.12,
+  "dotsTile": 26.0,
+  "dotsRadius": 1.4,
+  "arabTile": 56.0,
+  "arabDotRadius": 2.0,
+  "waveStroke": 1.6,
+  "waveStrokeThin": 1.2,
+  "viewW": 360.0,
+  "viewH": 640.0
+ },
+ "patterns": [
+  "arabesque",
+  "dots",
+  "none",
+  "waves"
+ ]
+}

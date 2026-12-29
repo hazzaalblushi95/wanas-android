@@ -559,6 +559,8 @@ fun ChatScreen(
 
             val list = messages
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                // بند ٢٧: خلفية المحادثة حسب الثيم (موجات · نقط · زخرفة · مسطّحة)
+                ChatBackdropLayer(theme = theme)
                 when {
                     list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("بنجيب الرسايل…", style = MaterialTheme.typography.bodySmall, color = theme.muted)

@@ -1000,6 +1000,24 @@ jobs:
             fi
           done
           echo "CALL_ROOM_CHECK ok=true labels=1 state=1 header=1 audio=1"
+      - name: Check the chat backdrop (item 27)
+        if: always()
+        env:
+          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ChatBackdropTest; then
+            echo "CHAT_BACKDROP skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "CHAT_BACKDROP_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasChatBackdrop: //' | tail -8 || true
+          for m in "CHAT_BACKDROP_NUMBERS ok=true numbers=10 patterns=4" "CHAT_BACKDROP_PATTERNS ok=true patterns=4 flat=1 distinct=1" "CHAT_BACKDROP_TOUCH ok=true passes=1 layer=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "CHAT_BACKDROP_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "CHAT_BACKDROP_CHECK ok=true numbers=1 pixels=1 touch=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
