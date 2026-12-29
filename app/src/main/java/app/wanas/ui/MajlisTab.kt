@@ -234,7 +234,6 @@ private fun MajlisRow(room: MajlisRoom) {
 /** كارت المجلس المباشر — نفس نصوص RN: «مباشر · N مستمع» · العنوان · «انضم». */
 @Composable
 private fun MajlisHero(room: MajlisRoom) {
-    val g = androidx.compose.ui.graphics.Color
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -242,7 +241,7 @@ private fun MajlisHero(room: MajlisRoom) {
             .clip(RoundedCornerShape(22.dp))
             .background(
                 androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(g(0xFF7B47E0), g(0xFF4B2A8C), g(0xFF2A1763)),
+                    listOf(androidx.compose.ui.graphics.Color(0xFF7B47E0), androidx.compose.ui.graphics.Color(0xFF4B2A8C), androidx.compose.ui.graphics.Color(0xFF2A1763)),
                 ),
             )
             .clickable { Nav.to("/council/" + room.id) }
@@ -253,14 +252,14 @@ private fun MajlisHero(room: MajlisRoom) {
             Text(
                 "مباشر · " + room.listeners + " مستمع",
                 style = MaterialTheme.typography.bodySmall,
-                color = g(0xFFFFD84D),
+                color = androidx.compose.ui.graphics.Color(0xFFFFD84D),
                 modifier = Modifier.semantics { contentDescription = "حالة المجلس المباشر" },
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 room.title,
                 style = MaterialTheme.typography.titleMedium,
-                color = g(0xFFFFFFFF),
+                color = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -268,11 +267,11 @@ private fun MajlisHero(room: MajlisRoom) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(g(0x33FFFFFF))
+                    .background(androidx.compose.ui.graphics.Color(0x33FFFFFF))
                     .padding(horizontal = 18.dp, vertical = 8.dp)
                     .semantics { contentDescription = "انضم" },
             ) {
-                Text("انضم", style = MaterialTheme.typography.bodySmall, color = g(0xFFFFFFFF))
+                Text("انضم", style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color(0xFFFFFFFF))
             }
         }
     }
