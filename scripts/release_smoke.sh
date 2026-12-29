@@ -101,14 +101,14 @@ CHANGED=0
 FOCUS_LOST=0
 HEADERS=""
 : > headers.txt
-for i in 0 1 2 3 4; do
-  X=$(( W * (2*i+1) / 10 ))
-  Y=$(( H - 70 ))
+i=0
+for LBL in "الرئيسية" "الفيديو" "المجالس" "الونسة" "الملف الشخصي"; do
   NOW=$PREV
   HDR=""
   for attempt in 1 2 3; do
-    adb wait-for-device
-    adb shell input tap "$X" "$Y"
+    # the tab bar is found by its own label, not by a guessed y: the bar's row
+    # moves with the device profile, and a tap on the gesture area proves nothing.
+    python3 scripts/ui_tap.py --by text --value "$LBL" --prefer bottom || { sleep 2; continue; }
     sleep 6
     adb shell screencap -p "/sdcard/tab-$i.png"
     adb pull "/sdcard/tab-$i.png" "tab-$i.png" >/dev/null 2>&1
@@ -120,10 +120,11 @@ for i in 0 1 2 3 4; do
     break
   done
   HEADERS="$HEADERS[$HDR]"
-  echo "RELEASE_TAB_$i header=$HDR"
+  echo "RELEASE_TAB_$i label=$LBL header=$HDR"
   if [ "$NOW" != "$PREV" ]; then echo "RELEASE_TAB_$i changed=1"; CHANGED=$((CHANGED+1)); else echo "RELEASE_TAB_$i changed=0"; fi
   PREV=$NOW
   echo "$HDR" >> headers.txt
+  i=$((i+1))
 done
 echo "RELEASE_TABS changed=$CHANGED of=5"
 echo "RELEASE_FOCUS_LOST=$FOCUS_LOST"

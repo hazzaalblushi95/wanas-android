@@ -25,13 +25,14 @@ def dump():
     return out if out.strip().startswith("<") else ""
 
 
-def find(xml, by, value):
+def find(xml, by, value, prefer="top"):
     if not xml:
         return None
     try:
         root = ET.fromstring(xml)
     except ET.ParseError:
         return None
+    hits = []
     for node in root.iter("node"):
         hay = node.get("content-desc" if by == "desc" else "text", "")
         if hay and value in hay:
@@ -39,8 +40,12 @@ def find(xml, by, value):
             if not m:
                 continue
             x1, y1, x2, y2 = (int(v) for v in m.groups())
-            return (x1 + x2) // 2, (y1 + y2) // 2
-    return None
+            hits.append(((x1 + x2) // 2, (y1 + y2) // 2))
+    if not hits:
+        return None
+    if prefer == "bottom":
+        return max(hits, key=lambda h: h[1])
+    return hits[0]
 
 
 def main():
@@ -49,11 +54,12 @@ def main():
     ap.add_argument("--value", required=True)
     ap.add_argument("--wait", type=int, default=0)
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--prefer", choices=["top", "bottom"], default="top")
     args = ap.parse_args()
 
     deadline = time.time() + args.wait
     while True:
-        hit = find(dump(), args.by, args.value)
+        hit = find(dump(), args.by, args.value, args.prefer)
         if hit or time.time() >= deadline:
             break
         time.sleep(3)
