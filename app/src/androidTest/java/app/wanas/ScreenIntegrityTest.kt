@@ -17,6 +17,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -94,7 +95,15 @@ class ScreenIntegrityTest {
             Screen("my-card", "/my-card", true, { c -> if (c.profile() != null) 1 else 0 }, { _ -> listOf(myName) }),
             Screen("tagged-posts", "/tagged-posts", true, { c -> if (myUsername.isBlank()) 0 else c.taggedPosts(myUsername, 5).size }, { _ -> listOfNotNull(tagged.firstOrNull()?.body?.take(12)) }),
             Screen("profile-extras", "/profile-extras", true, { c -> if (c.profile() != null) 1 else 0 }, { _ -> listOf(myName) }),
-            Screen("people-list", "/people-list", true, { c -> c.friendIds().size }, { _ -> friendNames.map { it.take(6) } }),
+            Screen(
+                "people-list", "/people-list", true,
+                { c -> c.friendIds().size },
+                { _ -> friendNames.map { it.take(6) } },
+                {
+                    // تاب «أصدقاء» هو اللي بيقرا friendIds — «متابعين» الافتراضي وممكن يكون فاضي
+                    rule.onNodeWithText("أصدقاء").performClick()
+                },
+            ),
             Screen("squad", "/squad", true, { c -> c.mySquads().size }, { _ -> listOfNotNull(squads.firstOrNull()?.name?.take(6)) }),
             Screen("page", "/page/" + (pages.firstOrNull()?.id ?: ""), true, { _ -> pages.size }, { _ -> listOfNotNull(pages.firstOrNull()?.name?.take(6)) }),
         )
