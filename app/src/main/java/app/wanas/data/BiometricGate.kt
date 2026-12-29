@@ -47,6 +47,11 @@ interface BiometricGate {
  */
 class AndroidBiometricGate(private val context: Context) : BiometricGate {
 
+    private companion object {
+        /** نفس قيمة `PackageManager.FEATURE_BIOMETRIC` (API 29) — مكتوبة كنص عشان أي compileSdk. */
+        const val FEATURE_BIOMETRIC = "android.hardware.biometric"
+    }
+
     private fun executor(): Executor {
         val handler = Handler(Looper.getMainLooper())
         return Executor { r -> handler.post(r) }
@@ -55,7 +60,7 @@ class AndroidBiometricGate(private val context: Context) : BiometricGate {
     override fun hasHardware(): Boolean = try {
         val pm = context.packageManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            pm.hasSystemFeature(PackageManager.FEATURE_BIOMETRIC) || pm.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)
+            pm.hasSystemFeature(FEATURE_BIOMETRIC) || pm.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)
         } else {
             pm.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)
         }
