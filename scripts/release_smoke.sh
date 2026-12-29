@@ -71,8 +71,12 @@ if python3 scripts/ui_tap.py --by text --value "نسيت كلمة المرور؟
     *"استعادة"*|*"كلمة المرور"*) echo "RELEASE_LOGIN_FORGOT ok=1";;
     *) echo "RELEASE_LOGIN_FORGOT ok=0"; FORGOT_DEAD=1;;
   esac
-  python3 scripts/ui_tap.py --by text --value "رجوع" --wait 10 >/dev/null 2>&1 || true
-  sleep 3
+  # الرجوع من الشاشة الفرعية: بنعيد تشغيل التطبيق بدل ما ندوس «رجوع» اللي قاعد
+  # فوق الشريط العلوي للنظام (الضغطة عليه بتضيع).
+  adb shell am force-stop app.wanas
+  sleep 2
+  adb shell am start -n app.wanas/.MainActivity
+  sleep 8
 else
   echo "RELEASE_LOGIN_FORGOT ok=0 reason=no_link"
   FORGOT_DEAD=1
@@ -88,8 +92,10 @@ if python3 scripts/ui_tap.py --by text --value "معندكش حساب؟ اعمل
     echo "RELEASE_LOGIN_SIGNUP ok=0 reason=no_username_field"
     SIGNUP_DEAD=1
   fi
-  python3 scripts/ui_tap.py --by text --value "عندك حساب؟ سجّل دخول" --wait 10 >/dev/null 2>&1 || true
-  sleep 3
+  adb shell am force-stop app.wanas
+  sleep 2
+  adb shell am start -n app.wanas/.MainActivity
+  sleep 8
 else
   echo "RELEASE_LOGIN_SIGNUP ok=0 reason=no_switch"
   SIGNUP_DEAD=1
