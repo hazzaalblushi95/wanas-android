@@ -15,9 +15,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.ActiveCall
 import app.wanas.data.CallHost
+import app.wanas.data.CallRoomBroadcast
+import app.wanas.data.WanasConfig
 import app.wanas.ui.CallHostOverlay
 import app.wanas.ui.WanasDirection
 import app.wanas.ui.WanasTheme
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -136,12 +142,14 @@ class CallHostTest {
         assertEquals("مفيش نافذة عائمة وهو كامل", 0, rule.onAllNodesWithTag("call-mini", useUnmergedTree = true).fetchSemanticsNodes().size)
         val instr = InstrumentationRegistry.getInstrumentation()
         val ui = instr.uiAutomation
+        Thread.sleep(400)
         val full = ui.takeScreenshot() ?: error("مفيش لقطة")
         val fullNode = rule.onNodeWithTag("call-host").fetchSemanticsNode()
         val fullSize = fullNode.size.width to fullNode.size.height
 
         mini.value = true
         rule.waitForIdle()
+        Thread.sleep(800)
         val miniNode = rule.onNodeWithTag("call-host").fetchSemanticsNode()
         val miniSize = miniNode.size.width to miniNode.size.height
         assertTrue("النافذة العائمة أصغر من الشاشة ($miniSize < $fullSize)", miniSize.first < fullSize.first && miniSize.second < fullSize.second)
@@ -199,4 +207,51 @@ class CallHostTest {
         assertEquals("ووصفه", CallHost.A11Y_REC_ON, CallHost.recordButtonA11y(true))
         Log.i(tag, "CALL_HOST_REC ok=true mine=1 peer=1")
     }
+
+    /** توكين حساب تاني من غير ما نلمس جلسة التطبيق. */
+    private fun tokenFor(email: String, password: String): Pair<String, String> {
+        val body = JSONObject().put("email", email).put("password", password)
+            .toString().toRequestBody("application/json".toMediaType())
+        val req = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + "/auth/v1/token?grant_type=password")
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .post(body)
+            .build()
+        OkHttpClient().newCall(req).execute().use { r ->
+            val o = JSONObject(r.body?.string() ?: "{}")
+            return Pair(o.optJSONObject("user")?.optString("id") ?: "", o.optString("access_token"))
+        }
+    }
+
+    /**
+     * الإعلان حقيقي في الغرفة: الطرف التاني بيشوفه (مفيش تسجيل خفي) — بجلسة QA2 حقيقية.
+     */
+    @Test
+    fun theRecordingAnnouncementReachesTheOtherSide() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val client = SupabaseClient(ctx)
+        if (!client.hasSession) {
+            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val (qa2Uid, qa2Token) = tokenFor(arg("QA2_EMAIL"), arg("QA2_PASSWORD"))
+        assertTrue("توكين QA2", qa2Uid.isNotEmpty() && qa2Token.isNotEmpty())
+        val room = "qa-call-host-" + System.currentTimeMillis()
+        val heard = java.util.concurrent.atomic.AtomicReference<Boolean?>(null)
+        val listener = CallRoomBroadcast(WanasConfig.SUPABASE_URL, WanasConfig.SUPABASE_ANON, qa2Token)
+        val sender = CallRoomBroadcast(WanasConfig.SUPABASE_URL, WanasConfig.SUPABASE_ANON, client.accessToken)
+        try {
+            listener.start(room) { heard.set(it) }
+            sender.start(room) {}
+            rule.waitUntil(30_000) { listener.isOpen && sender.isOpen }
+            Thread.sleep(1200L)
+            assertTrue("الإعلان اتبعت", sender.sendRecording(true))
+            rule.waitUntil(30_000) { heard.get() == true }
+            assertTrue("الطرف التاني شاف الإعلان", heard.get() == true)
+            Log.i(tag, "CALL_HOST_REC_LIVE ok=true sent=1 heard=1")
+        } finally {
+            sender.close()
+            listener.close()
+        }
+    }
+
 }

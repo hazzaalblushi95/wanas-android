@@ -975,13 +975,13 @@ jobs:
             exit 0
           fi
           grep -a "CALL_HOST_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasCallHost: //' | tail -8 || true
-          for m in "CALL_HOST_LABELS ok=true strings=10 numbers=9" "CALL_HOST_STATE ok=true same=1 new=1 end=1" "CALL_HOST_TIME ok=true cases=5" "CALL_HOST_MINI ok=true diff=" "CALL_HOST_REC ok=true mine=1 peer=1"; do
+          for m in "CALL_HOST_LABELS ok=true strings=10 numbers=9" "CALL_HOST_STATE ok=true same=1 new=1 end=1" "CALL_HOST_TIME ok=true cases=5" "CALL_HOST_MINI ok=true diff=" "CALL_HOST_REC ok=true mine=1 peer=1" "CALL_HOST_REC_LIVE ok=true sent=1 heard=1"; do
             if ! grep -aq "$m" logcat-suite.txt; then
               echo "CALL_HOST_CHECK ok=false missing=$m"
               exit 1
             fi
           done
-          echo "CALL_HOST_CHECK ok=true labels=1 state=1 time=1 mini=1 rec=1"
+          echo "CALL_HOST_CHECK ok=true labels=1 state=1 time=1 mini=1 rec=1 rec_live=1"
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
