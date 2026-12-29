@@ -113,10 +113,10 @@ fun MajlisTab(client: SupabaseClient) {
             byCat && byQuery
         }
         when {
-            list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            list == null -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text("بنجيب المجالس…", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
-            list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            list.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
                     "مفيش مجالس مفتوحة دلوقتي. افتح مجلسك وأجمع الونس.",
                     style = MaterialTheme.typography.bodySmall,
@@ -124,7 +124,7 @@ fun MajlisTab(client: SupabaseClient) {
                     textAlign = TextAlign.Center,
                 )
             }
-            shown.isNullOrEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            shown.isNullOrEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
                     "مفيش مجلس بالاسم أو التصنيف ده.",
                     style = MaterialTheme.typography.bodySmall,

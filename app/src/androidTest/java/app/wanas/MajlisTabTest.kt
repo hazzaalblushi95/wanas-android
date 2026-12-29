@@ -40,8 +40,22 @@ class MajlisTabTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     @After
-    fun clearNav() {
+    fun cleanUp() {
         Nav.open = null
+        // التنظيف جزء من الران: أي مجلس التست عمله بيتشال في الآخر
+        runCatching {
+            val c = SupabaseClient(ctx)
+            if (c.hasSession) {
+                c.rooms().filter { it.title.startsWith("TST-") }.forEach { c.deleteCouncil(it.id) }
+            }
+        }
+    }
+
+    /** المجلس اللي التست بيشتغل عليه: موجود، أو بيتعمل باسم TST- ويتشال في الآخر. */
+    private fun ensureFixture(c: SupabaseClient) {
+        if (runCatching { c.rooms().isEmpty() }.getOrDefault(false)) {
+            c.createCouncil(title = "TST-fixture " + System.currentTimeMillis().toString().takeLast(5))
+        }
     }
 
     private fun rows() = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))
@@ -77,6 +91,7 @@ class MajlisTabTest {
     @Test
     fun aCouncilInTheListOpensItsScreen() {
         val client = client()
+        ensureFixture(client)
         var opened: String? = null
         Nav.open = { opened = it }
         render(client)
@@ -104,6 +119,7 @@ class MajlisTabTest {
     @Test
     fun theSearchReallyFiltersTheList() {
         val client = client()
+        ensureFixture(client)
         val firstTitle = runCatching { client.rooms().firstOrNull()?.title }.getOrNull().orEmpty()
         assertTrue("محتاج مجلس واحد على الأقل في السيرفر", firstTitle.isNotEmpty())
         render(client)
@@ -133,6 +149,7 @@ class MajlisTabTest {
     @Test
     fun theCategoryChipsFilterTheList() {
         val client = client()
+        ensureFixture(client)
         val all = runCatching { client.rooms() }.getOrDefault(emptyList())
         assertTrue("محتاج مجلس واحد على الأقل", all.isNotEmpty())
         render(client)
@@ -165,6 +182,7 @@ class MajlisTabTest {
     @Test
     fun theSectionTitleMatchesRn() {
         val client = client()
+        ensureFixture(client)
         val all = runCatching { client.rooms() }.getOrDefault(emptyList())
         assertTrue("محتاج مجلس واحد على الأقل", all.isNotEmpty())
         val expected = if (all.any { it.status == "scheduled" }) "مجالس قادمة" else "مجالس متاحة"
@@ -181,6 +199,7 @@ class MajlisTabTest {
     @Test
     fun theCardActionsMatchRn() {
         val client = client()
+        ensureFixture(client)
         val all = runCatching { client.rooms() }.getOrDefault(emptyList())
         assertTrue("محتاج مجلس واحد على الأقل", all.isNotEmpty())
         val expected = if (all.any { it.status == "scheduled" }) "تذكير" else "ادخل"
@@ -203,6 +222,7 @@ class MajlisTabTest {
     @Test
     fun theStartCouncilButtonCreatesARealRoom() {
         val client = client()
+        ensureFixture(client)
         var opened: String? = null
         Nav.open = { opened = it }
         render(client)
@@ -219,7 +239,7 @@ class MajlisTabTest {
         Log.i(tag, "MAJLIS_CREATE_SHEET sheet=$sheet field=$titleField")
         assertTrue("شيت «مجلس جديد» لازم يفتح وفيه خانة الاسم", sheet && titleField)
 
-        val stamp = "مجلس تجريبي " + System.currentTimeMillis().toString().takeLast(6)
+        val stamp = "TST-" + System.currentTimeMillis().toString().takeLast(6)
         rule.onAllNodes(hasContentDescription("عنوان المجلس"))[0].performTextInput(stamp)
         rule.waitForIdle()
         Thread.sleep(400)
@@ -252,17 +272,17 @@ class MajlisTabTest {
         Log.i(tag, "MAJLIS_CREATE ok=true")
     }
 
-    /** بقايا التست القديمة: أي مجلس اسمه «مجلس تجريبي …» بيتشال. */
+    /** بقايا التست: بيمسح اللي اسمه «TST-» بس — مش أي مجلس تجريبي قديم. */
     @Test
     fun leftoverTestCouncilsAreRemoved() {
         val client = client()
         val leftovers = runCatching {
-            client.rooms().filter { it.title.startsWith("مجلس تجريبي ") }
+            client.rooms().filter { it.title.startsWith("TST-") }
         }.getOrDefault(emptyList())
         var removed = 0
         leftovers.forEach { if (client.deleteCouncil(it.id)) removed++ }
         val still = runCatching {
-            client.rooms().count { it.title.startsWith("مجلس تجريبي ") }
+            client.rooms().count { it.title.startsWith("TST-") }
         }.getOrDefault(-1)
         Log.i(tag, "MAJLIS_LEFTOVER found=${leftovers.size} removed=$removed still=$still")
         assertTrue("مفيش بقايا مجالس تجريبية بعد التنظيف", still == 0)
