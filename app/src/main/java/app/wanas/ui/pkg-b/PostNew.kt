@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -86,26 +87,8 @@ fun PostNewScreen(client: SupabaseClient, onBack: () -> Unit) {
         android.util.Log.i("WanasPostB", "POST_NEW picked=" + picked.size)
     }
 
-    app.wanas.ui.AudiencePickerSheet(
-        visible = audienceOpen,
-        onClose = { audienceOpen = false },
-        selected = audienceIds,
-        onChange = { audienceIds = it },
-        expiry = expiry,
-        onExpiry = { expiry = it },
-        loadPeople = {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    client.friendIds().take(100).mapNotNull { fid ->
-                        client.profileById(fid)?.let { pr ->
-                            app.wanas.data.AudiencePerson(pr.id, pr.displayName ?: pr.username ?: "—")
-                        }
-                    }
-                }.getOrDefault(emptyList())
-            }
-        },
-    )
 
+    Box(Modifier.fillMaxSize()) {
     BScreen(
         title = StringsB.s("newPost.title"),
         backDesc = "رجوع من كتابة بوست",
@@ -332,5 +315,26 @@ fun PostNewScreen(client: SupabaseClient, onBack: () -> Unit) {
 
             Spacer(Modifier.height(24.dp))
         }
+    }
+
+    app.wanas.ui.AudiencePickerSheet(
+        visible = audienceOpen,
+        onClose = { audienceOpen = false },
+        selected = audienceIds,
+        onChange = { audienceIds = it },
+        expiry = expiry,
+        onExpiry = { expiry = it },
+        loadPeople = {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    client.friendIds().take(100).mapNotNull { fid ->
+                        client.profileById(fid)?.let { pr ->
+                            app.wanas.data.AudiencePerson(pr.id, pr.displayName ?: pr.username ?: "—")
+                        }
+                    }
+                }.getOrDefault(emptyList())
+            }
+        },
+    )
     }
 }

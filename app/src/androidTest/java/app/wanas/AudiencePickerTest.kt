@@ -86,7 +86,7 @@ class AudiencePickerTest {
 
     @Test
     fun theSheetListsPeopleChecksThemAndCounts() {
-        var selected = listOf("p2")
+        val selected = androidx.compose.runtime.mutableStateOf(listOf("p2"))
         rule.setContent {
             WanasTheme {
                 WanasDirection {
@@ -94,8 +94,8 @@ class AudiencePickerTest {
                         AudiencePickerSheet(
                             visible = true,
                             onClose = {},
-                            selected = selected,
-                            onChange = { selected = it },
+                            selected = selected.value,
+                            onChange = { selected.value = it },
                             initialPeople = listOf(AudiencePerson("p1", "نورة"), AudiencePerson("p2", "سالم")),
                             expiry = Expiry.none,
                             onExpiry = {},
@@ -109,8 +109,8 @@ class AudiencePickerTest {
         assertEquals("علامة واحدة مختارة في الأول", 1, rule.onAllNodesWithTag("audience-check-on", useUnmergedTree = true).fetchSemanticsNodes().size)
         rule.onNodeWithTag("audience-person-p1").performClick()
         rule.waitForIdle()
-        assertEquals("الاختيار زاد لواحد زيادة", listOf("p2", "p1"), selected)
-        assertEquals("زرار تمام بيعرض العدد الجديد", AudiencePicker.doneLabel(2), AudiencePicker.doneLabel(selected.size))
+        assertEquals("الاختيار زاد لواحد زيادة", listOf("p2", "p1"), selected.value)
+        assertEquals("زرار تمام بيعرض العدد الجديد", AudiencePicker.doneLabel(2), AudiencePicker.doneLabel(selected.value.size))
         assertEquals("علامتين اختيار", 2, rule.onAllNodesWithTag("audience-check-on", useUnmergedTree = true).fetchSemanticsNodes().size)
         assertEquals("٣ شرائح اختفاء", 3, listOf("none", "24h", "7d").count { rule.onAllNodesWithTag("audience-expiry-" + it).fetchSemanticsNodes().isNotEmpty() })
         Log.i(tag, "AUDIENCE_SHEET ok=true people=2 selected=2 chips=3")
