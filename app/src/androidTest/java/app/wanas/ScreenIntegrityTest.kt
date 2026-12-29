@@ -82,13 +82,11 @@ class ScreenIntegrityTest {
         val notifs = runCatching { client.notifications() }.getOrDefault(emptyList())
         val notifTexts = notifs.take(5).flatMap { listOfNotNull(it.text.take(10).takeIf { t -> t.isNotBlank() }, it.actorName?.take(8)) }
         val firstRoom = runCatching { client.rooms().firstOrNull()?.id }.getOrNull() ?: "none"
-        // كلمة بحث موجودة فعلًا على السيرفر: من أول بوست في الموجز، وإلا الاسم
-        val seed = feed.firstOrNull()?.body ?: ""
-        val q = seed.split(" ").firstOrNull { it.length >= 3 }?.take(8) ?: myName.ifBlank { "ونس" }
+        // بحث بالاسم: تاب «الناس» هو الافتراضي في شاشة اكتشف، فلازم كلمة ترجّع ناس فعلًا
+        val q = myName.ifBlank { "ونس" }
         val searchHits = runCatching {
-            (client.searchPosts(q) + client.searchRooms(q))
-                .take(3)
-                .mapNotNull { it.title.take(10).takeIf { t -> t.isNotBlank() } }
+            client.findPeople(q).take(3).mapNotNull { it.name?.take(6)?.takeIf { t -> t.isNotBlank() } } +
+                client.searchPosts(q).take(2).mapNotNull { it.title.take(10).takeIf { t -> t.isNotBlank() } }
         }.getOrDefault(emptyList())
         return listOf(
             // الموجز أول — أهم شاشة: هيكل التطبيق الحقيقي بيبدأ على تاب الموجز
@@ -101,7 +99,7 @@ class ScreenIntegrityTest {
             Screen("settings-media", "/settings-media", false, { _ -> 1 }),
             Screen(
                 "discover", "/discover", true,
-                { c -> c.searchPosts(q).size + c.searchRooms(q).size },
+                { c -> c.findPeople(q).size + c.searchPosts(q).size + c.searchRooms(q).size },
                 { _ -> searchHits },
                 {
                     // لازم نضغط الخانة الأول عشان تاخد التركيز، وبعدها نكتب ونضغط «دوّر»
@@ -215,6 +213,7 @@ class ScreenIntegrityTest {
             val contentOk = distinct.size >= 3 && !hasPlaceholder && !onlyEmpty && expectOk
             val dataOk = !s.needsData || data > 0
             val ok = contentOk && dataOk && rtl && actionErr.isEmpty()
+            if (actionErr.isNotEmpty()) Log.i(tag, "SCREEN_ACTION_FAILED slug=" + s.slug + " err=" + actionErr)
             val bytes = shoot(s.slug)
 
             Log.i(
