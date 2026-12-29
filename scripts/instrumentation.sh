@@ -95,7 +95,8 @@ if grep -aq "ICON_SWAP" logcat-suite.txt; then
   for slug in tab-home tab-video tab-councils tab-chat tab-profile header-assistant header-bell header-search header-menu; do
     f="shots/iconswap-$slug.png"
     adb pull "/sdcard/Pictures/wanas/iconswap-$slug.png" "$f" 2>/dev/null
-    if [ -s "$f" ] && [ "$(wc -c < "$f")" -gt 2000 ]; then
+    # صورة أيقونة رقيقة (زي المنيو) بتتضغط لصغير جدًا، فالعتبة ٣٠٠ بايت مش ٢٠٠٠
+    if [ -s "$f" ] && [ "$(wc -c < "$f")" -gt 300 ]; then
       echo "ICON_SHOT ok=true name=iconswap-$slug.png bytes=$(wc -c < "$f")"
       icon_ok=$((icon_ok+1))
     else

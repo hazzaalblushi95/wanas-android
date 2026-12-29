@@ -81,7 +81,11 @@ class IconSwapTest {
         for (y in 0 until bmp.height) {
             for (x in 0 until bmp.width) {
                 val p = bmp.getPixel(x, y)
-                if (android.graphics.Color.alpha(p) > 40) n++
+                val white = android.graphics.Color.red(p) > 245 &&
+                    android.graphics.Color.green(p) > 245 &&
+                    android.graphics.Color.blue(p) > 245
+                // الخلفية بيضا: الحبر = بكسل معتم ومش أبيض. الفا لوحدها كانت بتعدّ الخلفية كلها.
+                if (android.graphics.Color.alpha(p) > 40 && !white) n++
             }
         }
         return n
