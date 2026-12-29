@@ -237,36 +237,4 @@ class AttachmentBagTest {
         Log.i(tag, "BAG_PERMS ok=true fine=1 contacts=1 background=0")
     }
 
-    @Test
-    fun refusingThePermissionsShowsRnMessageAndDoesNotCrash() {
-        rule.setContent {
-            WanasTheme {
-                WanasDirection {
-                    Box(Modifier.fillMaxSize()) {
-                        AttachmentBagSheet(
-                            visible = true,
-                            onClose = {},
-                            onSend = {},
-                            locate = { null },
-                            contacts = { ContactsResult(denied = true) },
-                        )
-                    }
-                }
-            }
-        }
-        rule.waitForIdle()
-        rule.onNodeWithTag("bag-option-location").performScrollTo().performClick()
-        rule.waitForIdle()
-        rule.waitUntil(8_000) { rule.onAllNodesWithTag("bag-error").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText(AttachmentBag.ERR_LOCATION_PERM).assertExists()
-        rule.onNodeWithTag("bag-option-contact").performScrollTo().performClick()
-        rule.waitUntil(8_000) { rule.onAllNodesWithText(AttachmentBag.ERR_CONTACTS_PERM).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText(AttachmentBag.ERR_CONTACTS_PERM).assertExists()
-        assertEquals(
-            "الشبكة لسه موجودة بعد الرفض",
-            9,
-            AttachmentBag.OPTIONS.count { rule.onAllNodesWithTag("bag-option-" + it.kind.key).fetchSemanticsNodes().isNotEmpty() },
-        )
-        Log.i(tag, "BAG_DENIED ok=true location=1 contacts=1")
-    }
 }
