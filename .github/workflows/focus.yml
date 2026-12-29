@@ -1458,19 +1458,53 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
+            # ١) الأصول جوه الـAPK نفسه: أيقونات Ionicons والرسومات، ومفيش أي حاجة test/QA
+            AAPT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
+            ION=$("$AAPT" dump resources apk/*.apk 2>/dev/null | grep -c "ic_ion_" || true)
+            ART=$("$AAPT" dump resources apk/*.apk 2>/dev/null | grep -c "ic_art_" || true)
+            echo "RELEASE_ION_ICONS=$ION"
+            echo "RELEASE_ART_ICONS=$ART"
+            TESTCLASSES=$(unzip -l apk/*.apk | grep -ci "androidTest" || true)
+            echo "RELEASE_TEST_FILES=$TESTCLASSES"
+            QASTUFF=$(unzip -p apk/*.apk 'classes*.dex' 2>/dev/null | strings | grep -ciE "QA_PASSWORD|QA_EMAIL|androidx/test/runner" || true)
+            echo "RELEASE_QA_STRINGS=$QASTUFF"
+
+            # ٢) تثبيت وفتح
             adb install -r apk/*.apk
             adb logcat -c
             adb shell am start -n app.wanas/.MainActivity
-            sleep 12
+            sleep 15
             adb shell screencap -p /sdcard/release.png
             adb pull /sdcard/release.png release.png
-            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
             echo "RELEASE_INSTALL_OK=$(adb shell pm list packages | grep -c app.wanas)"
+
+            # ٣) التابات: اضغط كل واحدة واتأكد إن الشاشة اتغيّرت فعلاً
+            SIZE=$(adb shell wm size | awk '{print $3}' | tr -d '\r')
+            W=${SIZE%x*}; H=${SIZE#*x}
+            echo "RELEASE_SCREEN=$SIZE"
+            PREV=$(md5sum release.png | cut -d' ' -f1)
+            CHANGED=0
+            for i in 0 1 2 3 4; do
+              X=$(( W * (2*i+1) / 10 ))
+              adb shell input tap "$X" $(( H - 70 ))
+              sleep 4
+              adb shell screencap -p "/sdcard/tab-$i.png"
+              adb pull "/sdcard/tab-$i.png" "tab-$i.png" >/dev/null 2>&1
+              NOW=$(md5sum "tab-$i.png" | cut -d' ' -f1)
+              if [ "$NOW" != "$PREV" ]; then echo "RELEASE_TAB_$i changed=1"; CHANGED=$((CHANGED+1)); else echo "RELEASE_TAB_$i changed=0"; fi
+              PREV=$NOW
+            done
+            echo "RELEASE_TABS changed=$CHANGED of=5"
+
+            # ٤) كراش؟
             CRASH=$(adb logcat -d | grep -c 'FATAL EXCEPTION' || true)
             echo "RELEASE_CRASHES=$CRASH"
             if [ "$CRASH" != "0" ]; then adb logcat -d | grep -A20 'FATAL EXCEPTION' | head -40; fi
+            adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
       - uses: actions/upload-artifact@v4
         with:
           name: release-screenshot
-          path: release.png
+          path: |
+            release.png
+            tab-*.png
           if-no-files-found: warn
