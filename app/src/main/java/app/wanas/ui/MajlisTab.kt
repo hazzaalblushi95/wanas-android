@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +45,7 @@ import kotlinx.coroutines.withContext
 fun MajlisTab(client: SupabaseClient) {
     val c = LocalWanasColors.current
     var rooms by remember { mutableStateOf<List<MajlisRoom>?>(null) }
+    var query by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         rooms = withContext(Dispatchers.IO) { client.rooms() }
@@ -55,14 +57,37 @@ fun MajlisTab(client: SupabaseClient) {
             Spacer(Modifier.width(12.dp))
             Text("افتح مجلس", style = MaterialTheme.typography.bodySmall, color = c.goldText)
         }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            singleLine = true,
+            placeholder = { Text("دوّر على مجلس بالاسم أو الموضوع", style = MaterialTheme.typography.bodySmall, color = c.muted) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 6.dp)
+                .semantics { contentDescription = "بحث في المجالس" },
+        )
         val list = rooms
+        val q = query.trim().lowercase()
+        val shown = list?.filter { room ->
+            q.isEmpty() || listOfNotNull(room.title, room.topic, room.hostName, room.hostUsername)
+                .any { it.lowercase().contains(q) }
+        }
         when {
             list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("بنجيب المجالس…", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
             list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    "مفيش مجالس مفتوحة دلوقتي.",
+                    "مفيش مجالس مفتوحة دلوقتي. افتح مجلسك وأجمع الونس.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            shown.isNullOrEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    "مفيش مجلس بالاسم أو التصنيف ده.",
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                     textAlign = TextAlign.Center,
@@ -74,7 +99,7 @@ fun MajlisTab(client: SupabaseClient) {
                     .semantics { contentDescription = "قائمة المجالس" },
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 24.dp),
             ) {
-                items(list, key = { it.id }) { room -> MajlisRow(room) }
+                items(shown, key = { it.id }) { room -> MajlisRow(room) }
             }
         }
     }

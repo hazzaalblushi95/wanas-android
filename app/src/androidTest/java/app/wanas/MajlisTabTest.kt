@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.SupabaseClient
@@ -78,5 +80,55 @@ class MajlisTabTest {
         assertTrue("الضغط على صف مجلس لازم ينقّل لمسار المجلس", route != null)
         assertTrue("المسار لازم يكون /council/<id>", route!!.startsWith("/council/") && route.length > "/council/".length)
         Log.i(tag, "MAJLIS_TAB ok=true rows=$rows route=1")
+    }
+
+    /** خانة البحث: نص RN بالحرف، وبتفلتر فعلًا، والرسايل الفاضية زي RN. */
+    @Test
+    fun theSearchReallyFiltersTheList() {
+        val client = SupabaseClient(ctx)
+        if (!client.hasSession) {
+            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val firstTitle = runCatching { client.rooms().firstOrNull()?.title }.getOrNull().orEmpty()
+        assertTrue("محتاج مجلس واحد على الأقل في السيرفر", firstTitle.isNotEmpty())
+
+        rule.setContent {
+            WanasTheme {
+                WanasDirection { MajlisTab(client = client) }
+            }
+        }
+        val deadline = System.currentTimeMillis() + 40_000
+        var rows = 0
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            rows = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true)).fetchSemanticsNodes().size
+            if (rows > 0) break
+            Thread.sleep(500)
+        }
+        assertTrue("القائمة لازم تبان الأول", rows > 0)
+
+        val box = rule.onAllNodes(hasContentDescription("بحث في المجالس"))[0]
+        box.performTextInput("zzz لا يوجد مجلس بهذا الاسم")
+        rule.waitForIdle()
+        Thread.sleep(800)
+        rule.waitForIdle()
+        val emptyAfterBad = rule.onAllNodes(
+            hasText("مفيش مجلس بالاسم أو التصنيف ده.", substring = true),
+        ).fetchSemanticsNodes().isNotEmpty()
+        val rowsAfterBad = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))
+            .fetchSemanticsNodes().size
+
+        box.performTextClearance()
+        box.performTextInput(firstTitle.take(4))
+        rule.waitForIdle()
+        Thread.sleep(800)
+        rule.waitForIdle()
+        val rowsAfterReal = rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))
+            .fetchSemanticsNodes().size
+
+        Log.i(tag, "MAJLIS_SEARCH empty=$emptyAfterBad bad=$rowsAfterBad real=$rowsAfterReal")
+        assertTrue("بحث مش مطابق لازم يبان فاضي وبرسالة RN", emptyAfterBad && rowsAfterBad == 0)
+        assertTrue("بحث مطابق لازم يرجّع الصف", rowsAfterReal > 0)
+        Log.i(tag, "MAJLIS_SEARCH ok=true real=$rowsAfterReal")
     }
 }
