@@ -1910,6 +1910,34 @@ class SupabaseClient(context: Context) {
         return id
     }
 
+    /**
+     * حذف مجلس أنشأه التست — بقايا التست بس، مش بيانات مستخدم.
+     * بيمسح عضويات المجلس الأول، وبعدين الصف نفسه.
+     */
+    fun deleteCouncil(id: String): Boolean {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return false
+        deleteRows("/rest/v1/majlis_members?room_id=eq." + id, token)
+        return deleteRows("/rest/v1/majlis_rooms?id=eq." + id, token)
+    }
+
+    private fun deleteRows(path: String, token: String): Boolean {
+        return try {
+            val request = Request.Builder()
+                .url(WanasConfig.SUPABASE_URL + path)
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .delete()
+                .build()
+            http.newCall(request).execute().use { r ->
+                netLog("deleteCouncil", "delete http ${r.code}")
+                r.isSuccessful
+            }
+        } catch (e: Exception) {
+            netLog("deleteCouncil", "delete threw ${e.message}")
+            false
+        }
+    }
+
     private fun postJson(path: String, body: JSONObject, token: String, prefer: String): String? {
         return try {
             val request = Request.Builder()

@@ -237,6 +237,35 @@ class MajlisTabTest {
         Log.i(tag, "MAJLIS_CREATE id=$created route=$opened title=$stamp")
         assertTrue("المجلس لازم يتكتب فعلًا في السيرفر بالاسم اللي اتكتب", created != null)
         assertTrue("بعد الإنشاء لازم ينقّل لمجلسه", opened == "/council/" + created)
+
+        // التنظيف جزء من الران: التست بيمسح المجلس اللي عمله وبيرجع يقرا يتأكد
+        val removed = client.deleteCouncil(created!!)
+        var gone = false
+        val cleanDeadline = System.currentTimeMillis() + 30_000
+        while (System.currentTimeMillis() < cleanDeadline) {
+            gone = runCatching { client.rooms().none { it.id == created } }.getOrDefault(false)
+            if (gone) break
+            Thread.sleep(1000)
+        }
+        Log.i(tag, "MAJLIS_CREATE_CLEAN deleted=$removed gone=$gone")
+        assertTrue("بقايا التست لازم تختفي في نفس الران", gone)
         Log.i(tag, "MAJLIS_CREATE ok=true")
+    }
+
+    /** بقايا التست القديمة: أي مجلس اسمه «مجلس تجريبي …» بيتشال. */
+    @Test
+    fun leftoverTestCouncilsAreRemoved() {
+        val client = client()
+        val leftovers = runCatching {
+            client.rooms().filter { it.title.startsWith("مجلس تجريبي ") }
+        }.getOrDefault(emptyList())
+        var removed = 0
+        leftovers.forEach { if (client.deleteCouncil(it.id)) removed++ }
+        val still = runCatching {
+            client.rooms().count { it.title.startsWith("مجلس تجريبي ") }
+        }.getOrDefault(-1)
+        Log.i(tag, "MAJLIS_LEFTOVER found=${leftovers.size} removed=$removed still=$still")
+        assertTrue("مفيش بقايا مجالس تجريبية بعد التنظيف", still == 0)
+        Log.i(tag, "MAJLIS_LEFTOVER ok=true removed=$removed")
     }
 }
