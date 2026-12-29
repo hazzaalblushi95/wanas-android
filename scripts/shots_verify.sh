@@ -7,32 +7,91 @@ adb install -r apk/app-debug.apk
 adb shell settings put global window_animation_scale 0 || true
 adb shell cmd uimode night yes || true
 
-# تسجيل دخول حقيقي بحساب QA — من غيره البروفايل من رابط مش هيلاقي بيانات
+# ===== تسجيل دخول حقيقي بحساب QA — بمحاولات، والفشل بيفشّل الران =====
+# الران الكامل ٥٢٤٤٩٠٧٧٢٤ رجّع LOGIN_FAILED وDEEPLINK_PROFILE_FAILED والران طلع أخضر،
+# فالثقة اتكسرت: ماركر أخضر على بيانات مش حقيقية. من دلوقتي الاتنين حرجين.
+FAIL=0
+
+screen_kind() {
+  adb shell uiautomator dump /sdcard/v0.xml >/dev/null 2>&1
+  adb shell cat /sdcard/v0.xml > shots/verify-home.xml 2>/dev/null || true
+  if grep -q "الموجز" shots/verify-home.xml; then echo "home"
+  elif grep -q "كلمة المرور" shots/verify-home.xml; then echo "login"
+  else echo "other"; fi
+}
+
+login_once() {
+  local n="$1"
+  adb shell am force-stop $PKG
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 10
+  bash scripts/clear_dialog.sh || true
+  python3 scripts/find_and_tap.py "البريد الإلكتروني" && adb shell input text "$QA_EMAIL"
+  bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
+  python3 scripts/find_and_tap.py "كلمة المرور" && adb shell input text "${QA_PASSWORD//!/\\!}"
+  adb shell input keyevent 4
+  sleep 2
+  bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
+  python3 scripts/find_and_tap.py "دخول"
+  # بنستنى لحد ٦٠ ثانية بدل ١٦ — المحاكي بيبطأ وبيمرّ بـANR، والدخول محتاج وقته
+  for i in $(seq 1 12); do
+    sleep 5
+    bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
+    kind=$(screen_kind)
+    echo "LOGIN_WAIT attempt=$n step=$i screen=$kind"
+    if [ "$kind" = "home" ]; then return 0; fi
+  done
+  return 1
+}
+
 echo "=== V0) real login with the QA account ==="
-adb shell am force-stop $PKG
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-bash scripts/wait_home.sh || true
-sleep 12
-bash scripts/clear_dialog.sh || true
-python3 scripts/find_and_tap.py "البريد الإلكتروني" && adb shell input text "$QA_EMAIL"
-python3 scripts/find_and_tap.py "كلمة المرور" && adb shell input text "${QA_PASSWORD//!/\\!}"
-adb shell input keyevent 4
-sleep 2
-python3 scripts/find_and_tap.py "دخول"
-sleep 16
-adb shell uiautomator dump /sdcard/v0.xml >/dev/null 2>&1; adb shell cat /sdcard/v0.xml > shots/verify-home.xml 2>/dev/null || true
-if grep -q "الموجز" shots/verify-home.xml; then echo "LOGIN_OK"; else echo "LOGIN_FAILED"; fi
+LOGIN_OK=0
+for a in 1 2 3; do
+  echo "LOGIN_ATTEMPT n=$a"
+  if login_once "$a"; then
+    LOGIN_OK=1
+    echo "LOGIN_OK"
+    echo "LOGIN_RETRY ok=true attempts=$a"
+    break
+  fi
+  echo "LOGIN_RETRY ok=false attempts=$a"
+done
+if [ "$LOGIN_OK" != "1" ]; then
+  echo "LOGIN_FAILED attempts=3"
+  FAIL=1
+fi
 
 echo "=== V1) profile from a link (row 289) ==="
-bash scripts/ensure_app.sh
-adb logcat -c >/dev/null 2>&1 || true
-adb shell am force-stop $PKG
-sleep 2
-adb shell am start -a android.intent.action.VIEW -d "wanas://u/wanasskel062697" $PKG >/dev/null 2>&1 && echo "DEEPLINK_PROFILE_LAUNCHED"
-sleep 14
-adb logcat -d | grep -a "WanasDeepLink" | tail -8 > shots/deeplink-profile-log.txt || true
-cat shots/deeplink-profile-log.txt
-grep -q "DEEPLINK_PROFILE username=wanasskel062697 .*found=true" shots/deeplink-profile-log.txt && echo "DEEPLINK_PROFILE_OK" || echo "DEEPLINK_PROFILE_FAILED"
+DEEPLINK_OK=0
+if [ "$LOGIN_OK" = "1" ]; then
+  for d in 1 2; do
+    bash scripts/ensure_app.sh
+    adb logcat -c >/dev/null 2>&1 || true
+    adb shell am force-stop $PKG
+    sleep 2
+    adb shell am start -a android.intent.action.VIEW -d "wanas://u/wanasskel062697" $PKG >/dev/null 2>&1 && echo "DEEPLINK_PROFILE_LAUNCHED attempt=$d"
+    for w in $(seq 1 8); do
+      sleep 4
+      adb logcat -d | grep -a "WanasDeepLink" | tail -8 > shots/deeplink-profile-log.txt || true
+      if grep -q "DEEPLINK_PROFILE username=wanasskel062697 .*found=true" shots/deeplink-profile-log.txt; then
+        DEEPLINK_OK=1
+        break
+      fi
+    done
+    cat shots/deeplink-profile-log.txt
+    if [ "$DEEPLINK_OK" = "1" ]; then
+      echo "DEEPLINK_PROFILE_OK attempts=$d"
+      break
+    fi
+    echo "DEEPLINK_PROFILE_RETRY ok=false attempt=$d"
+  done
+else
+  echo "DEEPLINK_PROFILE_SKIPPED reason=no_login"
+fi
+if [ "$DEEPLINK_OK" != "1" ]; then
+  echo "DEEPLINK_PROFILE_FAILED"
+  FAIL=1
+fi
 bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
 adb shell uiautomator dump /sdcard/dl.xml >/dev/null 2>&1
 adb shell cat /sdcard/dl.xml > shots/deeplink-profile.xml 2>/dev/null || true
@@ -85,3 +144,8 @@ grep -q "حاول تاني" shots/maintenance.xml && echo "MAINTENANCE_RETRY_ON_
 adb exec-out screencap -p > shots/07cf-maintenance.png
 adb shell am force-stop $PKG
 echo "VERIFY_SHOTS_DONE"
+if [ "$FAIL" != "0" ]; then
+  echo "VERIFY_SHOTS_FAILED login_or_deeplink=1"
+  exit 1
+fi
+echo "VERIFY_SHOTS_OK login=1 deeplink=1"
