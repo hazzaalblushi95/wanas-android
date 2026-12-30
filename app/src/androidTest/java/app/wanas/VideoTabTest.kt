@@ -72,15 +72,19 @@ class VideoTabTest {
     private fun count(desc: String) =
         rule.onAllNodes(hasContentDescription(desc)).fetchSemanticsNodes().size
 
+    /** الشرائح بتتعرّف بالـtestTag مش بالوصف — عدّها بالـtag. */
+    private fun chip(tag: String) =
+        rule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size
+
     /** كل تصنيفات RN لازم تبقى شرائح، والضغط بينقل التحديد. */
     @Test
     fun everyRnCategoryHasAChipAndClickingSelectsIt() {
         val c = client()
         render(c)
 
-        val all = count("video-cat-all")
-        val missing = VideoFilter.CATEGORIES.filter { count("video-cat-" + it.first) == 0 }
-        val present = VideoFilter.CATEGORIES.count { count("video-cat-" + it.first) > 0 }
+        val all = chip("video-cat-all")
+        val missing = VideoFilter.CATEGORIES.filter { chip("video-cat-" + it.first) == 0 }
+        val present = VideoFilter.CATEGORIES.count { chip("video-cat-" + it.first) > 0 }
         Log.i(tag, "VIDEO_CATEGORIES total=${VideoFilter.CATEGORIES.size} present=$present all=$all missing=$missing")
         assertTrue("شريحة «الكل» لازم تكون موجودة", all == 1)
         assertTrue("كل تصنيفات RN لازم تبقى شرائح، الناقص: $missing", missing.isEmpty())

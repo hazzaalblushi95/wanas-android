@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import app.wanas.data.FeedPost
 import app.wanas.data.SupabaseClient
@@ -162,6 +163,7 @@ fun VideoTab(client: SupabaseClient) {
             Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
+                    .zIndex(2f)
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .background(Color.Black.copy(alpha = 0.35f))
@@ -240,6 +242,7 @@ fun VideoTab(client: SupabaseClient) {
             // زرار «ارفع فيديو» — زي FAB في RN (بيروح /post/new)
             Box(
                 modifier = Modifier
+                    .zIndex(3f)
                     .align(Alignment.BottomStart)
                     .padding(start = 16.dp, bottom = 96.dp)
                     .size(52.dp)
