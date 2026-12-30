@@ -212,7 +212,41 @@ class RequestsE2ETest {
         assertTrue("زرار «رفض»", reject == 1)
         assertTrue("زرار «حظر»", block == 1)
 
-        // قبول → الرسالة تدخل المحادثات والطلب يختفي
+        // **رفض** الأول: الرفض مايعملش محادثة، فالطرف بيفضل مش مقبول وبالتالي طلب تاني يفضل معلّق.
+        // (لو عملنا القبول الأول، أي رسالة بعده من نفس الطرف بتبقى رسالة عادية ومش طلب — وده
+        // بيمنع قياس الرفض بحسابين بس.)
+        val conversationsBefore = c.conversations().size
+        rule.onAllNodes(hasText("رفض"))[0].performClick()
+        rule.waitForIdle()
+        val goneAfterReject = waitPending(c, qa2Uid!!, false)
+        val conversationsAfterReject = c.conversations().size
+        Log.i(tag, "REQUESTS_E2E reject pending_gone=$goneAfterReject convs=$conversationsBefore->$conversationsAfterReject")
+        assertTrue("بعد الرفض الطلب لازم يختفي", goneAfterReject)
+        assertTrue(
+            "الرفض مش بيعمل محادثة جديدة ($conversationsBefore -> $conversationsAfterReject)",
+            conversationsAfterReject == conversationsBefore,
+        )
+
+        // طلب تاني من نفس الطرف → لسه معلّق (الطرف ماتقبلش) → **قبول** → يدخل المحادثات
+        val textB = "طلب ونسة تجريبي ب"
+        val idB = qa2Send(uid1, textB)
+        assertTrue("QA2 لازم يقدر يبعت طلب تاني", idB != null)
+        val pendingB = waitPending(c, qa2Uid!!, true)
+        Log.i(tag, "REQUESTS_E2E pending_after_reject=$pendingB")
+        assertTrue("الطلب التاني بعد الرفض لازم يظهر معلّق (كان $pendingB)", pendingB)
+
+        // الشاشة بتقرا الطلبات كل مرة القسم يتفتح — نلف ونرجع عشان الطلب الجديد يظهر
+        rule.onNode(hasTestTag("chats-section-inbox")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(400)
+        rule.onNode(hasTestTag("chats-section-requests")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(1200)
+        rule.waitForIdle()
+        val cardB = shown(textB)
+        Log.i(tag, "REQUESTS_E2E card_after_reject=$cardB")
+        assertTrue("كارت الطلب التاني لازم يظهر بعد إعادة فتح القسم (كان $cardB)", cardB >= 1)
+
         rule.onAllNodes(hasText("قبول"))[0].performClick()
         rule.waitForIdle()
         val goneAfterAccept = waitPending(c, qa2Uid!!, false)
@@ -220,25 +254,6 @@ class RequestsE2ETest {
         Log.i(tag, "REQUESTS_E2E accept pending_gone=$goneAfterAccept in_conversations=$inConversations")
         assertTrue("بعد القبول الطلب لازم يختفي من الطلبات", goneAfterAccept)
         assertTrue("بعد القبول المحادثة لازم تبقى موجودة", inConversations)
-
-        // طلب تاني → رفض → يختفي من غير محادثة جديدة
-        val textB = "طلب ونسة تجريبي ب"
-        val idB = qa2Send(uid1, textB)
-        assertTrue("QA2 لازم يقدر يبعت الطلب التاني", idB != null)
-        val pendingB = waitPending(c, qa2Uid!!, true)
-        assertTrue("الطلب التاني لازم يظهر معلّق (كان $pendingB)", pendingB)
-
-        val conversationsBefore = c.conversations().size
-        rule.onAllNodes(hasText("رفض"))[0].performClick()
-        rule.waitForIdle()
-        val goneAfterReject = waitPending(c, qa2Uid!!, false)
-        val conversationsAfter = c.conversations().size
-        Log.i(tag, "REQUESTS_E2E reject pending_gone=$goneAfterReject convs=$conversationsBefore->$conversationsAfter")
-        assertTrue("بعد الرفض الطلب لازم يختفي", goneAfterReject)
-        assertTrue(
-            "الرفض مش بيعمل محادثة جديدة ($conversationsBefore -> $conversationsAfter)",
-            conversationsAfter == conversationsBefore,
-        )
         Log.i(tag, "REQUESTS_E2E ok=true")
     }
 }

@@ -89,6 +89,15 @@ fun ChatsTab(client: SupabaseClient) {
         onDispose { typingSignal.close() }
     }
 
+    // قسم الطلبات بيعيد القراءة كل مرة يتفتح — الطلب ممكن يوصل والتطبيق مفتوح (زي RN)
+    LaunchedEffect(section) {
+        if (section == "requests") {
+            held = withContext(Dispatchers.IO) { client.heldMessagePeers() }
+            android.util.Log.i("WanasChatsTab", "CHATS_REQUESTS_RELOAD pending=" +
+                held.orEmpty().count { it.second == "pending" })
+        }
+    }
+
     LaunchedEffect(Unit) {
         chats = withContext(Dispatchers.IO) { client.conversations() }
         held = withContext(Dispatchers.IO) { client.heldMessagePeers() }
