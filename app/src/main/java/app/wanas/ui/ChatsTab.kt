@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +50,7 @@ fun ChatsTab(client: SupabaseClient) {
     val c = LocalWanasColors.current
     var chats by remember { mutableStateOf<List<Conversation>?>(null) }
     var openPeer by remember { mutableStateOf<Conversation?>(null) }
+    var search by remember { mutableStateOf("") }
     var lockTarget by remember { mutableStateOf<Conversation?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val lockStore = remember { app.wanas.data.ChatLockStore(context.applicationContext) }
@@ -68,11 +71,43 @@ fun ChatsTab(client: SupabaseClient) {
 
     Column(modifier = Modifier.fillMaxSize()) {
         TabHeader(Lang.t("tab.chat")) {
-            Text("بحث", style = MaterialTheme.typography.bodySmall, color = c.muted)
-            Spacer(Modifier.width(12.dp))
             Text("جديد", style = MaterialTheme.typography.bodySmall, color = c.goldText)
         }
-        ChatsBody(chats, onOpen = { openPeer = it }, onLongPress = { lockTarget = it })
+        // بحث في المحادثات — نفس نص RN «ابحث بالاسم أو @المستخدم»
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 6.dp)
+                .height(40.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(c.surface2),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (search.isEmpty()) {
+                Text(
+                    "ابحث بالاسم أو @المستخدم",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                )
+            }
+            androidx.compose.foundation.text.BasicTextField(
+                value = search,
+                onValueChange = { search = it },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodySmall.copy(color = c.text),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .semantics { contentDescription = "بحث المحادثات" }
+                    .testTag("chats-search"),
+            )
+        }
+        val shown = chats?.filter { conv ->
+            val q = search.trim().lowercase()
+            q.isEmpty() || ((conv.name + " " + (conv.username ?: "")).lowercase().contains(q))
+        }
+        ChatsBody(shown, onOpen = { openPeer = it }, onLongPress = { lockTarget = it })
     }
 
     // ضغطة طويلة على محادثة: قفلها برمز PIN أو فك القفل
@@ -121,7 +156,7 @@ fun ChatsTab(client: SupabaseClient) {
 }
 
 @Composable
-private fun ChatsBody(chats: List<Conversation>?, onOpen: (Conversation) -> Unit, onLongPress: (Conversation) -> Unit = {}) {
+internal fun ChatsBody(chats: List<Conversation>?, onOpen: (Conversation) -> Unit, onLongPress: (Conversation) -> Unit = {}) {
     val c = LocalWanasColors.current
     val list = chats
     when {
@@ -130,7 +165,7 @@ private fun ChatsBody(chats: List<Conversation>?, onOpen: (Conversation) -> Unit
         }
         list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
-                "مفيش محادثات لسه.",
+                "مفيش ونسات لسه. ابدأ ونسة من صفحة أي صاحب.",
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
                 textAlign = TextAlign.Center,
@@ -176,7 +211,7 @@ private fun ChatRow(chat: Conversation, onOpen: (Conversation) -> Unit, onLongPr
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = (if (chat.mine) "أنت: " else "") + chat.lastBody,
+                text = (if (chat.mine) "أنت: " else "") + chat.lastBody.ifBlank { "ابدأ الونسة…" },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (chat.unread > 0) c.text else c.muted,
                 fontWeight = if (chat.unread > 0) FontWeight.SemiBold else FontWeight.Normal,

@@ -1,2 +1,2 @@
-ITEM=134
-CLASSES=app.wanas.VideoTabTest
+ITEM=136
+CLASSES=app.wanas.ChatsTabTest

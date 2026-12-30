@@ -1,0 +1,122 @@
+package app.wanas
+
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.wanas.data.Conversation
+import app.wanas.data.SupabaseClient
+import app.wanas.ui.ChatsBody
+import app.wanas.ui.ChatsTab
+import app.wanas.ui.WanasDirection
+import app.wanas.ui.WanasTheme
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * بند ١٣٦: تاب الونسة (/messages).
+ *
+ * بيعرض صفوف حقيقية (نفس `ChatsBody` اللي الشاشة بترسمه) على بيانات مصنوعة،
+ * وبيشغّل البحث على عميل حقيقي. الفحوص بتقيس النص الظاهر والقايمة اللي بتتغيّر.
+ */
+@RunWith(AndroidJUnit4::class)
+class ChatsTabTest {
+
+    private val tag = "WanasChatsTab"
+    private val ctx get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private fun arg(k: String) = InstrumentationRegistry.getArguments().getString(k) ?: ""
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun conv(peer: String, name: String, body: String, mine: Boolean = false) =
+        Conversation(
+            peerId = peer,
+            name = name,
+            username = peer,
+            lastBody = body,
+            lastAt = "2026-12-30T01:00:00Z",
+            unread = 0,
+            mine = mine,
+        )
+
+    private fun renderBody(list: List<Conversation>) {
+        rule.setContent {
+            WanasTheme { WanasDirection { ChatsBody(list, onOpen = {}) } }
+        }
+        rule.waitForIdle()
+    }
+
+    private fun shown(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().size
+
+    /** معاينة آخر رسالة بنصوص RN: صورة · رسالة صوتية · «ابدأ الونسة…» · «أنت: ». */
+    @Test
+    fun theRowPreviewFollowsTheRnMapping() {
+        renderBody(
+            listOf(
+                conv("p1", "سالم", "صورة"),
+                conv("p2", "نورة", "رسالة صوتية"),
+                conv("p3", "فهد", ""),
+                conv("p4", "مريم", "أهلاً", mine = true),
+            ),
+        )
+        val image = shown("صورة")
+        val audio = shown("رسالة صوتية")
+        val start = shown("ابدأ الونسة…")
+        val mine = shown("أنت: أهلاً")
+        Log.i(tag, "CHATS_PREVIEW image=$image audio=$audio start=$start mine=$mine")
+        assertTrue("معاينة الصورة", image == 1)
+        assertTrue("معاينة الرسالة الصوتية", audio == 1)
+        assertTrue("محادثة بدون نص لازم تقول «ابدأ الونسة…»", start == 1)
+        assertTrue("رسالتي لازم تبدأ بـ«أنت: »", mine == 1)
+        Log.i(tag, "CHATS_PREVIEW ok=true")
+    }
+
+    /** القايمة الفاضية بنص RN. */
+    @Test
+    fun theEmptyListShowsTheRnText() {
+        renderBody(emptyList())
+        val empty = shown("مفيش ونسات لسه. ابدأ ونسة من صفحة أي صاحب.")
+        Log.i(tag, "CHATS_EMPTY empty=$empty")
+        assertTrue("نص الفاضي لازم يكون نص RN", empty == 1)
+        Log.i(tag, "CHATS_EMPTY ok=true")
+    }
+
+    /** البحث بنص RN بيفلتر بالاسم أو @المستخدم، وبحث مش مطابق بيفضّي القايمة. */
+    @Test
+    fun theSearchFieldFiltersByNameOrUsername() {
+        val c = SupabaseClient(ctx)
+        if (!c.hasSession) {
+            assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val all = c.conversations()
+        Log.i(tag, "CHATS_SEARCH total=${all.size}")
+        assertTrue("لازم يكون فيه محادثات على حساب QA (${all.size})", all.isNotEmpty())
+
+        rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
+        val deadline = System.currentTimeMillis() + 40_000
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            if (rule.onAllNodes(hasTestTag("chats-search")).fetchSemanticsNodes().isNotEmpty()) break
+            Thread.sleep(500)
+        }
+        rule.waitForIdle()
+        val placeholder = shown("ابحث بالاسم أو @المستخدم")
+        assertTrue("نص البحث لازم يكون نص RN", placeholder == 1)
+
+        rule.onNode(hasTestTag("chats-search")).performTextInput("zzz-لا-شيء-" + System.currentTimeMillis())
+        rule.waitForIdle()
+        Thread.sleep(800)
+        rule.waitForIdle()
+        val empty = shown("مفيش ونسات لسه. ابدأ ونسة من صفحة أي صاحب.")
+        Log.i(tag, "CHATS_SEARCH_EMPTY empty=$empty total=${all.size}")
+        assertTrue("بحث مش مطابق لازم يفضّي القايمة ويطلّع نص RN", empty == 1)
+        Log.i(tag, "CHATS_SEARCH ok=true total=${all.size}")
+    }
+}

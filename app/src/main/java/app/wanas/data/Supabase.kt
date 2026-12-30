@@ -2260,13 +2260,17 @@ class SupabaseClient(context: Context) {
         return latest.map { (peer, m) ->
             val person = people[peer]
             val type = m.optString("media_type")
+            // معاينة آخر رسالة — نفس ترتيب previewOf في app/(tabs)/messages.tsx بالحرف
             val text = m.optString("body").ifEmpty {
-                when (type) {
-                    "image" -> "صورة"
-                    "video" -> "فيديو"
-                    "audio" -> "رسالة صوتية"
-                    "" -> ""
-                    else -> "مرفق"
+                when {
+                    type.startsWith("image") -> "صورة"
+                    type.startsWith("video") -> "فيديو"
+                    type == "audio" -> "رسالة صوتية"
+                    type == "file" -> "ملف"
+                    type == "sticker" -> "ستيكر"
+                    type == "location" -> "موقع"
+                    type == "poll" -> "استفتاء"
+                    else -> ""
                 }
             }
             Conversation(
@@ -2277,6 +2281,7 @@ class SupabaseClient(context: Context) {
                 lastAt = m.optString("created_at"),
                 unread = unread[peer] ?: 0,
                 mine = m.optString("sender_id") == uid,
+                lastType = type.ifEmpty { null },
             )
         }
     }
