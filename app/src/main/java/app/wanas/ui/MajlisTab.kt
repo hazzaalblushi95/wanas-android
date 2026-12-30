@@ -60,10 +60,12 @@ fun MajlisTab(client: SupabaseClient) {
     var newCategory by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var reload by remember { mutableStateOf(0) }
+    var interests by remember { mutableStateOf<List<String>>(emptyList()) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(reload) {
         rooms = withContext(Dispatchers.IO) { client.rooms() }
+        interests = withContext(Dispatchers.IO) { client.myInterests() }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -102,6 +104,48 @@ fun MajlisTab(client: SupabaseClient) {
                         .semantics { contentDescription = "تصنيف " + (if (cc.isEmpty()) "الكل" else cc) }
                         .padding(horizontal = 14.dp, vertical = 7.dp),
                 )
+            }
+        }
+        // «مواضيع ليك» — اهتمامات المستخدم + مواضيع/وسوم المجالس، بنفس ترتيب RN
+        val topicList = run {
+            val counts = LinkedHashMap<String, Int>()
+            rooms?.forEach { r ->
+                r.topic?.trim()?.takeIf { it.isNotEmpty() }?.let { counts[it] = (counts[it] ?: 0) + 1 }
+                r.tags.forEach { tg -> if (tg.isNotEmpty()) counts[tg] = (counts[tg] ?: 0) + 1 }
+            }
+            val out = interests.toMutableList()
+            counts.entries.sortedByDescending { it.value }.forEach { if (!out.contains(it.key)) out.add(it.key) }
+            out.take(8)
+        }
+        if (topicList.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 14.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "مواضيع ليك",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                    modifier = Modifier.semantics { contentDescription = "مواضيع ليك" },
+                )
+                topicList.forEach { t ->
+                    val on = query.trim() == t
+                    Text(
+                        t,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (on) androidx.compose.ui.graphics.Color(0xFF000000) else c.goldText,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (on) c.gold else c.surface2)
+                            .clickable { query = if (on) "" else t }
+                            .semantics { contentDescription = "موضوع " + t }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
             }
         }
         val list = rooms

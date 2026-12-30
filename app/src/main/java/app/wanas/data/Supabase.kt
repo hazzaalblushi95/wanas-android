@@ -1849,6 +1849,28 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    /** اهتمامات المستخدم من `profiles.interests` — زي ما RN بتقراها في تاب المجالس. */
+    fun myInterests(): List<String> {
+        val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
+        val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
+        return try {
+            val request = Request.Builder()
+                .url(WanasConfig.SUPABASE_URL + "/rest/v1/profiles?select=interests&id=eq." + uid)
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .get()
+                .build()
+            http.newCall(request).execute().use { r ->
+                val text = r.body?.string().orEmpty()
+                if (!r.isSuccessful) return emptyList()
+                val arr = JSONArray(text).optJSONObject(0)?.optJSONArray("interests") ?: return emptyList()
+                (0 until arr.length()).mapNotNull { arr.optString(it).trim().ifEmpty { null } }.take(6)
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
     /**
      * إنشاء مجلس — نفس عقد RN في `lib/councils.ts` + `app/(tabs)/councils.tsx`:
      * صف في `majlis_rooms`، وبعده المضيف عضو في `majlis_members` بدور host،

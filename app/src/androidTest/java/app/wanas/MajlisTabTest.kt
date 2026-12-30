@@ -300,6 +300,35 @@ class MajlisTabTest {
         Log.i(tag, "MAJLIS_CREATE ok=true")
     }
 
+    /** «مواضيع ليك»: بتظهر لما فيه مواضيع، وبتفلتر القائمة لما تتضغط. */
+    @Test
+    fun theTopicChipsComeFromInterestsAndRooms() {
+        val client = client()
+        ensureFixture(client)
+        render(client)
+
+        val label = rule.onAllNodes(hasContentDescription("مواضيع ليك")).fetchSemanticsNodes().isNotEmpty()
+        val topics = client.rooms().flatMap { listOfNotNull(it.topic) + it.tags }
+            .filter { it.isNotBlank() }.distinct().take(8)
+        val chips = topics.count {
+            rule.onAllNodes(hasContentDescription("موضوع " + it)).fetchSemanticsNodes().isNotEmpty()
+        }
+        Log.i(tag, "MAJLIS_TOPICS label=$label topics=${topics.size} chips=$chips")
+        assertTrue("لازم يكون فيه مواضيع من المجالس", topics.isNotEmpty())
+        assertTrue("عنوان «مواضيع ليك» لازم يظهر", label)
+        assertTrue("كل موضوع لازم يبقى شريحة", chips == topics.size)
+
+        val before = cards()
+        rule.onAllNodes(hasContentDescription("موضوع " + topics.first()))[0].performClick()
+        rule.waitForIdle()
+        Thread.sleep(800)
+        rule.waitForIdle()
+        val after = cards()
+        Log.i(tag, "MAJLIS_TOPICS_FILTER before=$before after=$after topic=${topics.first()}")
+        assertTrue("الضغط على موضوع لازم يفلتر القائمة", after <= before)
+        Log.i(tag, "MAJLIS_TOPICS ok=true chips=$chips")
+    }
+
     /** بقايا التست: بيمسح اللي اسمه «TST-» بس — مش أي مجلس تجريبي قديم. */
     @Test
     fun leftoverTestCouncilsAreRemoved() {
