@@ -11,7 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.ChatPrefsStore
 import app.wanas.data.SupabaseClient
-import app.wanas.ui.ChatInfoIdScreen
+import app.wanas.ui.pkg_b.ChatInfoIdScreen
 import app.wanas.ui.Nav
 import app.wanas.ui.WanasDirection
 import app.wanas.ui.WanasTheme
