@@ -5,7 +5,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -37,6 +40,7 @@ class ChatsTabTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val lockedPeers = mutableListOf<String>()
+    private val pinnedPeers = mutableListOf<String>()
 
     @org.junit.After
     fun unlockAnythingILocked() {
@@ -44,6 +48,10 @@ class ChatsTabTest {
         lockedPeers.forEach { store.setLocked(it, false) }
         lockedPeers.forEach { Log.i(tag, "CHATS_LOCK_CLEAN peer=$it locked=${store.isLocked(it)}") }
         lockedPeers.clear()
+        val prefs = app.wanas.data.ChatPrefsStore(ctx.applicationContext)
+        pinnedPeers.forEach { prefs.setPinned(it, false) }
+        pinnedPeers.forEach { Log.i(tag, "CHATS_PREF_CLEAN peer=$it pinned=${prefs.isPinned(it)}") }
+        pinnedPeers.clear()
     }
 
     private fun conv(peer: String, name: String, body: String, mine: Boolean = false) =
@@ -143,6 +151,53 @@ class ChatsTabTest {
         assertTrue("نص الأرشيف الفاضي بنص RN", archiveEmpty == 1)
         assertTrue("السطر التوضيحي للأرشيف بنص RN", archiveSub == 1)
         Log.i(tag, "CHATS_SECTION ok=true")
+    }
+
+    /**
+     * ضغطة طويلة على محادثة بتفتح إجراءات RN (تثبيت/كتم/أرشفة)، والتثبيت بيتسجل محليًا.
+     * كل ده محلي على الجهاز وبيتفك في @After.
+     */
+    @Test
+    fun theLongPressSheetPinsAChat() {
+        val c = SupabaseClient(ctx)
+        if (!c.hasSession) {
+            assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val all = c.conversations()
+        assertTrue("لازم يكون فيه محادثات على حساب QA (${all.size})", all.isNotEmpty())
+        val target = all.first()
+        val prefs = app.wanas.data.ChatPrefsStore(ctx.applicationContext)
+
+        rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
+        val deadline = System.currentTimeMillis() + 40_000
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            if (rule.onAllNodes(hasTestTag("chats-section-inbox")).fetchSemanticsNodes().isNotEmpty()) break
+            Thread.sleep(500)
+        }
+        rule.waitForIdle()
+
+        rule.onNode(hasText(target.name, substring = true)).performTouchInput { longClick() }
+        rule.waitForIdle()
+        Thread.sleep(800)
+        rule.waitForIdle()
+        val pinLabel = shown("تثبيت المحادثة")
+        val muteLabel = shown("كتم المحادثة")
+        val archiveLabel = shown("أرشفة المحادثة")
+        Log.i(tag, "CHATS_SHEET pin=$pinLabel mute=$muteLabel archive=$archiveLabel peer=${target.peerId}")
+        assertTrue("إجراء التثبيت بنص RN", pinLabel == 1)
+        assertTrue("إجراء الكتم بنص RN", muteLabel == 1)
+        assertTrue("إجراء الأرشفة بنص RN", archiveLabel == 1)
+
+        pinnedPeers.add(target.peerId)
+        rule.onNode(hasContentDescription("تثبيت المحادثة")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(800)
+        rule.waitForIdle()
+        val isPinned = prefs.isPinned(target.peerId)
+        Log.i(tag, "CHATS_SHEET_PIN pinned=$isPinned peer=${target.peerId}")
+        assertTrue("التثبيت لازم يتسجل في المخزن المحلي", isPinned)
+        Log.i(tag, "CHATS_SHEET ok=true")
     }
 
     /** البحث بنص RN بيفلتر بالاسم أو @المستخدم، وبحث مش مطابق بيفضّي القايمة. */

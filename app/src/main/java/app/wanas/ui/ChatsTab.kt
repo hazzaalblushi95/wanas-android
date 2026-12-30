@@ -142,6 +142,7 @@ fun ChatsTab(client: SupabaseClient) {
             }
         }
         // فلترة القسم + البحث + الترتيب: المثبتة الأول وبعدها الأحدث (زي RN)
+        @Suppress("UNUSED_EXPRESSION") prefsVersion
         val shown = chats
             ?.filter { conv ->
                 val q = search.trim().lowercase()
@@ -194,6 +195,46 @@ fun ChatsTab(client: SupabaseClient) {
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
                 val locked = lockStore.isLocked(target.peerId)
+                val pinned = prefsStore.isPinned(target.peerId)
+                val muted = prefsStore.isMuted(target.peerId)
+                val archived = prefsStore.isArchived(target.peerId)
+                // إجراءات RN بنفس النصوص والشرح (app/(tabs)/messages.tsx)
+                listOf(
+                    Triple(
+                        if (pinned) "فك تثبيت المحادثة" else "تثبيت المحادثة",
+                        if (pinned) "هترجع لترتيب آخر رسالة" else "تفضل فوق القائمة",
+                        "pin",
+                    ),
+                    Triple(
+                        if (muted) "إلغاء كتم المحادثة" else "كتم المحادثة",
+                        if (muted) "هترجع تنبهك تاني" else "بدون تنبيهات لحد ما تفكّه",
+                        "mute",
+                    ),
+                    Triple(
+                        if (archived) "إلغاء الأرشفة" else "أرشفة المحادثة",
+                        if (archived) "هترجع للقائمة الرئيسية" else "تتشال من القائمة الرئيسية",
+                        "archive",
+                    ),
+                ).forEach { (label, hint, key) ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                when (key) {
+                                    "pin" -> prefsStore.setPinned(target.peerId, !pinned)
+                                    "mute" -> prefsStore.setMuted(target.peerId, !muted)
+                                    else -> prefsStore.setArchived(target.peerId, !archived)
+                                }
+                                prefsVersion++
+                                lockTarget = null
+                            }
+                            .semantics { contentDescription = label }
+                            .padding(vertical = 10.dp),
+                    ) {
+                        Text(label, style = MaterialTheme.typography.bodyMedium, color = c.text)
+                        Text(hint, style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
+                    }
+                }
                 Text(
                     if (locked) "\uD83D\uDD13  فك قفل المحادثة" else "\uD83D\uDD12  قفل المحادثة برمز PIN",
                     style = MaterialTheme.typography.bodyMedium,
