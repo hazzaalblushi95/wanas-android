@@ -304,18 +304,17 @@ class ChatsTabTest {
         assertTrue("لازم يكون فيه محادثات على حساب QA (${all.size})", all.isNotEmpty())
         val target = all.first()
         val store = app.wanas.data.ChatLockStore(ctx.applicationContext)
+
+        rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
+        // قبل القفل: عدد الصفوف المرئية في المحادثات
+        val before = waitForRows(1)
+        Log.i(tag, "CHATS_SECTION before=$before visible=${all.size} target=${target.peerId}")
+        assertTrue("لازم يكون فيه صفوف ظاهرة قبل القفل (كانت $before)", before >= 1)
+
         store.setLocked(target.peerId, true)
         lockedPeers.add(target.peerId)
 
-        rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
-        val rows = waitForRows(1)
-        Log.i(tag, "CHATS_SECTION rows=$rows visible=${all.size} locked=${target.peerId}")
-        // لو المحادثة المقفولة هي الوحيدة المرئية، القايمة العادية بتفضى فعلًا — ده مش عيب.
-        assertTrue(
-            "الصفوف لازم تظهر قبل الفحص أو تكون المحادثة الوحيدة هي المقفولة (صفوف $rows · مرئي ${all.size})",
-            rows >= 1 || all.size == 1,
-        )
-
+        // قسم القفل: المحادثة المقفولة لازم تكون فيه
         rule.onNode(hasTestTag("chats-section-locked")).performClick()
         rule.waitForIdle()
         Thread.sleep(600)
@@ -323,6 +322,23 @@ class ChatsTabTest {
         val lockedHas = shown(target.name)
         Log.i(tag, "CHATS_SECTION locked_has=$lockedHas peer=${target.peerId} name=${target.name}")
         assertTrue("المحادثة المقفولة لازم تظهر في قسم القفل", lockedHas >= 1)
+
+        // رجوع للمحادثات: لازم تنقص واحدة بالظبط
+        rule.onNode(hasTestTag("chats-section-inbox")).performClick()
+        rule.waitForIdle()
+        var after = -1
+        val deadline = System.currentTimeMillis() + 20_000
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            after = rule.onAllNodes(hasContentDescription("محادثة", substring = true)).fetchSemanticsNodes().size
+            if (after == before - 1) break
+            Thread.sleep(400)
+        }
+        Log.i(tag, "CHATS_SECTION after=$after before=$before")
+        assertTrue("القفل لازم ينقّص القايمة واحدة بالظبط (قبل $before · بعد $after)", after == before - 1)
+        val stillInInbox = shown(target.name)
+        Log.i(tag, "CHATS_SECTION still_in_inbox=$stillInInbox")
+        assertTrue("المحادثة المقفولة مش لازم تفضل في المحادثات (كانت $stillInInbox)", stillInInbox == 0)
 
         rule.onNode(hasTestTag("chats-section-archive")).performClick()
         rule.waitForIdle()

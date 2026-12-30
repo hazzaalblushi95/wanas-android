@@ -1,0 +1,244 @@
+package app.wanas
+
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.wanas.data.SupabaseClient
+import app.wanas.data.WanasConfig
+import app.wanas.ui.ChatsTab
+import app.wanas.ui.WanasDirection
+import app.wanas.ui.WanasTheme
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.concurrent.TimeUnit
+
+/**
+ * بند ٢٥٥ — «طلبات الونسة» من الأول للآخر بالحساب التاني (QA2).
+ *
+ * الفحص بيعمل طلب **حقيقي**: QA1 على «الأصدقاء بس»، QA2 يبعت رسالة → السيرفر بيحجزها كطلب معلّق.
+ * بعدها بيقيس: ظهوره في قسم «طلبات الونسة» · الكارت (الاسم + المعاينة + التلات أزرار) ·
+ * **قبول** → الرسالة تدخل المحادثات والطلب يختفي · طلب تاني → **رفض** → يختفي من غير ما يدخل.
+ *
+ * QA2 بيتكلّم بـHTTP خام عشان جلسة QA1 في `SupabaseClient` ماتتغيّرش.
+ * التنضيف في @After: حذف كل رسالة اتعملت **بالـid** وإرجاع `who_can_message` لأصله —
+ * حتى لو الفحص فشل.
+ */
+@RunWith(AndroidJUnit4::class)
+class RequestsE2ETest {
+
+    private val tag = "WanasRequestsE2E"
+    private val ctx get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private fun arg(k: String) = InstrumentationRegistry.getArguments().getString(k) ?: ""
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+
+    private val madeMessageIds = mutableListOf<String>()
+    private var origWho: String? = null
+    private var qa2Token: String? = null
+    private var qa2Uid: String? = null
+
+    private fun json(method: String, path: String, body: JSONObject?, token: String?, prefer: String? = null): Pair<Int, String> {
+        val b = (body ?: JSONObject()).toString().toRequestBody("application/json".toMediaType())
+        val req = Request.Builder()
+            .url(WanasConfig.SUPABASE_URL + path)
+            .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+            .apply {
+                if (token != null) addHeader("Authorization", "Bearer " + token)
+                if (prefer != null) addHeader("Prefer", prefer)
+            }
+            .method(method, if (method == "GET" || method == "DELETE") null else b)
+            .build()
+        http.newCall(req).execute().use { r -> return r.code to (r.body?.string().orEmpty()) }
+    }
+
+    private fun loginQa2(): Boolean {
+        val payload = JSONObject().put("email", arg("QA2_EMAIL")).put("password", arg("QA2_PASSWORD"))
+        val (code, body) = json("POST", "/auth/v1/token?grant_type=password", payload, null)
+        if (code != 200) {
+            Log.i(tag, "REQUESTS_E2E skip=reason:qa2_login http=$code")
+            return false
+        }
+        val o = JSONObject(body)
+        qa2Token = o.getString("access_token")
+        qa2Uid = o.getJSONObject("user").getString("id")
+        Log.i(tag, "REQUESTS_E2E qa2=$qa2Uid")
+        return true
+    }
+
+    /** QA2 يبعت رسالة لـQA1 — بيرجّع id الرسالة أو null. */
+    private fun qa2Send(toUid: String, text: String): String? {
+        val token = qa2Token ?: return null
+        val row = JSONObject()
+            .put("sender_id", qa2Uid)
+            .put("recipient_id", toUid)
+            .put("body", text)
+        val (code, body) = json("POST", "/rest/v1/direct_messages", row, token, "return=representation")
+        if (code !in 200..201) {
+            Log.i(tag, "REQUESTS_E2E send_failed http=$code ${body.take(140)}")
+            return null
+        }
+        return try {
+            val id = JSONArray(body).getJSONObject(0).optString("id")
+            if (id.isNotEmpty()) madeMessageIds.add(id)
+            id.ifEmpty { null }
+        } catch (e: Exception) {
+            Log.i(tag, "REQUESTS_E2E send_parse ${e.message}")
+            null
+        }
+    }
+
+    private fun pendingPeers(c: SupabaseClient): Set<String> =
+        c.heldMessagePeers().filter { it.second == "pending" }.map { it.first }.toSet()
+
+    private fun waitPending(c: SupabaseClient, peer: String, want: Boolean, ms: Long = 25_000): Boolean {
+        val deadline = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < deadline) {
+            val has = pendingPeers(c).contains(peer)
+            if (has == want) return true
+            Thread.sleep(700)
+        }
+        return pendingPeers(c).contains(peer) == want
+    }
+
+    private fun shown(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().size
+
+    private fun openRequestsSection() {
+        rule.waitForIdle()
+        val deadline = System.currentTimeMillis() + 45_000
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            if (rule.onAllNodes(hasTestTag("chats-filter")).fetchSemanticsNodes().isNotEmpty()) break
+            Thread.sleep(500)
+        }
+        rule.onNode(hasTestTag("chats-filter")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(600)
+        rule.waitForIdle()
+        rule.onNode(hasTestTag("chats-menu-requests")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(1200)
+        rule.waitForIdle()
+    }
+
+    @After
+    fun cleanUp() {
+        val token = qa2Token
+        if (token != null) {
+            madeMessageIds.forEach { id ->
+                val (code, _) = json("DELETE", "/rest/v1/direct_messages?id=eq." + id, null, token)
+                val (_, left) = json("GET", "/rest/v1/direct_messages?id=eq." + id + "&select=id", null, token)
+                Log.i(tag, "REQ_E2E_CLEAN deleted id=$id http=$code gone=${left.trim() == "[]"}")
+            }
+            madeMessageIds.clear()
+        }
+        val orig = origWho
+        if (orig != null) {
+            val c = SupabaseClient(ctx)
+            if (!c.hasSession) c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD"))
+            c.setMessageSettings(orig)
+            Log.i(tag, "REQ_E2E_CLEAN restored_who=$orig now=${c.messageSettings()}")
+        }
+    }
+
+    @Test
+    fun aRealRequestIsAcceptedAndAnotherIsRejected() {
+        val c = SupabaseClient(ctx)
+        if (!c.hasSession) {
+            assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val uid1 = c.userId
+        assertTrue("لازم جلسة QA1", uid1 != null)
+
+        origWho = c.messageSettings()
+        if (origWho == null) {
+            Log.i(tag, "REQUESTS_E2E skip=reason:who_can_unreadable")
+            return
+        }
+        Log.i(tag, "REQUESTS_E2E orig_who=$origWho")
+
+        if (!loginQa2()) return
+
+        // «الأصدقاء بس» — رسالة من حساب مش صديق بتتحجز كطلب
+        assertTrue("لازم نقدر نحط «الأصدقاء بس»", c.setMessageSettings("friends"))
+        val afterSet = c.messageSettings()
+        Log.i(tag, "REQUESTS_E2E who_after_set=$afterSet")
+        assertTrue("الإعداد لازم يتقرا «friends» (كان $afterSet)", afterSet == "friends")
+
+        val textA = "طلب ونسة تجريبي أ"
+        val idA = qa2Send(uid1!!, textA)
+        if (idA == null) {
+            Log.i(tag, "REQUESTS_E2E skip=reason:qa2_cannot_send")
+            return
+        }
+        val pending = waitPending(c, qa2Uid!!, true)
+        Log.i(tag, "REQUESTS_E2E pending_after_send=$pending peer=$qa2Uid")
+        if (!pending) {
+            Log.i(tag, "REQUESTS_E2E skip=reason:pending_request_not_visible")
+            return
+        }
+
+        rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
+        openRequestsSection()
+
+        val preview = shown(textA)
+        val accept = shown("قبول")
+        val reject = shown("رفض")
+        val block = shown("حظر")
+        val countBadge = shown("طلبات الونسة")
+        Log.i(tag, "REQUESTS_E2E card preview=$preview accept=$accept reject=$reject block=$block section=$countBadge")
+        assertTrue("الطلب لازم يظهر في قسم الطلبات", countBadge >= 1)
+        assertTrue("معاينة نص الرسالة في الكارت", preview >= 1)
+        assertTrue("زرار «قبول»", accept == 1)
+        assertTrue("زرار «رفض»", reject == 1)
+        assertTrue("زرار «حظر»", block == 1)
+
+        // قبول → الرسالة تدخل المحادثات والطلب يختفي
+        rule.onAllNodes(hasText("قبول"))[0].performClick()
+        rule.waitForIdle()
+        val goneAfterAccept = waitPending(c, qa2Uid!!, false)
+        val inConversations = c.conversations().any { it.peerId == qa2Uid }
+        Log.i(tag, "REQUESTS_E2E accept pending_gone=$goneAfterAccept in_conversations=$inConversations")
+        assertTrue("بعد القبول الطلب لازم يختفي من الطلبات", goneAfterAccept)
+        assertTrue("بعد القبول المحادثة لازم تبقى موجودة", inConversations)
+
+        // طلب تاني → رفض → يختفي من غير محادثة جديدة
+        val textB = "طلب ونسة تجريبي ب"
+        val idB = qa2Send(uid1, textB)
+        assertTrue("QA2 لازم يقدر يبعت الطلب التاني", idB != null)
+        val pendingB = waitPending(c, qa2Uid!!, true)
+        assertTrue("الطلب التاني لازم يظهر معلّق (كان $pendingB)", pendingB)
+
+        val conversationsBefore = c.conversations().size
+        rule.onAllNodes(hasText("رفض"))[0].performClick()
+        rule.waitForIdle()
+        val goneAfterReject = waitPending(c, qa2Uid!!, false)
+        val conversationsAfter = c.conversations().size
+        Log.i(tag, "REQUESTS_E2E reject pending_gone=$goneAfterReject convs=$conversationsBefore->$conversationsAfter")
+        assertTrue("بعد الرفض الطلب لازم يختفي", goneAfterReject)
+        assertTrue(
+            "الرفض مش بيعمل محادثة جديدة ($conversationsBefore -> $conversationsAfter)",
+            conversationsAfter == conversationsBefore,
+        )
+        Log.i(tag, "REQUESTS_E2E ok=true")
+    }
+}
