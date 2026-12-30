@@ -124,6 +124,10 @@ adb shell settings get global http_proxy >> logcat-instr.txt
 
 # جارد أخير (قرار main، ٣٠/١٢): أي ماركر `ok=false` في الران = الران أحمر.
 # ماركر بيقول فشل والران بيقول تمام بصيغة تانية = ثقة مكسورة.
+# بصمة الأدلة: كل ماركر ok=true اللي الران ده طلّعه، عشان الصف في الشيت يتكتب من الران مش من الذاكرة
+echo "MARKERS_BEGIN"
+grep -ahoE '[A-Z][A-Z0-9_]* ok=true[^"]{0,120}' logcat-suite.txt logcat-instr.txt 2>/dev/null | sed 's/[[:space:]]*$//' | sort -u | head -120
+echo "MARKERS_END"
 false_markers="$(grep -hoE '[A-Z][A-Z0-9_]* ok=false' logcat-suite.txt logcat-instr.txt 2>/dev/null | sort -u | tr '\n' ' ' || true)"
 if [ -n "${false_markers// /}" ]; then
   echo "GREEN_GUARD ok=false markers=${false_markers}"

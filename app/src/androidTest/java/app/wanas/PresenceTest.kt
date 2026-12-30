@@ -88,8 +88,11 @@ class PresenceTest {
             }
         }
         rule.waitForIdle()
-        val dots = rule.onAllNodes(hasTestTag("chats-online-dot")).fetchSemanticsNodes().size
-        val mark = rule.onAllNodes(hasContentDescription("متصل")).fetchSemanticsNodes().size
+        // الصف بيدمج الـsemantics، فنقطة الصورة لازم تتقرا من الشجرة غير المدمجة
+        val dots = rule.onAllNodes(hasTestTag("chats-online-dot"), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        val mark = rule.onAllNodes(hasContentDescription("متصل"), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
         Log.i(tag, "PRESENCE_DOT dots=$dots marks=$mark")
         assertTrue("نقطة واحدة بس للصف الأونلاين (كانت $dots)", dots == 1)
         assertTrue("النقطة لازم تكون معلّمة «متصل» (كانت $mark)", mark == 1)
@@ -135,7 +138,8 @@ class PresenceTest {
         rule.onNode(hasTestTag("chats-section-active")).performScrollTo().performClick()
         rule.waitForIdle()
         val activeRows = rule.onAllNodes(hasContentDescription("محادثة", substring = true)).fetchSemanticsNodes().size
-        val activeDots = rule.onAllNodes(hasTestTag("chats-online-dot")).fetchSemanticsNodes().size
+        val activeDots = rule.onAllNodes(hasTestTag("chats-online-dot"), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
         Log.i(tag, "PRESENCE_SECTION active_rows=$activeRows dots=$activeDots target=$target")
         assertTrue("قسم النشطون لازم يعرض المحادثة الأونلاين بس (كانت $activeRows)", activeRows == 1)
         assertTrue("الصف الأونلاين لازم عليه نقطة (كانت $activeDots)", activeDots == 1)
