@@ -135,13 +135,12 @@ jobs:
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
         run: python3 scripts/qa2_pair.py thanks-seed
       - name: Check mod_cases RLS and temporary admin (QA only)
-        continue-on-error: true
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
           QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
-        run: python3 scripts/check_mod_cases_rls.py
+        run: bash scripts/run_check.sh python3 scripts/check_mod_cases_rls.py
 
       - name: Seed the QA profile so the profile screen is not empty (item 288)
         continue-on-error: true
@@ -162,11 +161,10 @@ jobs:
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
         run: python3 scripts/seed_saved_and_story.py
       - name: Voice token check (live + council)
-        continue-on-error: true
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
-        run: python3 scripts/check_voice_token.py
+        run: bash scripts/run_check.sh python3 scripts/check_voice_token.py
       - name: Seed a stamp, a sticker and a memory post (so /stamps /stickers /on-this-day have real rows)
         continue-on-error: true
         env:
@@ -255,7 +253,7 @@ jobs:
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
-        run: python3 scripts/check_page_followers.py
+        run: bash scripts/run_check.sh python3 scripts/check_page_followers.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -399,13 +397,13 @@ jobs:
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
-        run: python3 scripts/check_posts_rw.py
+        run: bash scripts/run_check.sh python3 scripts/check_posts_rw.py
       - name: One tiny real AI call each (tts + job worker) [ai-e2e]
         if: contains(github.event.head_commit.message, '[ai-e2e]')
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
-        run: python3 scripts/check_ai_e2e.py
+        run: bash scripts/run_check.sh python3 scripts/check_ai_e2e.py
       - name: Check seventh batch (app_config, AI rows, stamps, insights, tags) (items 375-387)
         if: always()
         env:
@@ -414,6 +412,7 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/check_tables_rw7.py 2>&1 | tee /tmp/check_tables_rw7.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw7.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw7.py log=/tmp/check_tables_rw7.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw7.log | sort -u | tr '\n' ' ')"; exit 1; fi
           if grep -qE '_OK=0' /tmp/check_tables_rw7.log; then echo "MARKER_FAIL: check_tables_rw7 _OK=0"; exit 1; fi
       - name: Check eighth batch (prefs, highlights, majlis, remix, live) (items 388-404)
         if: always()
@@ -423,6 +422,7 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/check_tables_rw8.py 2>&1 | tee /tmp/check_tables_rw8.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw8.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw8.py log=/tmp/check_tables_rw8.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw8.log | sort -u | tr '\n' ' ')"; exit 1; fi
           if grep -qE '_OK=0' /tmp/check_tables_rw8.log; then echo "MARKER_FAIL: check_tables_rw8 _OK=0"; exit 1; fi
       - name: Check sixth batch (highlights, visits, stories, moderation) (items 362-374)
         if: always()
@@ -434,6 +434,7 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/check_tables_rw6.py 2>&1 | tee /tmp/check_tables_rw6.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw6.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw6.py log=/tmp/check_tables_rw6.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw6.log | sort -u | tr '\n' ' ')"; exit 1; fi
           if grep -qE '_OK=0' /tmp/check_tables_rw6.log; then echo "MARKER_FAIL: check_tables_rw6 _OK=0"; exit 1; fi
       - name: Check fifth batch (majlis RPCs, app_releases, push) (items 346-361)
         if: always()
@@ -443,6 +444,7 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/check_tables_rw5.py 2>&1 | tee /tmp/check_tables_rw5.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw5.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw5.py log=/tmp/check_tables_rw5.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw5.log | sort -u | tr '\n' ' ')"; exit 1; fi
           if grep -qE '_OK=0' /tmp/check_tables_rw5.log; then echo "MARKER_FAIL: check_tables_rw5 _OK=0"; exit 1; fi
       - name: Check fourth table batch + follow/rank RPCs (items 334-345)
         if: always()
@@ -452,6 +454,7 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/check_tables_rw4.py 2>&1 | tee /tmp/check_tables_rw4.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw4.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw4.py log=/tmp/check_tables_rw4.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw4.log | sort -u | tr '\n' ' ')"; exit 1; fi
           if grep -qE '_OK=0' /tmp/check_tables_rw4.log; then echo "MARKER_FAIL: check_tables_rw4 _OK=0"; exit 1; fi
       - name: Check third table batch + open_capsule with a real session (items 322-333)
         if: always()
@@ -461,6 +464,7 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/check_tables_rw3.py 2>&1 | tee /tmp/check_tables_rw3.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw3.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw3.py log=/tmp/check_tables_rw3.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw3.log | sort -u | tr '\n' ' ')"; exit 1; fi
           if grep -qE '_OK=0' /tmp/check_tables_rw3.log; then echo "MARKER_FAIL: check_tables_rw3 _OK=0"; exit 1; fi
       - name: Check second table batch with a real session (items 313-322)
         if: always()
@@ -470,13 +474,14 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/check_tables_rw2.py 2>&1 | tee /tmp/check_tables_rw2.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw2.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw2.py log=/tmp/check_tables_rw2.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw2.log | sort -u | tr '\n' ' ')"; exit 1; fi
           if grep -qE '_OK=0' /tmp/check_tables_rw2.log; then echo "MARKER_FAIL: check_tables_rw2 _OK=0"; exit 1; fi
       - name: Check RPC paths with a real session (items 309-320)
         if: always()
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
-        run: python3 scripts/check_rpcs.py
+        run: bash scripts/run_check.sh python3 scripts/check_rpcs.py
       - name: Check gift end-to-end with two real sessions (item 298)
         if: contains(github.event.head_commit.message, '[gift-e2e]')
         env:
@@ -484,7 +489,7 @@ jobs:
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
           QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
-        run: python3 scripts/check_gift_e2e.py
+        run: bash scripts/run_check.sh python3 scripts/check_gift_e2e.py
       - name: Check withdrawal rules with a real session
         if: always()
         env:
@@ -493,6 +498,7 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/check_withdraw.py 2>&1 | tee /tmp/withdraw.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/withdraw.log; then echo "CHECK_MARKER_FAILED script=scripts/check_withdraw.py log=/tmp/withdraw.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/withdraw.log | sort -u | tr '\n' ' ')"; exit 1; fi
           if grep -qE 'WITHDRAW_E2E ok=false' /tmp/withdraw.log; then echo "MARKER_FAIL: withdraw e2e failed"; exit 1; fi
       - name: Check table read/write/delete with a real session (items 298-311)
         if: always()
@@ -502,25 +508,26 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/check_tables_rw.py 2>&1 | tee /tmp/check_tables_rw.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw.py log=/tmp/check_tables_rw.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw.log | sort -u | tr '\n' ' ')"; exit 1; fi
           if grep -qE '_OK=0' /tmp/check_tables_rw.log; then echo "MARKER_FAIL: check_tables_rw _OK=0"; exit 1; fi
       - name: Check creator_earnings read/write/delete with a real session (item 297)
         if: always()
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
-        run: python3 scripts/check_earnings_rw.py
+        run: bash scripts/run_check.sh python3 scripts/check_earnings_rw.py
       - name: Check media-sign signing and reading with a real session (item 295)
         if: always()
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
-        run: python3 scripts/check_media_sign_rw.py
+        run: bash scripts/run_check.sh python3 scripts/check_media_sign_rw.py
       - name: Check chat-media upload/read/delete with a real session (item 294)
         if: always()
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
-        run: python3 scripts/check_chat_media_rw.py
+        run: bash scripts/run_check.sh python3 scripts/check_chat_media_rw.py
       - name: Check friends read/write with two real sessions (item 293)
         if: always()
         env:
@@ -528,19 +535,19 @@ jobs:
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
           QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
-        run: python3 scripts/check_friends_rw.py
+        run: bash scripts/run_check.sh python3 scripts/check_friends_rw.py
       - name: Check profiles read/write with a real session (item 292)
         if: always()
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
-        run: python3 scripts/check_profiles_rw.py
+        run: bash scripts/run_check.sh python3 scripts/check_profiles_rw.py
       - name: Check app_releases is readable by a signed-in user (item 289)
         if: always()
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
-        run: python3 scripts/check_app_releases.py
+        run: bash scripts/run_check.sh python3 scripts/check_app_releases.py
       - name: Check live_comments_list (live vs ended, with a real session)
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
@@ -548,6 +555,7 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/check_live_comments_list.py 2>&1 | tee /tmp/lcl.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/lcl.log; then echo "CHECK_MARKER_FAILED script=scripts/check_live_comments_list.py log=/tmp/lcl.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/lcl.log | sort -u | tr '\n' ' ')"; exit 1; fi
           if grep -q 'LIVE_COMMENTS_LIST_OK=0' /tmp/lcl.log; then echo "MARKER_FAIL: live_comments_list"; exit 1; fi
       - name: Check the 44dp touch targets (item 7)
         if: always()
@@ -1066,7 +1074,7 @@ jobs:
       - name: Check the icon inventory (Ionicons + drawn art, zero Material)
         if: always()
         run: |
-          python3 scripts/check_icons.py
+          bash scripts/run_check.sh python3 scripts/check_icons.py
       - name: Check the screen integrity batch (screens 1)
         if: always()
         env:

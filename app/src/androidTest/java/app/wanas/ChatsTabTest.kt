@@ -89,6 +89,16 @@ class ChatsTabTest {
 
     private fun shown(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().size
 
+    /**
+     * المحادثات اللي بتظهر فعلًا في تاب الونسة: أي peer ليه طلب معلّق (held) بيتشال من القوائم
+     * العادية زي RN، فالتست مايختاروش كهدف ويستنى صف مش موجود.
+     */
+    private fun visibleChats(c: SupabaseClient): List<Conversation> {
+        val held = c.heldMessagePeers().map { it.first }.toSet()
+        Log.i(tag, "CHATS_VISIBLE held=${held.size}")
+        return c.conversations().filter { !held.contains(it.peerId) }
+    }
+
     /** معاينة آخر رسالة بنصوص RN: صورة · رسالة صوتية · «ابدأ الونسة…» · «أنت: ». */
     @Test
     fun theRowPreviewFollowsTheRnMapping() {
@@ -290,7 +300,7 @@ class ChatsTabTest {
         if (!c.hasSession) {
             assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
         }
-        val all = c.conversations()
+        val all = visibleChats(c)
         assertTrue("لازم يكون فيه محادثات على حساب QA (${all.size})", all.isNotEmpty())
         val target = all.first()
         val store = app.wanas.data.ChatLockStore(ctx.applicationContext)
@@ -332,7 +342,7 @@ class ChatsTabTest {
         if (!c.hasSession) {
             assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
         }
-        val all = c.conversations()
+        val all = visibleChats(c)
         assertTrue("لازم يكون فيه محادثات على حساب QA (${all.size})", all.isNotEmpty())
         val target = all.first()
         val prefs = app.wanas.data.ChatPrefsStore(ctx.applicationContext)
@@ -372,7 +382,7 @@ class ChatsTabTest {
         if (!c.hasSession) {
             assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
         }
-        val all = c.conversations()
+        val all = visibleChats(c)
         Log.i(tag, "CHATS_SEARCH total=${all.size}")
         assertTrue("لازم يكون فيه محادثات على حساب QA (${all.size})", all.isNotEmpty())
 
