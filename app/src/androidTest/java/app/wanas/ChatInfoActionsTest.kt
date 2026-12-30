@@ -49,7 +49,7 @@ class ChatInfoActionsTest {
             val c = SupabaseClient(ctx)
             val ok = c.unmuteUser(sp)
             val still = c.mutedPeers().contains(sp)
-            Log.i(tag, "CHAT_INFO_MUTE_CLEAN peer=$sp unmute=$ok still_muted=$still")
+            Log.i(tag, "CHAT_INFO_MUTE_CLEAN ok=" + (ok && !still) + " unmute=" + ok + " still_muted=" + still + " peer=" + sp)
         }
         store.setMuted(peer, false)
         store.setRingtone(peer, null)
