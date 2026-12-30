@@ -1,2 +1,2 @@
 ITEM=136
-CLASSES=app.wanas.ProfileExtrasTest,app.wanas.RtlDirectionTest,app.wanas.UploadQueueTest,app.wanas.MediaQueueTest,app.wanas.MediaBatchTest
+CLASSES=app.wanas.MediaBatchTest,app.wanas.HapticsCallsTest,app.wanas.ProfileExtrasTest,app.wanas.RtlDirectionTest,app.wanas.UploadQueueTest,app.wanas.MediaQueueTest

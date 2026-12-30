@@ -56,7 +56,8 @@ class MediaBatchTest {
     }
 
     private fun count(desc: String) =
-        rule.onAllNodes(hasContentDescription(desc, substring = true)).fetchSemanticsNodes().size
+        rule.onAllNodes(hasContentDescription(desc, substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes().size
 
     private fun waitFor(desc: String, ms: Long = 25_000): Int {
         val deadline = System.currentTimeMillis() + ms
@@ -85,13 +86,17 @@ class MediaBatchTest {
         assertTrue("زرار الإرسال موجود", send == 1)
         assertTrue("وضع الصور موجود", images == 1)
 
-        rule.onNode(hasContentDescription("سؤال للمساعد", substring = true)).performTextInput("إيه أخبار اليوم؟")
+        rule.onNode(hasContentDescription("سؤال للمساعد", substring = true), useUnmergedTree = true)
+            .performTextInput("إيه أخبار اليوم؟")
         rule.waitForIdle()
-        val typed = count("إيه أخبار اليوم؟")
-        Log.i(tag, "ASSISTANT typed=$typed")
-        assertTrue("السؤال لازم يتكتب في الحقل (كان $typed)", typed >= 1)
+        val typed = rule.onAllNodes(hasContentDescription("سؤال للمساعد", substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .mapNotNull { n -> n.config.getOrNull(SemanticsProperties.EditableText)?.text }
+            .joinToString("|")
+        Log.i(tag, "ASSISTANT typed='$typed'")
+        assertTrue("السؤال لازم يتكتب في الحقل (كان '$typed')", typed.contains("إيه أخبار اليوم؟"))
 
-        rule.onNode(hasContentDescription("وضع الصور", substring = true)).performClick()
+        rule.onNode(hasContentDescription("وضع الصور", substring = true), useUnmergedTree = true).performClick()
         rule.waitForIdle()
         val stillThere = count("سؤال للمساعد")
         Log.i(tag, "ASSISTANT after_image_toggle field=$stillThere")
