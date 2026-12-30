@@ -136,7 +136,7 @@ internal fun CallRoomBody(
     val withCamera = video && prefs.getBoolean("video_on", true)
     val me = remember { client.myUserId() }
     val voice = rememberVoiceSession(
-        kind = "call",
+        kind = app.wanas.ui.pkg_c.callKind(video),
         id = peerId?.let { callRoomId(me, it) } ?: "",
         mode = if (video) "video" else "audio",
     )

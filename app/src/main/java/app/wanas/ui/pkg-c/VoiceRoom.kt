@@ -55,6 +55,21 @@ private val voiceHttp = OkHttpClient.Builder()
     .build()
 private val voiceJson = "application/json; charset=utf-8".toMediaType()
 
+/**
+ * نوع الغرفة في `voice-token` — نفس عقد RN بالحرف:
+ * المكالمة الصوتية `call`، والفيديو `vcall`، والسيرفر بيبني اسم الغرفة `wanas-<kind>-<id>`.
+ * (كان الفيديو بيتبعت `call` كمان، فالفيديو والصوت بيقعوا في نفس الغرفة ومش بيلاقوا مكالمات RN.)
+ */
+internal fun callKind(video: Boolean): String = if (video) "vcall" else "call"
+
+/** جسم طلب التوكن — مفصول عشان يتقاس بتست من غير شبكة. */
+internal fun voiceTokenBody(kind: String, id: String, action: String? = null, mode: String? = null): JSONObject {
+    val body = JSONObject().put("kind", kind).put("id", id)
+    if (action != null) body.put("action", action)
+    if (mode != null) body.put("mode", mode)
+    return body
+}
+
 internal fun fetchVoiceToken(
     ctx: Context,
     kind: String,
@@ -64,9 +79,7 @@ internal fun fetchVoiceToken(
 ): VoiceToken? {
     val access = ctx.getSharedPreferences("wanas.session", Context.MODE_PRIVATE)
         .getString("access_token", null) ?: return null
-    val body = JSONObject().put("kind", kind).put("id", id)
-    if (action != null) body.put("action", action)
-    if (mode != null) body.put("mode", mode)
+    val body = voiceTokenBody(kind, id, action, mode)
     val request = Request.Builder()
         .url(WanasConfig.SUPABASE_URL + "/functions/v1/voice-token")
         .addHeader("apikey", WanasConfig.SUPABASE_ANON)

@@ -1,2 +1,2 @@
-ITEM=49
-CLASSES=app.wanas.CallRingPlanTest,app.wanas.IncomingCallTest
+ITEM=119
+CLASSES=app.wanas.CallRoomKindTest,app.wanas.CallRingPlanTest,app.wanas.IncomingCallTest
