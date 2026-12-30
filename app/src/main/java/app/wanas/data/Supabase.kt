@@ -4349,6 +4349,31 @@ class SupabaseClient(context: Context) {
         return code in 200..299 || code == 409
     }
 
+    /** المحظورين بأسمائهم — ids من `blocks` وبعدها أسماء من `profiles`. */
+    fun blockedPeople(): List<Pair<String, String>> {
+        val ids = blockedUsers()
+        if (ids.isEmpty()) return emptyList()
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/profiles?select=id,display_name,username&id=in.(" + ids.joinToString(",") + ")",
+            null,
+        )
+        if (code !in 200..299) return ids.map { it to it }
+        return try {
+            val arr = JSONArray(body)
+            val names = mutableMapOf<String, String>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val id = o.optString("id")
+                val name = o.optString("display_name").ifEmpty { o.optString("username") }
+                names[id] = name.ifEmpty { id }
+            }
+            ids.map { it to (names[it] ?: it) }
+        } catch (e: Exception) {
+            ids.map { it to it }
+        }
+    }
+
     fun unblockUser(target: String): Boolean {
         val uid = prefs.getString(KEY_USER, null) ?: return false
         val (code, res) = authedSend(

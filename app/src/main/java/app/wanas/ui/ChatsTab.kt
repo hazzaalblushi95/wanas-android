@@ -61,6 +61,7 @@ fun ChatsTab(client: SupabaseClient) {
     val prefsStore = remember { app.wanas.data.ChatPrefsStore(context.applicationContext) }
     var section by remember { mutableStateOf("inbox") }
     var menuOpen by remember { mutableStateOf(false) }
+    var blocked by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
     // التغييرات المحلية (تثبيت/أرشفة/قفل) لازم تعيد رسم القايمة
     var prefsVersion by remember { mutableStateOf(0) }
     // «يكتب الآن» — نفس قناة التطبيق الحالي typing-to-<uid>
@@ -202,6 +203,24 @@ fun ChatsTab(client: SupabaseClient) {
                 compareByDescending<Conversation> { prefsStore.isPinned(it.peerId) }
                     .thenByDescending { it.lastAt },
             )
+        if (section == "blocked") {
+            LaunchedEffect(Unit) {
+                if (blocked == null) {
+                    blocked = withContext(Dispatchers.IO) { client.blockedPeople() }
+                }
+            }
+            BlockedList(
+                people = blocked,
+                onUnblock = { id ->
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) { client.unblockUser(id) }
+                        android.util.Log.i("WanasChatsTab", "CHATS_UNBLOCK id=" + id + " ok=" + ok)
+                        blocked = withContext(Dispatchers.IO) { client.blockedPeople() }
+                    }
+                },
+            )
+            return@Column
+        }
         val emptyText = when (section) {
             "archive" -> "لا توجد محادثات مؤرشفة"
             "locked" -> "مفيش محادثات مقفولة"
@@ -244,6 +263,16 @@ fun ChatsTab(client: SupabaseClient) {
                         Text(label, style = MaterialTheme.typography.bodyMedium, color = c.text)
                         Text(hint, style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
                     }
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { menuOpen = false; section = "blocked" }
+                        .semantics { contentDescription = "المحظورين" }
+                        .padding(vertical = 10.dp),
+                ) {
+                    Text("المحظورين", style = MaterialTheme.typography.bodyMedium, color = c.text)
+                    Text("حسابات مش بتبعتلك ومش بتوصلها", style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
                 }
                 Column(
                     modifier = Modifier
@@ -513,6 +542,56 @@ private fun ChatRow(
                         fontSize = 10.sp,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** قايمة المحظورين — بنصوص RN: اسم الحساب + «فك الحظر»، ونص فاضي «مفيش حسابات محظورة.». */
+@Composable
+internal fun BlockedList(people: List<Pair<String, String>>?, onUnblock: (String) -> Unit) {
+    val c = LocalWanasColors.current
+    if (people == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("بنجيب المحظورين…", style = MaterialTheme.typography.bodySmall, color = c.muted)
+        }
+        return
+    }
+    if (people.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("مفيش حسابات محظورة.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+        }
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().semantics { contentDescription = "قائمة المحظورين" },
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 24.dp),
+    ) {
+        items(people, key = { it.first }) { row ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "محظور " + row.second }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    row.second,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.text,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "فك الحظر",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.goldText,
+                    modifier = Modifier
+                        .clickable { onUnblock(row.first) }
+                        .semantics { contentDescription = "فك الحظر " + row.second }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
             }
         }
     }

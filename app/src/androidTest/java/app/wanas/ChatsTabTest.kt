@@ -235,6 +235,39 @@ class ChatsTabTest {
         }
     }
 
+    /**
+     * قايمة المحظورين: أسماء الحسابات + «فك الحظر» لكل واحد.
+     * البيانات مصنوعة في الذاكرة — مفيش أي كتابة على السيرفر.
+     */
+    @Test
+    fun theBlockedListShowsNamesAndUnblock() {
+        val unblocked = mutableListOf<String>()
+        rule.setContent {
+            WanasTheme {
+                WanasDirection {
+                    app.wanas.ui.BlockedList(
+                        people = listOf("id-a" to "سالم", "id-b" to "نورة"),
+                        onUnblock = { unblocked.add(it) },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        val salem = shown("سالم")
+        val noura = shown("نورة")
+        val buttons = rule.onAllNodes(hasContentDescription("فك الحظر", substring = true)).fetchSemanticsNodes().size
+        Log.i(tag, "CHATS_BLOCKED salem=$salem noura=$noura buttons=$buttons")
+        assertTrue("اسم أول محظور", salem == 1)
+        assertTrue("اسم تاني محظور", noura == 1)
+        assertTrue("زرار فك الحظر لكل صف", buttons == 2)
+
+        rule.onNode(hasContentDescription("فك الحظر نورة")).performClick()
+        rule.waitForIdle()
+        Log.i(tag, "CHATS_BLOCKED_UNBLOCK ids=${unblocked.joinToString(",")}")
+        assertTrue("فك الحظر لازم يبعت id المحظور الصح", unblocked == listOf("id-b"))
+        Log.i(tag, "CHATS_BLOCKED ok=true")
+    }
+
     /** القايمة الفاضية بنص RN. */
     @Test
     fun theEmptyListShowsTheRnText() {
