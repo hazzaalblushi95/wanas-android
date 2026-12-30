@@ -254,6 +254,47 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                     android.util.Log.i("WanasChatB", "CHAT_INFO_PRESENCE hidden=" + hideActivity)
                 }
 
+                // «تلوين» — نفس ألوان RN الستة + «بدون لون»
+                val tintNow = chatPrefs.tint(prefsPeer)
+                Text(
+                    text = "تلوين",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                    modifier = Modifier.semantics { contentDescription = "تلوين" },
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    val colors = listOf(
+                        "بدون لون" to null,
+                        "لون #4FC3C7" to "#4FC3C7",
+                        "لون #F07BA8" to "#F07BA8",
+                        "لون #5B8DEF" to "#5B8DEF",
+                        "لون #6FD593" to "#6FD593",
+                        "لون #F0A152" to "#F0A152",
+                        "لون #9B6DE8" to "#9B6DE8",
+                    )
+                    colors.forEach { (label, hex) ->
+                        val selected = tintNow == hex
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (hex == null) c.surface2 else androidx.compose.ui.graphics.Color(
+                                        android.graphics.Color.parseColor(hex),
+                                    ),
+                                )
+                                .clickable {
+                                    chatPrefs.setTint(prefsPeer, hex)
+                                    android.util.Log.i("WanasChatB", "CHAT_INFO_TINT color=" + (hex ?: "none") + " saved=1")
+                                }
+                                .semantics { contentDescription = label + if (selected) " (مختار)" else "" },
+                        )
+                    }
+                }
+
                 // «اكتم لمدة» — نصوص RN بالحرف: ساعة · 8 ساعات · لحد ما أفتح
                 Text(
                     text = "اكتم لمدة",

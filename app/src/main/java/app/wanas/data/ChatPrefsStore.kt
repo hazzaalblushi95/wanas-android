@@ -22,6 +22,14 @@ class ChatPrefsStore(context: Context) {
     fun isHiddenFrom(peerId: String) = hiddenFrom().contains(peerId)
     fun setHideActivity(peerId: String, on: Boolean) = set(KEY_HIDE_ACTIVITY, peerId, on)
 
+    /** لون المحادثة (تلوين) — نفس `conversations[id].tint` في RN. */
+    fun tint(peerId: String): String? = prefs.getString(KEY_TINT + peerId, null)?.takeIf { it.isNotBlank() }
+    fun setTint(peerId: String, color: String?) {
+        prefs.edit().apply {
+            if (color.isNullOrBlank()) remove(KEY_TINT + peerId) else putString(KEY_TINT + peerId, color)
+        }.apply()
+    }
+
     /** لقب الطرف — عندي بس، نفس `conversations[id].nickname` في RN. */
     fun nickname(peerId: String): String? = prefs.getString(KEY_NICKNAME + peerId, null)?.takeIf { it.isNotBlank() }
     fun setNickname(peerId: String, value: String?) {
@@ -56,5 +64,6 @@ class ChatPrefsStore(context: Context) {
         const val KEY_RINGTONE = "ringtone:"
         const val KEY_HIDE_ACTIVITY = "hide_activity"
         const val KEY_NICKNAME = "nickname:"
+        const val KEY_TINT = "tint:"
     }
 }

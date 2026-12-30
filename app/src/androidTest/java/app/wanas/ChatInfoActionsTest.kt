@@ -54,6 +54,7 @@ class ChatInfoActionsTest {
         store.setMuted(peer, false)
         store.setRingtone(peer, null)
         store.setHideActivity(peer, false)
+        store.setTint(peer, null)
         Nav.open = null
         Log.i(tag, "CHAT_INFO_CLEAN muted=${store.isMuted(peer)} ringtone=${store.ringtone(peer)} hidden=${store.isHiddenFrom(peer)}")
     }
@@ -186,6 +187,30 @@ class ChatInfoActionsTest {
             listOf("ring", "abkani", "adaamo", "mobhir", "wrood", "wansatni").contains(first),
         )
         Log.i(tag, "CHAT_INFO_RINGTONE ok=true label=1 saved=1")
+    }
+
+    /** «تلوين»: بيتحفظ على المحادثة، والخلفية بقت بتقرا منه بنفس شفافية RN. */
+    @Test
+    fun theTintSavesAndDrivesTheChatBackground() {
+        open()
+        val noneBefore = rule.onAllNodes(hasContentDescription("بدون لون", substring = true)).fetchSemanticsNodes().size
+        rule.onNode(hasContentDescription("لون #4FC3C7", substring = true)).performScrollTo().performClick()
+        rule.waitForIdle()
+        val saved = store.tint(peer)
+        Log.i(tag, "CHAT_INFO_TINT none_row=" + noneBefore + " saved=" + saved)
+        assertTrue("خيار «بدون لون» موجود", noneBefore == 1)
+        assertEquals("اللون اتحفظ", "#4FC3C7", saved)
+
+        val tinted = app.wanas.ui.tintBackground(saved)
+        val cleared = app.wanas.ui.tintBackground(null)
+        Log.i(tag, "CHAT_INFO_TINT alpha=" + (tinted?.alpha ?: -1f) + " cleared=" + (cleared == null))
+        assertTrue("اللون بيرسم خلفية بشفافية ١٢٪ (0x1F)", tinted != null && Math.abs(tinted.alpha - 0.1216f) < 0.01f)
+        assertTrue("«بدون لون» مفيش خلفية", cleared == null)
+
+        rule.onNode(hasContentDescription("بدون لون", substring = true)).performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue("الضغط على «بدون لون» بيمسح اللون", store.tint(peer) == null)
+        Log.i(tag, "CHAT_INFO_TINT ok=true none=1 color=1 saved=1 cleared=1")
     }
 
     @Test

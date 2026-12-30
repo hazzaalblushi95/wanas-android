@@ -452,8 +452,16 @@ fun ChatScreen(
         if (searchOpen && searchQ.isNotBlank()) all.filter { it.body.contains(searchQ.trim(), ignoreCase = true) } else all
     }
 
+    // «تلوين» المحادثة — RN بيرسم لون الشاشة بـ`${meta.tint}1F` (شفافية ١٢٪)
+    val chatTint = remember(peerId) { app.wanas.data.ChatPrefsStore(context.applicationContext).tint(peerId) }
+    val tintBg = tintBackground(chatTint)
     ChatThemeSurface(theme, Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().semantics { contentDescription = "شاشة محادثة" }) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (tintBg != null) Modifier.background(tintBg) else Modifier)
+                .semantics { contentDescription = "شاشة محادثة" },
+        ) {
             // هيدر المحادثة زي باقي التطبيق (مش متأثر بالثيم): رجوع + الاسم + منتقي الثيم
             Row(
                 modifier = Modifier
@@ -1146,3 +1154,23 @@ internal fun readTickLabel(read: Boolean, delivered: Boolean): String = when {
 /** علامة الحالة: علامة واحدة = اتبعتت، علامتين = اتسلمت أو اتقرأت (بند ٢٥٤). */
 internal fun readTickGlyph(read: Boolean, delivered: Boolean): String =
     if (delivered || read) "\u2713\u2713" else "\u2713"
+
+/**
+ * لون خلفية المحادثة من «تلوين» — نفس RN: `${tint}1F` يعني نفس اللون بشفافية ١٢٪.
+ * بيرجّع null لو مفيش لون أو الصيغة مش #RRGGBB.
+ */
+internal fun tintBackground(tint: String?): androidx.compose.ui.graphics.Color? {
+    val raw = tint?.trim()?.removePrefix("#") ?: return null
+    if (raw.length != 6) return null
+    return try {
+        val rgb = raw.toLong(16)
+        androidx.compose.ui.graphics.Color(
+            red = ((rgb shr 16) and 0xFF).toInt(),
+            green = ((rgb shr 8) and 0xFF).toInt(),
+            blue = (rgb and 0xFF).toInt(),
+            alpha = 0x1F,
+        )
+    } catch (e: NumberFormatException) {
+        null
+    }
+}
