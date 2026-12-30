@@ -1,0 +1,36 @@
+package app.wanas.data
+
+import android.content.Context
+
+/**
+ * تفضيلات المحادثة المحلية — نفس اللي RN بيحفظه في `lib/chat-preferences`
+ * (مثبتة · مؤرشفة · صامتة). محلية على الجهاز، مفيش كتابة على السيرفر.
+ */
+class ChatPrefsStore(context: Context) {
+    private val prefs = context.getSharedPreferences("wanas.chat.prefs", Context.MODE_PRIVATE)
+
+    fun pinned(): Set<String> = prefs.getStringSet(KEY_PINNED, emptySet()) ?: emptySet()
+    fun archived(): Set<String> = prefs.getStringSet(KEY_ARCHIVED, emptySet()) ?: emptySet()
+    fun muted(): Set<String> = prefs.getStringSet(KEY_MUTED, emptySet()) ?: emptySet()
+
+    fun isPinned(peerId: String) = pinned().contains(peerId)
+    fun isArchived(peerId: String) = archived().contains(peerId)
+    fun isMuted(peerId: String) = muted().contains(peerId)
+
+    fun setPinned(peerId: String, on: Boolean) = set(KEY_PINNED, peerId, on)
+    fun setArchived(peerId: String, on: Boolean) = set(KEY_ARCHIVED, peerId, on)
+    fun setMuted(peerId: String, on: Boolean) = set(KEY_MUTED, peerId, on)
+
+    private fun set(key: String, peerId: String, on: Boolean) {
+        val current = (prefs.getStringSet(key, emptySet()) ?: emptySet()).toMutableSet()
+        if (on) current.add(peerId) else current.remove(peerId)
+        prefs.edit().putStringSet(key, current).apply()
+        android.util.Log.i("WanasChatPrefs", "set key=$key peer=$peerId on=$on all=${current.size}")
+    }
+
+    private companion object {
+        const val KEY_PINNED = "pinned"
+        const val KEY_ARCHIVED = "archived"
+        const val KEY_MUTED = "muted"
+    }
+}

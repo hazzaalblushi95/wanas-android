@@ -35,6 +35,16 @@ class ChatsTabTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
+    private val lockedPeers = mutableListOf<String>()
+
+    @org.junit.After
+    fun unlockAnythingILocked() {
+        val store = app.wanas.data.ChatLockStore(ctx.applicationContext)
+        lockedPeers.forEach { store.setLocked(it, false) }
+        lockedPeers.forEach { Log.i(tag, "CHATS_LOCK_CLEAN peer=$it locked=${store.isLocked(it)}") }
+        lockedPeers.clear()
+    }
+
     private fun conv(peer: String, name: String, body: String, mine: Boolean = false) =
         Conversation(
             peerId = peer,
@@ -86,6 +96,52 @@ class ChatsTabTest {
         Log.i(tag, "CHATS_EMPTY empty=$empty")
         assertTrue("نص الفاضي لازم يكون نص RN", empty == 1)
         Log.i(tag, "CHATS_EMPTY ok=true")
+    }
+
+    /**
+     * الأقسام: محادثة مقفولة تظهر في «القفل»، وقسم الأرشيف بيطلّع نص RN الفاضي.
+     * القفل محلي على الجهاز — مفيش كتابة على السيرفر، وبيتفك في @After.
+     */
+    @Test
+    fun aLockedChatMovesFromInboxToTheLockedSection() {
+        val c = SupabaseClient(ctx)
+        if (!c.hasSession) {
+            assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val all = c.conversations()
+        assertTrue("لازم يكون فيه محادثات على حساب QA (${all.size})", all.isNotEmpty())
+        val target = all.first()
+        val store = app.wanas.data.ChatLockStore(ctx.applicationContext)
+        store.setLocked(target.peerId, true)
+        lockedPeers.add(target.peerId)
+
+        rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
+        val deadline = System.currentTimeMillis() + 40_000
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            if (rule.onAllNodes(hasTestTag("chats-section-locked")).fetchSemanticsNodes().isNotEmpty()) break
+            Thread.sleep(500)
+        }
+        rule.waitForIdle()
+
+        rule.onNode(hasTestTag("chats-section-locked")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(600)
+        rule.waitForIdle()
+        val lockedHas = shown(target.name)
+        Log.i(tag, "CHATS_SECTION locked_has=$lockedHas peer=${target.peerId} name=${target.name}")
+        assertTrue("المحادثة المقفولة لازم تظهر في قسم القفل", lockedHas >= 1)
+
+        rule.onNode(hasTestTag("chats-section-archive")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(600)
+        rule.waitForIdle()
+        val archiveEmpty = shown("لا توجد محادثات مؤرشفة")
+        val archiveSub = shown("المحادثات المؤرشفة مش هتظهر في القائمة الرئيسية.")
+        Log.i(tag, "CHATS_SECTION archive_empty=$archiveEmpty sub=$archiveSub")
+        assertTrue("نص الأرشيف الفاضي بنص RN", archiveEmpty == 1)
+        assertTrue("السطر التوضيحي للأرشيف بنص RN", archiveSub == 1)
+        Log.i(tag, "CHATS_SECTION ok=true")
     }
 
     /** البحث بنص RN بيفلتر بالاسم أو @المستخدم، وبحث مش مطابق بيفضّي القايمة. */

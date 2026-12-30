@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -54,6 +57,10 @@ fun ChatsTab(client: SupabaseClient) {
     var lockTarget by remember { mutableStateOf<Conversation?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val lockStore = remember { app.wanas.data.ChatLockStore(context.applicationContext) }
+    val prefsStore = remember { app.wanas.data.ChatPrefsStore(context.applicationContext) }
+    var section by remember { mutableStateOf("inbox") }
+    // التغييرات المحلية (تثبيت/أرشفة/قفل) لازم تعيد رسم القايمة
+    var prefsVersion by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
         chats = withContext(Dispatchers.IO) { client.conversations() }
@@ -103,11 +110,73 @@ fun ChatsTab(client: SupabaseClient) {
                     .testTag("chats-search"),
             )
         }
-        val shown = chats?.filter { conv ->
-            val q = search.trim().lowercase()
-            q.isEmpty() || ((conv.name + " " + (conv.username ?: "")).lowercase().contains(q))
+        // شرائح الأقسام — نفس أقسام RN (المحادثات · القفل · الأرشيف)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(
+                "inbox" to "المحادثات",
+                "locked" to "القفل",
+                "archive" to "الأرشيف",
+            ).forEach { (key, label) ->
+                val on = section == key
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (on) c.gold else c.surface2)
+                        .clickable { section = key }
+                        .semantics { selected = on }
+                        .testTag("chats-section-" + key)
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                ) {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (on) c.background else c.muted,
+                    )
+                }
+            }
         }
-        ChatsBody(shown, onOpen = { openPeer = it }, onLongPress = { lockTarget = it })
+        // فلترة القسم + البحث + الترتيب: المثبتة الأول وبعدها الأحدث (زي RN)
+        val shown = chats
+            ?.filter { conv ->
+                val q = search.trim().lowercase()
+                val bySearch = q.isEmpty() ||
+                    ((conv.name + " " + (conv.username ?: "")).lowercase().contains(q))
+                val locked = lockStore.isLocked(conv.peerId)
+                val archived = prefsStore.isArchived(conv.peerId)
+                val bySection = when (section) {
+                    "locked" -> locked
+                    "archive" -> archived
+                    else -> !locked && !archived
+                }
+                bySearch && bySection
+            }
+            ?.sortedWith(
+                compareByDescending<Conversation> { prefsStore.isPinned(it.peerId) }
+                    .thenByDescending { it.lastAt },
+            )
+        val emptyText = when (section) {
+            "archive" -> "لا توجد محادثات مؤرشفة"
+            "locked" -> "مفيش محادثات مقفولة"
+            else -> "مفيش ونسات لسه. ابدأ ونسة من صفحة أي صاحب."
+        }
+        val emptySub = when (section) {
+            "archive" -> "المحادثات المؤرشفة مش هتظهر في القائمة الرئيسية."
+            "locked" -> "المحادثات المقفولة بتتفتح ببصمة أو رمز قفل الجهاز."
+            else -> null
+        }
+        ChatsBody(
+            shown,
+            onOpen = { openPeer = it },
+            onLongPress = { lockTarget = it },
+            emptyText = emptyText,
+            emptySub = emptySub,
+        )
     }
 
     // ضغطة طويلة على محادثة: قفلها برمز PIN أو فك القفل
@@ -156,20 +225,40 @@ fun ChatsTab(client: SupabaseClient) {
 }
 
 @Composable
-internal fun ChatsBody(chats: List<Conversation>?, onOpen: (Conversation) -> Unit, onLongPress: (Conversation) -> Unit = {}) {
+internal fun ChatsBody(
+    chats: List<Conversation>?,
+    onOpen: (Conversation) -> Unit,
+    onLongPress: (Conversation) -> Unit = {},
+    emptyText: String = "مفيش ونسات لسه. ابدأ ونسة من صفحة أي صاحب.",
+    emptySub: String? = null,
+) {
     val c = LocalWanasColors.current
     val list = chats
     when {
         list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("بنجيب المحادثات…", style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
-        list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        list.isEmpty() -> Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
             Text(
-                "مفيش ونسات لسه. ابدأ ونسة من صفحة أي صاحب.",
+                emptyText,
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
                 textAlign = TextAlign.Center,
             )
+            if (emptySub != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    emptySub,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                    textAlign = TextAlign.Center,
+                    fontSize = 11.sp,
+                )
+            }
         }
         else -> LazyColumn(
             modifier = Modifier
