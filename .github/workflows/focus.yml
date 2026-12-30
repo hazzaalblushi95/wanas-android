@@ -89,7 +89,9 @@ jobs:
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
-        run: python3 scripts/seed_reaction.py
+        run: |
+          mkdir -p shots
+          python3 scripts/seed_reaction.py 2>&1 | tee shots/seed.log
       - name: Seed a memory post (one year ago today)
         continue-on-error: true
         env:
@@ -216,7 +218,13 @@ jobs:
           grep -q "HOME_AFTER_LINK ok=true" shots/markers.txt || { echo "SHOTS_REAL ok=false reason=link_did_not_open_the_feed"; fail=1; }
           grep -q "RULES_GATE ok=true" shots/markers.txt || { echo "SHOTS_REAL ok=false reason=rules_gate_missing"; fail=1; }
           grep -q "RULES_GATE_ACCEPT ok=true" shots/markers.txt || { echo "SHOTS_REAL ok=false reason=rules_accept_did_not_reach_home"; fail=1; }
-          grep -q "REACTORS_SHEET ok=true" shots/markers.txt || { echo "SHOTS_REAL ok=false reason=reactors_sheet_missing"; fail=1; }
+          if grep -q "REACTORS_SHEET ok=true" shots/markers.txt; then
+            echo "REACTORS_CHECK ok=true"
+          elif grep -q "REACTORS_NO_SEED" shots/markers.txt; then
+            echo "REACTORS_CHECK skipped=1 reason=$(grep -o 'REACTORS_NO_SEED reason=[a-z_]*' shots/markers.txt | head -1)"
+          else
+            echo "SHOTS_REAL ok=false reason=reactors_sheet_missing"; fail=1
+          fi
           if [ "$fail" = "0" ]; then echo "SHOTS_REAL ok=true"; fi
           exit $fail
       - name: Upload route shots

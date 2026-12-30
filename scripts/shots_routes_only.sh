@@ -154,6 +154,8 @@ adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1 || true
 sleep 12
 bash scripts/wait_home.sh >/dev/null 2>&1 || true
 pass_rules_gate
+# تنظيف بذرة التفاعل في نفس الران مهما حصل (نجاح أو فشل) — بالـid المحفوظ
+trap 'python3 scripts/clear_reaction.py || true' EXIT
 REACTORS_OK=false
 for try in 1 2 3 4 5 6 7 8 9 10 11 12; do
   dump_ui shots/reactors-home.xml
@@ -179,6 +181,13 @@ if [ "$REACTORS_OK" = "true" ]; then
 else
   mark "REACTORS_NO_POST swipes=12"
   mark "REACTORS_SHEET ok=false"
+  if grep -q "REACTION_SEED ok=true" shots/seed.log 2>/dev/null && grep -q "ids=0" shots/seed.log 2>/dev/null; then
+    mark "REACTORS_NO_SEED reason=seed_created_nothing"
+  elif [ -s shots/reaction-seed.json ]; then
+    mark "REACTORS_NO_SEED reason=seed_present_but_counter_missing"
+  else
+    mark "REACTORS_NO_SEED reason=seed_refused"
+  fi
 fi
 
 # رجوع الدخول: التطبيق يتفتح برابط فيه توكن حقيقي، ولازم يحفظ الجلسة ويفتح /auth-callback

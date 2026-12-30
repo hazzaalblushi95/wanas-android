@@ -65,11 +65,14 @@ for row in rows:
     status, resp = call(
         "/rest/v1/post_reactions",
         [{"post_id": pid, "user_id": uid, "reaction": REACTION}],
-        headers={**auth, "Prefer": "resolution=merge-duplicates,return=minimal"},
+        headers={**auth, "Prefer": "resolution=merge-duplicates,return=representation"},
         method="POST",
     )
     if status in (200, 201, 204):
-        created.append(pid)
+        rid = None
+        if isinstance(resp, list) and resp:
+            rid = resp[0].get("id") if isinstance(resp[0], dict) else None
+        created.append((pid, rid))
     elif status == 409:
         # الصف موجود بالفعل — ده نجاح مش فشل
         existed.append(pid)
@@ -87,7 +90,13 @@ if readable == 0:
     print("REACTION_SEED ok=false reason=not_readable failed=%s" % failed[:2])
     sys.exit(1)
 
+ids = [r[1] for r in created if r[1]]
+os.makedirs("shots", exist_ok=True)
+with open("shots/reaction-seed.json", "w", encoding="utf8") as fh:
+    json.dump({"ids": ids, "posts": [r[0] for r in created], "user": uid}, fh)
 print(
-    "REACTION_SEED ok=true posts=%d created=%d existed=%d readable=%d reaction=%s"
-    % (len(rows), len(created), len(existed), readable, REACTION)
+    "REACTION_SEED ok=true posts=%d created=%d existed=%d readable=%d ids=%d reaction=%s"
+    % (len(rows), len(created), len(existed), readable, len(ids), REACTION)
 )
+if not ids:
+    print("REACTION_SEED note=no_new_rows ids=0")
