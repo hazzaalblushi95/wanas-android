@@ -1,2 +1,2 @@
-ITEM=135
-CLASSES=app.wanas.MajlisTabTest
+ITEM=134
+CLASSES=app.wanas.VideoTabTest
