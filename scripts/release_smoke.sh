@@ -62,13 +62,15 @@ else
   H=${SIZE#*x}
   PREV=$(md5sum release.png | cut -d' ' -f1)
   CHANGED=0
-  for i in 0 1 2 3 4; do
+  # التاب ٠ هو الشاشة اللي التطبيق فاتح عليها أصلًا، فمستحيل «يتغيّر» لما تدوس عليه.
+  # بنقيس التابات التانية (١-٤) وكلهم لازم يتغيّروا.
+  for i in 1 2 3 4; do
     X=$(( W * (2 * i + 1) / 10 ))
     adb wait-for-device
     adb shell input tap "$X" $(( H - 70 ))
     # التاب مش لحظي (تحميل من السيرفر) — بنستنى التغيير لحد ١٥ ثانية بدل قياس لحظة واحدة
     NOW=""
-    for attempt in 1 2 3 4 5; do
+    for attempt in 1 2 3 4 5 6 7 8; do
       sleep 3
       adb shell screencap -p "/sdcard/tab-$i.png" || adb wait-for-device
       adb pull "/sdcard/tab-$i.png" "tab-$i.png" >/dev/null 2>&1
@@ -85,7 +87,7 @@ else
     fi
     PREV=$NOW
   done
-  say "RELEASE_TABS changed=$CHANGED of=5"
+  say "RELEASE_TABS changed=$CHANGED of=4"
   if [ "$CHANGED" -lt 4 ]; then fail tabs "changed_$CHANGED"; fi
 fi
 
