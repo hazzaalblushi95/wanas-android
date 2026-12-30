@@ -21,8 +21,29 @@ object CallRing {
     /** نفس نمط RN بالظبط: وقفة، ٦٠٠ هزّة، ٧٠٠ سكون — بيتكرر. */
     val PATTERN = longArrayOf(0L, 600L, 700L)
 
-    fun play(context: Context): MediaPlayer? = try {
-        val player = MediaPlayer.create(context, app.wanas.R.raw.ring)
+    /** نغمات الرنين — نفس مفاتيح `RINGTONES` في RN بالحرف ونفس الملفات. */
+    val RINGTONES: List<Pair<String, Int>> = listOf(
+        "ring" to app.wanas.R.raw.ring,
+        "abkani" to app.wanas.R.raw.rn_snd_abkani,
+        "adaamo" to app.wanas.R.raw.rn_snd_adaamo,
+        "mobhir" to app.wanas.R.raw.rn_snd_mobhir,
+        "wrood" to app.wanas.R.raw.rn_snd_wrood,
+        "wansatni" to app.wanas.R.raw.rn_snd_wansatni,
+    )
+
+    /**
+     * خطة الرنّة: «رنين هادئ» بيشيل الصوت ويسيب الاهتزاز، ونغمة الشخص بتتغلب على الافتراضية.
+     * (نفس ترتيب RN: quietRing الأول، وبعده ringtone المحادثة، وبعدها ring.wav)
+     */
+    data class RingPlan(val sound: Int?, val vibrate: Boolean)
+
+    fun plan(quiet: Boolean, ringtoneKey: String?): RingPlan = RingPlan(
+        sound = if (quiet) null else (RINGTONES.firstOrNull { it.first == ringtoneKey }?.second ?: app.wanas.R.raw.ring),
+        vibrate = true,
+    )
+
+    fun play(context: Context, soundRes: Int = app.wanas.R.raw.ring): MediaPlayer? = try {
+        val player = MediaPlayer.create(context, soundRes)
         player?.isLooping = true
         player?.setAudioAttributes(
             AudioAttributes.Builder()

@@ -162,6 +162,8 @@ fun IncomingCallHost(client: SupabaseClient) {
     val scope = rememberCoroutineScope()
     var incoming by remember { mutableStateOf<CallSignal?>(null) }
     val signals = remember { CallSignals(WanasConfig.SUPABASE_URL, WanasConfig.SUPABASE_ANON, client.accessToken) }
+    val callPrefs = remember { context.getSharedPreferences("wanas_calls", android.content.Context.MODE_PRIVATE) }
+    val chatPrefs = remember { app.wanas.data.ChatPrefsStore(context.applicationContext) }
 
     DisposableEffect(Unit) {
         val uid = client.userId
@@ -216,8 +218,19 @@ fun IncomingCallHost(client: SupabaseClient) {
     LaunchedEffect(incoming) {
         val cur = incoming
         if (cur != null) {
-            ringPlayer.value = app.wanas.data.CallRing.play(context)
-            app.wanas.data.CallRing.vibrate(context)
+            // «رنين هادئ» = اهتزاز من غير صوت، ونغمة المحادثة لو متسجّلة — نفس ترتيب RN
+            val plan = app.wanas.data.CallRing.plan(
+                quiet = callPrefs.getBoolean("quiet_ring", false),
+                ringtoneKey = chatPrefs.ringtone(cur.from),
+            )
+            ringPlayer.value = plan.sound?.let { app.wanas.data.CallRing.play(context, it) }
+            android.util.Log.i(
+                "WanasIncomingCall",
+                "CALL_RING_PLAN quiet=" + callPrefs.getBoolean("quiet_ring", false) +
+                    " sound=" + (plan.sound != null) + " vibrate=" + plan.vibrate +
+                    " ringtone=" + (chatPrefs.ringtone(cur.from) ?: "default"),
+            )
+            if (plan.vibrate) app.wanas.data.CallRing.vibrate(context)
         } else {
             app.wanas.data.CallRing.stop(ringPlayer.value)
             ringPlayer.value = null

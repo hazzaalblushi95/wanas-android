@@ -17,6 +17,14 @@ class ChatPrefsStore(context: Context) {
     fun isArchived(peerId: String) = archived().contains(peerId)
     fun isMuted(peerId: String) = muted().contains(peerId)
 
+    /** نغمة الرنين الخاصة بالمحادثة — نفس `conversations[id].ringtone` في RN. */
+    fun ringtone(peerId: String): String? = prefs.getString(KEY_RINGTONE + peerId, null)
+    fun setRingtone(peerId: String, key: String?) {
+        prefs.edit().apply {
+            if (key.isNullOrEmpty()) remove(KEY_RINGTONE + peerId) else putString(KEY_RINGTONE + peerId, key)
+        }.apply()
+    }
+
     fun setPinned(peerId: String, on: Boolean) = set(KEY_PINNED, peerId, on)
     fun setArchived(peerId: String, on: Boolean) = set(KEY_ARCHIVED, peerId, on)
     fun setMuted(peerId: String, on: Boolean) = set(KEY_MUTED, peerId, on)
@@ -32,5 +40,6 @@ class ChatPrefsStore(context: Context) {
         const val KEY_PINNED = "pinned"
         const val KEY_ARCHIVED = "archived"
         const val KEY_MUTED = "muted"
+        const val KEY_RINGTONE = "ringtone:"
     }
 }

@@ -416,6 +416,7 @@ fun CallSettingsContent(client: SupabaseClient, onBack: () -> Unit, arg: String?
     var videoOn by remember { mutableStateOf(prefs.getBoolean("video_on", true)) }
     var mutedStart by remember { mutableStateOf(prefs.getBoolean("muted_start", false)) }
     var blockNonFriends by remember { mutableStateOf(prefs.getBoolean("block_non_friends", false)) }
+    var quietRing by remember { mutableStateOf(prefs.getBoolean("quiet_ring", false)) }
 
     Column(Modifier.fillMaxSize().background(c.background).semantics { contentDescription = "شاشة إعدادات المكالمات" }) {
         CBackHeader(StringsC.t("call.settingsTitle"), StringsC.t("call.settingsHint"), onBack)
@@ -458,6 +459,29 @@ fun CallSettingsContent(client: SupabaseClient, onBack: () -> Unit, arg: String?
                     Text(StringsC.t("call.settingsMutedHint"), style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }
                 Text(if (mutedStart) "✓" else "—", style = MaterialTheme.typography.titleSmall, color = if (mutedStart) c.goldText else c.muted)
+            }
+            // «رنين هادئ» — نص RN بالحرف (app/call-settings.tsx)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.surface2, RoundedCornerShape(18.dp))
+                    .clickable {
+                        quietRing = !quietRing
+                        prefs.edit().putBoolean("quiet_ring", quietRing).apply()
+                        android.util.Log.i(
+                            "WanasCallSettings",
+                            "CALL_QUIET_PREF ok=true quiet_ring=" + quietRing,
+                        )
+                    }
+                    .padding(horizontal = 14.dp, vertical = 14.dp)
+                    .semantics { contentDescription = "رنين هادئ" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("رنين هادئ", style = MaterialTheme.typography.bodyMedium, color = c.text)
+                    Text("اهتزاز فقط من غير صوت نغمة.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                }
+                Text(if (quietRing) "✓" else "—", style = MaterialTheme.typography.titleSmall, color = if (quietRing) c.goldText else c.muted)
             }
             // بند ٢٤٨: منع المكالمات من غير الأصدقاء — نفس إعداد RN
             Row(
