@@ -70,7 +70,11 @@ else
     adb shell input tap "$X" $(( H - 70 ))
     # التاب مش لحظي (تحميل من السيرفر) — بنستنى التغيير لحد ١٥ ثانية بدل قياس لحظة واحدة
     NOW=""
-    for attempt in 1 2 3 4 5 6 7 8; do
+    # التاب الأخير (الركن) بيحمّل بروفايل من السيرفر وبيكون أبطأ — بنعيد الضغط ونستنى أطول
+    LIMIT=8
+    if [ "$i" = "4" ]; then LIMIT=12; fi
+    for attempt in $(seq 1 $LIMIT); do
+      if [ "$attempt" = "6" ]; then adb shell input tap "$X" $(( H - 70 )); fi
       sleep 3
       adb shell screencap -p "/sdcard/tab-$i.png" || adb wait-for-device
       adb pull "/sdcard/tab-$i.png" "tab-$i.png" >/dev/null 2>&1
@@ -83,7 +87,7 @@ else
     if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then
       CHANGED=$((CHANGED + 1))
     else
-      say "RELEASE_TAB_$i changed=0 attempt=5"
+      say "RELEASE_TAB_$i changed=0 attempts=$LIMIT"
     fi
     PREV=$NOW
   done
