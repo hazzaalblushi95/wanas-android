@@ -58,6 +58,7 @@ fun ChatsTab(client: SupabaseClient) {
     var search by remember { mutableStateOf("") }
     var lockTarget by remember { mutableStateOf<Conversation?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
     val lockStore = remember { app.wanas.data.ChatLockStore(context.applicationContext) }
     val prefsStore = remember { app.wanas.data.ChatPrefsStore(context.applicationContext) }
     var section by remember { mutableStateOf("inbox") }
