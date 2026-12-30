@@ -66,15 +66,22 @@ else
     X=$(( W * (2 * i + 1) / 10 ))
     adb wait-for-device
     adb shell input tap "$X" $(( H - 70 ))
-    sleep 5
-    adb shell screencap -p "/sdcard/tab-$i.png" || adb wait-for-device
-    adb pull "/sdcard/tab-$i.png" "tab-$i.png" >/dev/null 2>&1
-    NOW=$(md5sum "tab-$i.png" 2>/dev/null | cut -d' ' -f1)
+    # التاب مش لحظي (تحميل من السيرفر) — بنستنى التغيير لحد ١٥ ثانية بدل قياس لحظة واحدة
+    NOW=""
+    for attempt in 1 2 3 4 5; do
+      sleep 3
+      adb shell screencap -p "/sdcard/tab-$i.png" || adb wait-for-device
+      adb pull "/sdcard/tab-$i.png" "tab-$i.png" >/dev/null 2>&1
+      NOW=$(md5sum "tab-$i.png" 2>/dev/null | cut -d' ' -f1)
+      if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then
+        say "RELEASE_TAB_$i changed=1 attempt=$attempt"
+        break
+      fi
+    done
     if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then
-      say "RELEASE_TAB_$i changed=1"
       CHANGED=$((CHANGED + 1))
     else
-      say "RELEASE_TAB_$i changed=0"
+      say "RELEASE_TAB_$i changed=0 attempt=5"
     fi
     PREV=$NOW
   done
