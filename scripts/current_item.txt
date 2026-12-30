@@ -1,2 +1,2 @@
 ITEM=136
-CLASSES=app.wanas.ChatsTabTest,app.wanas.ThemeSwitchTest,app.wanas.RequestsE2ETest,app.wanas.AdhkarBatchTest,app.wanas.PrayerRamadanTest
+CLASSES=app.wanas.ChatsTabTest,app.wanas.ThemeSwitchTest,app.wanas.RequestsE2ETest,app.wanas.AdhkarBatchTest,app.wanas.PrayerRamadanTest,app.wanas.HadithAsmaTest
