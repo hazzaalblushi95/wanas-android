@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,25 @@ fun ChatsTab(client: SupabaseClient) {
     var section by remember { mutableStateOf("inbox") }
     // التغييرات المحلية (تثبيت/أرشفة/قفل) لازم تعيد رسم القايمة
     var prefsVersion by remember { mutableStateOf(0) }
+    // «يكتب الآن» — نفس قناة التطبيق الحالي typing-to-<uid>
+    var typingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val typingSignal = remember {
+        app.wanas.data.TypingSignal(
+            baseUrl = app.wanas.data.WanasConfig.SUPABASE_URL,
+            anonKey = app.wanas.data.WanasConfig.SUPABASE_ANON,
+            accessToken = client.accessToken,
+        )
+    }
+    DisposableEffect(Unit) {
+        val uid = client.userId
+        if (uid != null) {
+            typingSignal.start(uid) { from, typing ->
+                typingIds = if (typing) typingIds + from else typingIds - from
+                android.util.Log.i("WanasChatsTab", "CHATS_TYPING from=$from typing=$typing")
+            }
+        }
+        onDispose { typingSignal.close() }
+    }
 
     LaunchedEffect(Unit) {
         chats = withContext(Dispatchers.IO) { client.conversations() }
@@ -177,6 +197,7 @@ fun ChatsTab(client: SupabaseClient) {
             onLongPress = { lockTarget = it },
             emptyText = emptyText,
             emptySub = emptySub,
+            typingIds = typingIds,
         )
     }
 
@@ -272,6 +293,7 @@ internal fun ChatsBody(
     onLongPress: (Conversation) -> Unit = {},
     emptyText: String = "مفيش ونسات لسه. ابدأ ونسة من صفحة أي صاحب.",
     emptySub: String? = null,
+    typingIds: Set<String> = emptySet(),
 ) {
     val c = LocalWanasColors.current
     val list = chats
@@ -307,14 +329,21 @@ internal fun ChatsBody(
                 .semantics { contentDescription = "قائمة المحادثات" },
             contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 24.dp),
         ) {
-            items(list, key = { it.peerId }) { chat -> ChatRow(chat, onOpen, onLongPress) }
+            items(list, key = { it.peerId }) { chat ->
+                ChatRow(chat, onOpen, onLongPress, typing = typingIds.contains(chat.peerId))
+            }
         }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ChatRow(chat: Conversation, onOpen: (Conversation) -> Unit, onLongPress: (Conversation) -> Unit = {}) {
+private fun ChatRow(
+    chat: Conversation,
+    onOpen: (Conversation) -> Unit,
+    onLongPress: (Conversation) -> Unit = {},
+    typing: Boolean = false,
+) {
     val c = LocalWanasColors.current
     val initial = chat.name.trim().firstOrNull()?.toString() ?: "و"
     Row(
@@ -342,7 +371,7 @@ private fun ChatRow(chat: Conversation, onOpen: (Conversation) -> Unit, onLongPr
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = (if (chat.mine) "أنت: " else "") + chat.lastBody.ifBlank { "ابدأ الونسة…" },
+                text = if (typing) "يكتب الآن" else (if (chat.mine) "أنت: " else "") + chat.lastBody.ifBlank { "ابدأ الونسة…" },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (chat.unread > 0) c.text else c.muted,
                 fontWeight = if (chat.unread > 0) FontWeight.SemiBold else FontWeight.Normal,

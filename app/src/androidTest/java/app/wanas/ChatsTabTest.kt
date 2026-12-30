@@ -65,9 +65,9 @@ class ChatsTabTest {
             mine = mine,
         )
 
-    private fun renderBody(list: List<Conversation>) {
+    private fun renderBody(list: List<Conversation>, typing: Set<String> = emptySet()) {
         rule.setContent {
-            WanasTheme { WanasDirection { ChatsBody(list, onOpen = {}) } }
+            WanasTheme { WanasDirection { ChatsBody(list, onOpen = {}, typingIds = typing) } }
         }
         rule.waitForIdle()
     }
@@ -108,6 +108,27 @@ class ChatsTabTest {
         assertTrue("محادثة بدون نص لازم تقول «ابدأ الونسة…»", start == 1)
         assertTrue("رسالتي لازم تبدأ بـ«أنت: »", mine == 1)
         Log.i(tag, "CHATS_PREVIEW ok=true")
+    }
+
+    /**
+     * «يكتب الآن»: الصف اللي طرفه بيكتب بيعرض «يكتب الآن» بدل المعاينة،
+     * والصف التاني بيفضل معاينته زي ما هي.
+     */
+    @Test
+    fun theTypingPeerShowsTheTypingLabelInsteadOfThePreview() {
+        val list = listOf(
+            conv("p1", "سالم", "آخر رسالة من سالم"),
+            conv("p2", "نورة", "آخر رسالة من نورة"),
+        )
+        renderBody(list, typing = setOf("p1"))
+        val typing = shown("يكتب الآن")
+        val otherPreview = shown("آخر رسالة من نورة")
+        val typedPreview = shown("آخر رسالة من سالم")
+        Log.i(tag, "CHATS_TYPING_LABEL typing=$typing other=$otherPreview typed_preview=$typedPreview")
+        assertTrue("صف اللي بيكتب لازم يقول «يكتب الآن»", typing == 1)
+        assertTrue("معاينة اللي بيكتب لازم تختفي", typedPreview == 0)
+        assertTrue("معاينة التاني لازم تفضل", otherPreview == 1)
+        Log.i(tag, "CHATS_TYPING_LABEL ok=true")
     }
 
     /** القايمة الفاضية بنص RN. */
