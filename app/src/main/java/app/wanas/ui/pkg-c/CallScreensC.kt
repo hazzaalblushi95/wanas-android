@@ -69,7 +69,7 @@ private const val CALL_PREFS = "wanas_calls"
 private fun callPrefs(ctx: Context) = ctx.getSharedPreferences(CALL_PREFS, Context.MODE_PRIVATE)
 
 /** نفس عقد RN بالحرف: معرّف الغرفة = معرّف الطرفين مرتبين أبجورديًا ومفصولين بـ`-`. */
-private fun callRoomId(me: String?, peerId: String): String {
+internal fun callRoomId(me: String?, peerId: String): String {
     val a = me.orEmpty()
     if (a.isEmpty()) return peerId
     return listOf(a, peerId).sorted().joinToString("-")
