@@ -296,6 +296,7 @@ internal fun ChatsBody(
     typingIds: Set<String> = emptySet(),
 ) {
     val c = LocalWanasColors.current
+    var unreadOnly by remember { mutableStateOf(false) }
     val list = chats
     when {
         list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -323,14 +324,64 @@ internal fun ChatsBody(
                 )
             }
         }
-        else -> LazyColumn(
+        else -> Column(Modifier.fillMaxSize()) {
+            // شريط مساعد WANAS + شرائح الكل/غير المقروء — نفس نصوص RN
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(c.surface2)
+                    .clickable { Nav.to("/ai-chat") }
+                    .semantics { contentDescription = "مساعدك في WANAS" }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    Text("مساعدك في WANAS", style = MaterialTheme.typography.titleSmall, color = c.text)
+                    Text(
+                        "اسأله أو اطلب منه أي حاجة، بيرد عليك فورًا",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            val unreadCount = list.count { it.unread > 0 }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(false to "الكل", true to (if (unreadCount > 0) "غير المقروء " + unreadCount else "غير المقروء"))
+                    .forEach { (onlyUnread, label) ->
+                        val on = unreadOnly == onlyUnread
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (on) c.gold else c.surface2)
+                                .clickable { unreadOnly = onlyUnread }
+                                .semantics { selected = on }
+                                .testTag(if (onlyUnread) "chats-unread" else "chats-all")
+                                .padding(horizontal = 14.dp, vertical = 7.dp),
+                        ) {
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (on) c.background else c.muted,
+                            )
+                        }
+                    }
+            }
+            val rows = if (unreadOnly) list.filter { it.unread > 0 } else list
+            LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .semantics { contentDescription = "قائمة المحادثات" },
             contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 24.dp),
         ) {
-            items(list, key = { it.peerId }) { chat ->
+            items(rows, key = { it.peerId }) { chat ->
                 ChatRow(chat, onOpen, onLongPress, typing = typingIds.contains(chat.peerId))
+            }
             }
         }
     }

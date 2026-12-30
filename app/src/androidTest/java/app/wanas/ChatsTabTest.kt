@@ -54,14 +54,14 @@ class ChatsTabTest {
         pinnedPeers.clear()
     }
 
-    private fun conv(peer: String, name: String, body: String, mine: Boolean = false) =
+    private fun conv(peer: String, name: String, body: String, mine: Boolean = false, unread: Int = 0) =
         Conversation(
             peerId = peer,
             name = name,
             username = peer,
             lastBody = body,
             lastAt = "2026-12-30T01:00:00Z",
-            unread = 0,
+            unread = unread,
             mine = mine,
         )
 
@@ -129,6 +129,58 @@ class ChatsTabTest {
         assertTrue("معاينة اللي بيكتب لازم تختفي", typedPreview == 0)
         assertTrue("معاينة التاني لازم تفضل", otherPreview == 1)
         Log.i(tag, "CHATS_TYPING_LABEL ok=true")
+    }
+
+    /**
+     * شريط مساعد WANAS بيفتح /ai-chat، وشريحة «غير المقروء» بتخلي القايمة فيها
+     * المحادثات اللي فيها رسايل جديدة بس، و«الكل» بترجّع الباقي.
+     */
+    @Test
+    fun theAiBannerOpensAiChatAndTheUnreadChipFilters() {
+        val routes = mutableListOf<String>()
+        app.wanas.ui.Nav.open = { routes.add(it) }
+        try {
+            val list = listOf(
+                conv("p1", "سالم", "رسالة جديدة", unread = 3),
+                conv("p2", "نورة", "رسالة قديمة", unread = 0),
+            )
+            rule.setContent {
+                WanasTheme { WanasDirection { ChatsBody(list, onOpen = {}) } }
+            }
+            rule.waitForIdle()
+
+            val banner = rule.onAllNodes(hasContentDescription("مساعدك في WANAS")).fetchSemanticsNodes().size
+            val sub = shown("اسأله أو اطلب منه أي حاجة، بيرد عليك فورًا")
+            val unreadChip = shown("غير المقروء 3")
+            Log.i(tag, "CHATS_BANNER banner=$banner sub=$sub unread_chip=$unreadChip")
+            assertTrue("شريط مساعد WANAS لازم يظهر", banner == 1)
+            assertTrue("شرح الشريط بنص RN", sub == 1)
+            assertTrue("شريحة «غير المقروء 3» بنص RN", unreadChip == 1)
+
+            rule.onNode(hasContentDescription("مساعدك في WANAS")).performClick()
+            rule.waitForIdle()
+            Log.i(tag, "CHATS_BANNER_ROUTE ${routes.joinToString(",")}")
+            assertTrue("الشريط لازم يفتح /ai-chat", routes.contains("/ai-chat"))
+
+            rule.onNode(hasTestTag("chats-unread")).performClick()
+            rule.waitForIdle()
+            Thread.sleep(400)
+            rule.waitForIdle()
+            val afterUnread = rule.onAllNodes(hasContentDescription("محادثة", substring = true)).fetchSemanticsNodes().size
+            Log.i(tag, "CHATS_UNREAD_FILTER rows=$afterUnread")
+            assertTrue("«غير المقروء» لازم تسيب محادثة واحدة بس (كانت $afterUnread)", afterUnread == 1)
+
+            rule.onNode(hasTestTag("chats-all")).performClick()
+            rule.waitForIdle()
+            Thread.sleep(400)
+            rule.waitForIdle()
+            val afterAll = rule.onAllNodes(hasContentDescription("محادثة", substring = true)).fetchSemanticsNodes().size
+            Log.i(tag, "CHATS_UNREAD_FILTER back=$afterAll")
+            assertTrue("«الكل» لازم ترجّع الاثنين (كانت $afterAll)", afterAll == 2)
+            Log.i(tag, "CHATS_BANNER ok=true")
+        } finally {
+            app.wanas.ui.Nav.open = null
+        }
     }
 
     /** القايمة الفاضية بنص RN. */
