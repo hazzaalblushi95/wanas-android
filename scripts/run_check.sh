@@ -33,5 +33,12 @@ if [ -n "${markers// /}" ]; then
   exit 1
 fi
 
+# قرار main ٣٠/١٢: أي ماركر `ok=false` كمان بيفشّل — ماركر بيقول فشل والران بيقول تمام ممنوع.
+false_markers="$(grep -oE '[A-Z][A-Z0-9_]* ok=false' "$log" | sort -u | tr '\n' ' ' || true)"
+if [ -n "${false_markers// /}" ]; then
+  echo "CHECK_MARKER_FAILED script=${name} markers=${false_markers}"
+  exit 1
+fi
+
 echo "CHECK_MARKER_OK script=${name} rc=${rc}"
 exit "$rc"

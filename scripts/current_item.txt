@@ -1,2 +1,2 @@
 ITEM=136
-CLASSES=app.wanas.ChatsTabTest
+CLASSES=app.wanas.ChatsTabTest,app.wanas.ThemeSwitchTest

@@ -84,9 +84,13 @@ for slug in $SCREEN_SLUGS; do
     screen_bad=$((screen_bad+1))
   fi
 done
-echo "SCREEN_SHOTS ok=$([ "$screen_bad" -eq 0 ] && echo true || echo false) pulled=$screen_ok missing=$screen_bad" | tee -a logcat-suite.txt
-if [ "$screen_bad" -ne 0 ] && grep -aq "SCREEN_BATCH" logcat-suite.txt; then
-  RC=1
+# كلاس الشاشات مش بيشتغل في كل ران (الران المركّز بيشغّل كلاس واحد)، فمفيش لقطات تتسحب.
+# في الحالة دي بنقول «اتخطّى» بسبب مكتوب — مش فشل ومش نجاح. لو الكلاس اشتغل وفشل → الران أحمر.
+if grep -aq "SCREEN_BATCH" logcat-suite.txt; then
+  echo "SCREEN_SHOTS ok=$([ "$screen_bad" -eq 0 ] && echo true || echo false) pulled=$screen_ok missing=$screen_bad" | tee -a logcat-suite.txt
+  if [ "$screen_bad" -ne 0 ]; then RC=1; fi
+else
+  echo "SCREEN_SHOTS skipped=1 reason=no_screen_class_in_this_run pulled=$screen_ok" | tee -a logcat-suite.txt
 fi
 # لقطات قبل/بعد لأيقونات بند ٥٩٤: القديم Material جنب الجديد Ionicons في نفس الصورة
 if grep -aq "ICON_SWAP" logcat-suite.txt; then
@@ -114,4 +118,14 @@ adb pull /sdcard/Pictures/wanas/feed-media.png shots/07media-feed.png 2>/dev/nul
 if [ -s shots/07media-feed.png ]; then echo "MEDIA_SHOT_PULLED bytes=$(wc -c < shots/07media-feed.png)"; else echo "MEDIA_SHOT_PULL_DIAGNOSTIC"; rm -f shots/07media-feed.png; fi
 adb logcat -d -v time > logcat-instr.txt
 adb shell settings get global http_proxy >> logcat-instr.txt
+
+# جارد أخير (قرار main، ٣٠/١٢): أي ماركر `ok=false` في الران = الران أحمر.
+# ماركر بيقول فشل والران بيقول تمام بصيغة تانية = ثقة مكسورة.
+false_markers="$(grep -hoE '[A-Z][A-Z0-9_]* ok=false' logcat-suite.txt logcat-instr.txt 2>/dev/null | sort -u | tr '\n' ' ' || true)"
+if [ -n "${false_markers// /}" ]; then
+  echo "GREEN_GUARD ok=false markers=${false_markers}"
+  RC=1
+else
+  echo "GREEN_GUARD ok=true markers=none"
+fi
 exit $RC
