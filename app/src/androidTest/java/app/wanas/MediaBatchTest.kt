@@ -111,7 +111,8 @@ class MediaBatchTest {
         rule.waitForIdle()
 
         val balance = waitFor("الرصيد المتاح", 40_000)
-        val cards = count("بطاقة ")
+        // الأرقام بتوصل من السيرفر بعد الرصيد — بنستنى الكروت نفسها مش لحظة الرصيد
+        val cards = waitFor("بطاقة ", 40_000)
         Log.i(tag, "CREATOR balance=$balance cards=$cards")
         assertTrue("الرصيد لازم يظهر", balance >= 1)
         assertTrue("بطاقات المبدع لازم تظهر (كان $cards)", cards >= 2)
