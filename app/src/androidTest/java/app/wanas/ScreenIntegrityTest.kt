@@ -222,10 +222,15 @@ class ScreenIntegrityTest {
             val errorText = distinct.firstOrNull { t -> emptyTexts.any { t.contains(it) } && goodEmptyTexts.none { t.contains(it) } }
             val emptyOk = noRows && (goodEmpty != null || gateShown != null) && errorText == null &&
                 !hasPlaceholder && distinct.size >= 2
-            val ok = if (noRows) emptyOk && rtl && actionErr.isEmpty()
+            // بوابة الإدارة تعدّي مهما كان فيه صفوف على السيرفر: الحساب مش أدمن فدي هي الشاشة الصح
+            val gateOk = gateShown != null && errorText == null && !hasPlaceholder && distinct.size >= 2
+            val ok = if (gateOk) rtl && actionErr.isEmpty()
+            else if (noRows) emptyOk && rtl && actionErr.isEmpty()
             else contentOk && dataOk && rtl && actionErr.isEmpty()
             if (actionErr.isNotEmpty()) Log.i(tag, "SCREEN_ACTION_FAILED slug=" + s.slug + " err=" + actionErr)
-            if (noRows) {
+            if (gateShown != null) {
+                Log.i(tag, "SCREEN_EMPTY_TEXT ok=true text=\"" + gateShown.take(60) + "\" kind=admin-gate slug=" + s.slug)
+            } else if (noRows) {
                 val shown = goodEmpty ?: gateShown ?: ""
                 Log.i(
                     tag,
