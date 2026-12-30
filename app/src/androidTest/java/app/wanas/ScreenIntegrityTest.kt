@@ -104,6 +104,19 @@ class ScreenIntegrityTest {
             Screen("subscription", "/subscription", true, { c -> c.subscriptions().size }, { _ -> subs.map { it.plan.take(6) } }),
             // شاشة فورم: محتواها الحقيقي هو الفورم نفسه («حسابك لسه مش موثّق»)، مش صف سيرفر.
             Screen("verification", "/verification", false, { _ -> if (verification == null) 0 else 1 }),
+            // بند ٢٦٥ كبسولة الزمن · بند ٢٦٤ الشلّة · بند ٢٦٦ «في مثل هذا اليوم»
+            Screen("capsule", "/capsule", false, { c -> runCatching { c.capsules().size }.getOrDefault(0) },
+                { c -> runCatching { c.capsules().mapNotNull { it.title.take(8).takeIf { t -> t.isNotBlank() } } }.getOrDefault(emptyList()) }),
+            Screen("squad", "/squad", false, { c ->
+                runCatching { c.mySquads().size + c.squadInvites().size }.getOrDefault(0)
+            }, { c ->
+                runCatching {
+                    c.mySquads().mapNotNull { it.name.take(6).takeIf { t -> t.isNotBlank() } } +
+                        c.squadInvites().mapNotNull { it.name.take(6).takeIf { t -> t.isNotBlank() } }
+                }.getOrDefault(emptyList())
+            }),
+            Screen("on-this-day", "/on-this-day", false, { c -> runCatching { c.memories().size }.getOrDefault(0) },
+                { c -> runCatching { c.memories().mapNotNull { it.body.take(10).takeIf { t -> t.isNotBlank() } } }.getOrDefault(emptyList()) }),
             Screen("remix", "/remix", true, { c -> c.remixRequests().size }),
             Screen("thank-card", "/thank-card", true, { c -> c.thankCards().size }, { _ -> thanks.mapNotNull { it.message.take(8).takeIf { t -> t.isNotBlank() } } }),
             Screen("creator", "/creator", true, { _ -> if (stats == null) 0 else 1 }, { _ ->
