@@ -151,11 +151,12 @@ class ChatsTabTest {
 
             val banner = rule.onAllNodes(hasContentDescription("مساعدك في WANAS")).fetchSemanticsNodes().size
             val sub = shown("اسأله أو اطلب منه أي حاجة، بيرد عليك فورًا")
-            val unreadChip = shown("غير المقروء 3")
+            // RN بيعدّ المحادثات اللي فيها جديد، مش عدد الرسايل
+            val unreadChip = shown("غير المقروء 1")
             Log.i(tag, "CHATS_BANNER banner=$banner sub=$sub unread_chip=$unreadChip")
             assertTrue("شريط مساعد WANAS لازم يظهر", banner == 1)
             assertTrue("شرح الشريط بنص RN", sub == 1)
-            assertTrue("شريحة «غير المقروء 3» بنص RN", unreadChip == 1)
+            assertTrue("شريحة «غير المقروء 1» بنص RN", unreadChip == 1)
 
             rule.onNode(hasContentDescription("مساعدك في WANAS")).performClick()
             rule.waitForIdle()
