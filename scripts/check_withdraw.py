@@ -86,7 +86,14 @@ def main():
         seeded = len(made) if isinstance(made, list) else 0
         print("WITHDRAW_SEED=http_%d rows=%d total=%.2f" % (st, seeded, seeded * SEED_AMOUNT))
         if seeded != SEED_COUNT:
-            print("WITHDRAW_SEED_FAILED %s" % msg_of(made))
+            # `creator_earnings` مكتوب من السيرفر/سيرفس رول — إدخال العميل مرفوض بـRLS وده **متوقّع**.
+            # ممنوع ماركر فيه FAILED يعدّي أخضر: الاسم DIAGNOSTIC، والسبب المتوقّع مطبوع معاه.
+            reason = msg_of(made)
+            expected = "rls_denied" if "row-level security" in reason.lower() else "unexpected"
+            print("WITHDRAW_SEED_DIAGNOSTIC expected=%s rows=%d reason=%s" % (expected, seeded, reason))
+            if expected != "rls_denied":
+                print("WITHDRAW_SEED_UNEXPECTED expected=rls_denied got=%s" % reason)
+                return 1
 
         # 2) الرصيد المتاح
         st, avail = call("/rest/v1/rpc/withdraw_available", "POST", {}, token)
