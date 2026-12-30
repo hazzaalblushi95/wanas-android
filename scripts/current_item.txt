@@ -1,2 +1,2 @@
-ITEM=174
-CLASSES=app.wanas.ChatInfoActionsTest,app.wanas.PresenceTest
+ITEM=136
+CLASSES=app.wanas.ChatsMuteServerTest,app.wanas.ChatsTabTest,app.wanas.PresenceTest

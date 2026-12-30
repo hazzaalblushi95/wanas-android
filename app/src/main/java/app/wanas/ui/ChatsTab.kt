@@ -73,6 +73,8 @@ fun ChatsTab(client: SupabaseClient) {
     var typingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     // «النشطون» — قناة الحضور wanas-messages-presence (نفس RN)
     var onlineIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // المكتومين — الحقيقة في `muted_users` على السيرفر (زي RN)، والمحلي مرآة
+    var serverMuted by remember { mutableStateOf<Set<String>>(emptySet()) }
     val typingSignal = remember {
         app.wanas.data.TypingSignal(
             baseUrl = app.wanas.data.WanasConfig.SUPABASE_URL,
@@ -89,6 +91,12 @@ fun ChatsTab(client: SupabaseClient) {
             }
         }
         onDispose { typingSignal.close() }
+    }
+
+    LaunchedEffect(Unit) {
+        val server = withContext(Dispatchers.IO) { client.mutedPeers() }
+        serverMuted = server
+        android.util.Log.i("WanasChatsTab", "CHATS_MUTED_SYNC count=" + server.size)
     }
 
     // الحضور: الـtrack بيتشغّل إلا لو «إخفاء حالة النشاط» العام مفعّل — زي RN
@@ -411,7 +419,7 @@ fun ChatsTab(client: SupabaseClient) {
                 )
                 val locked = lockStore.isLocked(target.peerId)
                 val pinned = prefsStore.isPinned(target.peerId)
-                val muted = prefsStore.isMuted(target.peerId)
+                val muted = serverMuted.contains(target.peerId)
                 val archived = prefsStore.isArchived(target.peerId)
                 // إجراءات RN بنفس النصوص والشرح (app/(tabs)/messages.tsx)
                 listOf(
@@ -437,7 +445,24 @@ fun ChatsTab(client: SupabaseClient) {
                             .clickable {
                                 when (key) {
                                     "pin" -> prefsStore.setPinned(target.peerId, !pinned)
-                                    "mute" -> prefsStore.setMuted(target.peerId, !muted)
+                                    // الكتم صف في `muted_users` زي RN — التفضيل المحلي مرآة بعد نجاح الصف
+                                    "mute" -> {
+                                        val next = !muted
+                                        scope.launch {
+                                            val ok = withContext(Dispatchers.IO) {
+                                                if (next) client.muteUser(target.peerId) else client.unmuteUser(target.peerId)
+                                            }
+                                            if (ok) {
+                                                prefsStore.setMuted(target.peerId, next)
+                                                serverMuted = if (next) serverMuted + target.peerId else serverMuted - target.peerId
+                                            }
+                                            android.util.Log.i(
+                                                "WanasChatsTab",
+                                                "CHATS_MUTE peer=" + target.peerId + " muted=" + next + " ok=" + ok,
+                                            )
+                                            prefsVersion++
+                                        }
+                                    }
                                     else -> prefsStore.setArchived(target.peerId, !archived)
                                 }
                                 prefsVersion++
