@@ -4422,6 +4422,34 @@ class SupabaseClient(context: Context) {
             .toString(2)
     }
 
+    /** «طلبات الونسة» — نفس `held_message_peers` عند RN: (peer_id, status) للحاجات المحجوزة. */
+    fun heldMessagePeers(): List<Pair<String, String>> {
+        val (code, body) = authedSend("POST", "/rest/v1/rpc/held_message_peers", "{}")
+        if (code !in 200..299) {
+            android.util.Log.w("WanasRequests", "heldMessagePeers http=$code ${body.take(160)}")
+            return emptyList()
+        }
+        return try {
+            val arr = JSONArray(body)
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val peer = o.optString("peer_id")
+                if (peer.isEmpty()) null else peer to o.optString("status")
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("WanasRequests", "heldMessagePeers parse ${e.message}")
+            emptyList()
+        }
+    }
+
+    /** قبول/رفض طلب ونسة — نفس `respond_message_request`. */
+    fun respondMessageRequest(peerId: String, accept: Boolean): Boolean {
+        val payload = JSONObject().put("p_sender", peerId).put("p_accept", accept).toString()
+        val (code, body) = authedSend("POST", "/rest/v1/rpc/respond_message_request", payload)
+        android.util.Log.i("WanasRequests", "respond peer=$peerId accept=$accept http=$code ${body.take(120)}")
+        return code in 200..299
+    }
+
     fun blockedUsers(): List<String> {
         val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
         val (code, body) = authedSend("GET", "/rest/v1/blocks?select=blocked_id&blocker_id=eq." + uid + "&limit=200", null)

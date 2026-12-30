@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -507,12 +508,12 @@ class ChatsTabTest {
         }
 
         // النسخة الاحتياطية: ملف JSON حقيقي فيه رسائل وتفضيلات
-        rule.onNode(hasContentDescription("النسخ الاحتياطي")).performClick()
+        rule.onNode(hasContentDescription("النسخ الاحتياطي")).performScrollTo().performClick()
         var file: java.io.File? = null
         val backupDeadline = System.currentTimeMillis() + 60_000
         while (System.currentTimeMillis() < backupDeadline) {
             rule.waitForIdle()
-            file = ctx.cacheDir.listFiles { f -> f.name.startsWith("wanas-messages-backup-") }
+            file = java.io.File(ctx.cacheDir, "share").listFiles { f -> f.name.startsWith("wanas-messages-backup-") }
                 ?.maxByOrNull { it.lastModified() }
             if (file != null && file.length() > 0) break
             Thread.sleep(1000)
@@ -528,6 +529,13 @@ class ChatsTabTest {
         assertTrue("النسخة لازم فيها تفضيلات محلية (كان ${prefs?.length() ?: 0})", (prefs?.length() ?: 0) >= 6)
         assertTrue("النسخة لازم فيها رسائل حقيقية (كان $msgs)", msgs >= 1)
         f.delete()
+        // شيت المشاركة اللي فتحناه لازم يتقفل، وإلا هيزعّج التستات اللي بعده
+        runCatching {
+            InstrumentationRegistry.getInstrumentation()
+                .sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        }
+        Thread.sleep(800)
+        rule.waitForIdle()
         Log.i(tag, "CHATS_SETTINGS ok=true")
     }
 }

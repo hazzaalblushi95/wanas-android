@@ -249,24 +249,54 @@ internal fun ChatsSettingsScreen(
                 title = "النسخ الاحتياطي",
                 hint = "مشاركة ملف JSON لآخر 5000 رسالة وتفضيلاتك",
                 onClick = {
+                    android.util.Log.i("WanasChatSettings", "CHATS_BACKUP click=1")
                     scope.launch {
                         val bundle = withContext(Dispatchers.IO) { client.backupBundle(store.asMap()) }
                         if (bundle == null) {
                             backupInfo = "تعذّر إنشاء النسخة الاحتياطية"
-                            android.util.Log.w("WanasChatSettings", "CHATS_BACKUP ok=false")
+                            android.util.Log.w("WanasChatSettings", "CHATS_BACKUP ok=false reason=bundle-null")
                             return@launch
                         }
+                        // لازم جوه cache/share عشان الـFileProvider يشاركها (نفس RN: كتابة ثم مشاركة)
                         val file = withContext(Dispatchers.IO) {
                             runCatching {
-                                val f = java.io.File(ctx.cacheDir, "wanas-messages-backup-" + System.currentTimeMillis() + ".json")
+                                val dir = java.io.File(ctx.cacheDir, "share").apply { mkdirs() }
+                                val f = java.io.File(dir, "wanas-messages-backup-" + System.currentTimeMillis() + ".json")
                                 f.writeText(bundle)
                                 f
                             }.getOrNull()
                         }
-                        backupInfo = if (file != null) "اتجهز ملف النسخة (" + bundle.length + " حرف)" else "تعذّر كتابة الملف"
+                        val shared = if (file == null) false else withContext(Dispatchers.Main) {
+                            runCatching {
+                                val uri = androidx.core.content.FileProvider.getUriForFile(
+                                    ctx,
+                                    ctx.packageName + ".fileprovider",
+                                    file,
+                                )
+                                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = "application/json"
+                                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                val chooser = android.content.Intent
+                                    .createChooser(send, "حفظ نسخة رسائل WANAS")
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                ctx.startActivity(chooser)
+                                true
+                            }.getOrElse { t ->
+                                android.util.Log.w("WanasChatSettings", "CHATS_BACKUP share=false ${t.javaClass.simpleName}: ${t.message}")
+                                false
+                            }
+                        }
+                        backupInfo = if (file != null) {
+                            "اتجهز ملف النسخة وفتحنا مشاركة Android؛ اختار مكان آمن تحفظه فيه"
+                        } else {
+                            "تعذّر كتابة الملف"
+                        }
                         android.util.Log.i(
                             "WanasChatSettings",
-                            "CHATS_BACKUP ok=" + (file != null) + " bytes=" + bundle.length + " path=" + (file?.name ?: "-"),
+                            "CHATS_BACKUP ok=" + (file != null) + " bytes=" + bundle.length +
+                                " path=" + (file?.name ?: "-") + " share=" + shared,
                         )
                     }
                 },
