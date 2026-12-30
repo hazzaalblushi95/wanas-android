@@ -2,6 +2,7 @@ package app.wanas
 
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasContentDescription
@@ -32,11 +33,21 @@ class PrayerRamadanTest {
 
     private fun shown(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().size
 
+    /**
+     * النص اللي جوه العنصر اللي عليه الوصف — العنصر نفسه Row مافيهوش Text،
+     * فالوقت جوّه أطفاله. (المسار القديم كان بيقرا الـRow بس ويرجّع فاضي.)
+     */
     private fun textOf(desc: String): String {
-        val nodes = rule.onAllNodes(hasContentDescription(desc, substring = true)).fetchSemanticsNodes()
+        val nodes = rule.onAllNodes(hasContentDescription(desc, substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes()
         if (nodes.isEmpty()) return ""
-        val cfg = nodes[0].config.getOrNull(SemanticsProperties.Text) ?: return ""
-        return cfg.joinToString(" ") { it.text }
+        val sb = StringBuilder()
+        fun walk(n: SemanticsNode) {
+            n.config.getOrNull(SemanticsProperties.Text)?.forEach { sb.append(it.text).append(" ") }
+            n.children.forEach { walk(it) }
+        }
+        walk(nodes[0])
+        return sb.toString().trim()
     }
 
     @Test

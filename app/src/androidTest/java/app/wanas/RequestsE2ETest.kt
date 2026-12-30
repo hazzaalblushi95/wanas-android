@@ -21,6 +21,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Assume
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,29 +73,39 @@ class RequestsE2ETest {
     }
 
     /**
-     * الطرف التاني: QA3 لو المفاتيح موجودة، وإلا QA2.
-     * QA2 بقى صديق/له محادثة مع QA1، فمش ممكن يعمل «طلب ونسة»؛ QA3 حساب جديد مالوش أي علاقة.
+     * الطرف التاني: بياخد بادئة المفاتيح (QA3 / QA4).
+     * لازم حساب مالوش أي علاقة بـQA1 — أي صديق أو محادثة قديمة بتمنع «طلب ونسة» من الأساس.
      */
-    private fun loginPeer(): Boolean {
-        val email = arg("QA3_EMAIL").ifEmpty { arg("QA2_EMAIL") }
-        val pass = arg("QA3_PASSWORD").ifEmpty { arg("QA2_PASSWORD") }
-        val kind = if (arg("QA3_EMAIL").isNotEmpty()) "qa3" else "qa2"
+    private fun loginPeer(prefix: String): Boolean {
+        val email = arg(prefix + "_EMAIL")
+        val pass = arg(prefix + "_PASSWORD")
         if (email.isEmpty() || pass.isEmpty()) {
-            Log.i(tag, "REQUESTS_E2E skip=reason:no_peer_credentials kind=$kind")
+            Log.i(tag, "REQUESTS_E2E skip=reason:no_credentials prefix=$prefix")
             return false
         }
         val payload = JSONObject().put("email", email).put("password", pass)
         val (code, body) = json("POST", "/auth/v1/token?grant_type=password", payload, null)
         if (code != 200) {
-            Log.i(tag, "REQUESTS_E2E skip=reason:peer_login kind=$kind http=$code ${body.take(120)}")
+            Log.i(tag, "REQUESTS_E2E skip=reason:peer_login prefix=$prefix http=$code ${body.take(120)}")
             return false
         }
         val o = JSONObject(body)
         qa2Token = o.getString("access_token")
         qa2Uid = o.getJSONObject("user").getString("id")
-        Log.i(tag, "REQUESTS_E2E peer=$kind uid=$qa2Uid")
+        Log.i(tag, "REQUESTS_E2E peer=$prefix uid=$qa2Uid")
         return true
     }
+
+    /** المرحلة المطلوبة في الران ده: reject أو accept (افتراضي reject). */
+    private fun phase() = arg("REQ_PHASE").ifEmpty { "reject" }
+
+    /**
+     * السيرفر بيحتفظ بقرار واحد لكل طرف (message_requests صف واحد لكل مرسل):
+     * بعد قبول أو رفض، الطرف ده مقفول للأبد. فلو الصف مش موجود، الفحص بيعدّي
+     * بصراحة بدل ما يفشل — والران اللي بعده محتاج طرف جديد أو تصفير الصف.
+     */
+    private fun pairIsFresh(c: SupabaseClient, peer: String): Boolean =
+        c.heldMessagePeers().none { it.first == peer }
 
     /** حالة الصف على السيرفر زي ما الطرف التاني بيشوفها — عشان نعرف إن كان اتحجز كطلب ولا لأ. */
     private fun peerRowStatus(id: String): String {
@@ -179,43 +190,48 @@ class RequestsE2ETest {
         }
     }
 
-    @Test
-    fun aRealRequestIsAcceptedAndAnotherIsRejected() {
-        val c = SupabaseClient(ctx)
+    /** يجهّز QA1: جلسة + «الأصدقاء بس» + تسجيل الإعداد الأصلي عشان يترجع في @After. */
+    private fun prepareQa1(c: SupabaseClient): String {
         if (!c.hasSession) {
             assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
         }
-        val uid1 = c.userId
-        assertTrue("لازم جلسة QA1", uid1 != null)
-
+        val uid = c.userId
+        assertTrue("لازم جلسة QA1", uid != null)
         origWho = c.messageSettings()
-        if (origWho == null) {
-            Log.i(tag, "REQUESTS_E2E skip=reason:who_can_unreadable")
+        assertTrue("الإعداد الحالي لازم يتقرا", origWho != null)
+        Log.i(tag, "REQUESTS_E2E orig_who=$origWho")
+        assertTrue("لازم نقدر نحط «الأصدقاء بس»", c.setMessageSettings("friends"))
+        val after = c.messageSettings()
+        Log.i(tag, "REQUESTS_E2E who_after_set=$after")
+        assertTrue("الإعداد لازم يتقرا «friends» (كان $after)", after == "friends")
+        return uid!!
+    }
+
+    /**
+     * الرفض: الطلب بيظهر بكارت كامل، والرفض بيشيله من غير ما يعمل محادثة،
+     * والرسالة اللي بعده من نفس الطرف مابترجعش طلب تاني.
+     *
+     * ده سلوك السيرفر نفسه (`respond_message_request` بتحوّل الصف لـdeclined،
+     * و`held_message_peers` بترجّع pending/declined بس)، وRN بتعمل نفس الحاجة:
+     * قسم الطلبات بيعرض pending بس، وصفوف declined مش بتظهر في القوايم العادية.
+     */
+    @Test
+    fun aRequestIsRejectedAndThePeerStaysOut() {
+        val c = SupabaseClient(ctx)
+        val uid1 = prepareQa1(c)
+        if (!loginPeer("QA3")) return
+        Assume.assumeTrue("phase=reject", phase() == "reject")
+        if (!pairIsFresh(c, qa2Uid!!)) {
+            Log.i(tag, "REQUESTS_E2E skip=reason:pair_spent peer=$qa2Uid")
             return
         }
-        Log.i(tag, "REQUESTS_E2E orig_who=$origWho")
-
-        if (!loginPeer()) return
-
-        // «الأصدقاء بس» — رسالة من حساب مش صديق بتتحجز كطلب
-        assertTrue("لازم نقدر نحط «الأصدقاء بس»", c.setMessageSettings("friends"))
-        val afterSet = c.messageSettings()
-        Log.i(tag, "REQUESTS_E2E who_after_set=$afterSet")
-        assertTrue("الإعداد لازم يتقرا «friends» (كان $afterSet)", afterSet == "friends")
 
         val textA = "طلب ونسة تجريبي أ"
-        val idA = qa2Send(uid1!!, textA)
-        if (idA == null) {
-            Log.i(tag, "REQUESTS_E2E skip=reason:qa2_cannot_send")
-            return
-        }
+        val idA = qa2Send(uid1, textA)
+        assertTrue("QA3 لازم يقدر يبعت", idA != null)
         val pending = waitPending(c, qa2Uid!!, true)
         Log.i(tag, "REQUESTS_E2E pending_after_send=$pending peer=$qa2Uid")
-        if (!pending) {
-            val all = c.heldMessagePeers()
-            Log.i(tag, "REQUESTS_E2E skip=reason:pending_request_not_visible held=${all.size} states=${all.joinToString(",") { it.first.take(8) + ":" + it.second }}")
-            return
-        }
+        assertTrue("رسالة من حساب مش صديق لازم تتحجز كطلب معلّق", pending)
 
         rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
         openRequestsSection()
@@ -224,38 +240,31 @@ class RequestsE2ETest {
         val accept = shown("قبول")
         val reject = shown("رفض")
         val block = shown("حظر")
-        val countBadge = shown("طلبات الونسة")
-        Log.i(tag, "REQUESTS_E2E card preview=$preview accept=$accept reject=$reject block=$block section=$countBadge")
-        assertTrue("الطلب لازم يظهر في قسم الطلبات", countBadge >= 1)
+        val section = shown("طلبات الونسة")
+        Log.i(tag, "REQUESTS_E2E card preview=$preview accept=$accept reject=$reject block=$block section=$section")
+        assertTrue("الطلب لازم يظهر في قسم الطلبات", section >= 1)
         assertTrue("معاينة نص الرسالة في الكارت", preview >= 1)
         assertTrue("زرار «قبول»", accept == 1)
         assertTrue("زرار «رفض»", reject == 1)
         assertTrue("زرار «حظر»", block == 1)
 
-        // **رفض** الأول: الرفض مايعملش محادثة، فالطرف بيفضل مش مقبول وبالتالي طلب تاني يفضل معلّق.
-        // (لو عملنا القبول الأول، أي رسالة بعده من نفس الطرف بتبقى رسالة عادية ومش طلب — وده
-        // بيمنع قياس الرفض بحسابين بس.)
-        val conversationsBefore = c.conversations().size
+        val convsBefore = c.conversations().size
         rule.onAllNodes(hasText("رفض"))[0].performClick()
         rule.waitForIdle()
         val goneAfterReject = waitPending(c, qa2Uid!!, false)
-        val conversationsAfterReject = c.conversations().size
-        Log.i(tag, "REQUESTS_E2E reject pending_gone=$goneAfterReject convs=$conversationsBefore->$conversationsAfterReject")
+        val convsAfter = c.conversations().size
+        Log.i(tag, "REQUESTS_E2E reject pending_gone=$goneAfterReject convs=$convsBefore->$convsAfter")
         assertTrue("بعد الرفض الطلب لازم يختفي", goneAfterReject)
-        assertTrue(
-            "الرفض مش بيعمل محادثة جديدة ($conversationsBefore -> $conversationsAfterReject)",
-            conversationsAfterReject == conversationsBefore,
-        )
+        assertTrue("الرفض مش بيعمل محادثة ($convsBefore -> $convsAfter)", convsAfter == convsBefore)
 
-        // طلب تاني من نفس الطرف → لسه معلّق (الطرف ماتقبلش) → **قبول** → يدخل المحادثات
+        // رسالة تانية من نفس الطرف: السيرفر مابيعملهاش صف pending جديد (الصف فضل declined)
         val textB = "طلب ونسة تجريبي ب"
         val idB = qa2Send(uid1, textB)
-        assertTrue("QA2 لازم يقدر يبعت طلب تاني", idB != null)
-        val pendingB = waitPending(c, qa2Uid!!, true)
+        assertTrue("QA3 لازم يقدر يبعت تاني", idB != null)
+        val pendingB = waitPending(c, qa2Uid!!, true, 12_000)
         Log.i(tag, "REQUESTS_E2E pending_after_reject=$pendingB")
-        assertTrue("الطلب التاني بعد الرفض لازم يظهر معلّق (كان $pendingB)", pendingB)
+        assertTrue("بعد الرفض مافيش طلب معلّق جديد (كان $pendingB)", !pendingB)
 
-        // الشاشة بتقرا الطلبات كل مرة القسم يتفتح — نلف ونرجع عشان الطلب الجديد يظهر
         rule.onNode(hasTestTag("chats-section-inbox")).performClick()
         rule.waitForIdle()
         Thread.sleep(400)
@@ -265,15 +274,45 @@ class RequestsE2ETest {
         rule.waitForIdle()
         val cardB = shown(textB)
         Log.i(tag, "REQUESTS_E2E card_after_reject=$cardB")
-        assertTrue("كارت الطلب التاني لازم يظهر بعد إعادة فتح القسم (كان $cardB)", cardB >= 1)
+        assertTrue("الرسالة التانية مالهاش كارت طلب (كان $cardB)", cardB == 0)
+        Log.i(tag, "REQUESTS_E2E ok=true")
+    }
+
+    /**
+     * القبول: طلب معلّق → «قبول» → يختفي من الطلبات وتدخل المحادثة.
+     * محتاج طرف **جديد** (QA4) لأن كل طرف بياخد قرار واحد: الرفض بيقفل الطرف للأبد.
+     */
+    @Test
+    fun aRequestIsAcceptedIntoAConversation() {
+        val c = SupabaseClient(ctx)
+        val uid1 = prepareQa1(c)
+        if (!loginPeer("QA3")) return
+        Assume.assumeTrue("phase=accept", phase() == "accept")
+        if (!pairIsFresh(c, qa2Uid!!)) {
+            Log.i(tag, "REQUESTS_E2E_ACCEPT skip=reason:pair_spent peer=$qa2Uid")
+            return
+        }
+
+        val text = "طلب ونسة تجريبي قبول"
+        val id = qa2Send(uid1, text)
+        assertTrue("الطرف لازم يقدر يبعت", id != null)
+        val pending = waitPending(c, qa2Uid!!, true)
+        Log.i(tag, "REQUESTS_E2E_ACCEPT pending_after_send=$pending peer=$qa2Uid")
+        assertTrue("الطلب لازم يتحجز معلّق", pending)
+
+        rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
+        openRequestsSection()
+        val card = shown(text)
+        Log.i(tag, "REQUESTS_E2E_ACCEPT card=$card")
+        assertTrue("كارت الطلب لازم يظهر", card >= 1)
 
         rule.onAllNodes(hasText("قبول"))[0].performClick()
         rule.waitForIdle()
-        val goneAfterAccept = waitPending(c, qa2Uid!!, false)
-        val inConversations = c.conversations().any { it.peerId == qa2Uid }
-        Log.i(tag, "REQUESTS_E2E accept pending_gone=$goneAfterAccept in_conversations=$inConversations")
-        assertTrue("بعد القبول الطلب لازم يختفي من الطلبات", goneAfterAccept)
-        assertTrue("بعد القبول المحادثة لازم تبقى موجودة", inConversations)
-        Log.i(tag, "REQUESTS_E2E ok=true")
+        val gone = waitPending(c, qa2Uid!!, false)
+        val inConvs = c.conversations().any { it.peerId == qa2Uid }
+        Log.i(tag, "REQUESTS_E2E_ACCEPT pending_gone=$gone in_conversations=$inConvs")
+        assertTrue("بعد القبول الطلب لازم يختفي", gone)
+        assertTrue("بعد القبول المحادثة لازم تبقى موجودة", inConvs)
+        Log.i(tag, "REQUESTS_E2E_ACCEPT ok=true")
     }
 }

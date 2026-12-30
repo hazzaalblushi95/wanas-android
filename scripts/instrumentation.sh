@@ -15,6 +15,7 @@ QA_ARGS=(
   "-Pandroid.testInstrumentationRunnerArguments.QA2_PASSWORD=$QA2_PASSWORD"
   "-Pandroid.testInstrumentationRunnerArguments.QA3_EMAIL=$QA3_EMAIL"
   "-Pandroid.testInstrumentationRunnerArguments.QA3_PASSWORD=$QA3_PASSWORD"
+  "-Pandroid.testInstrumentationRunnerArguments.REQ_PHASE=$REQ_PHASE"
 )
 
 # نطاق الران (scripts/item_scope.sh): كلاسات البند + دخان ثابت، أو السويت كله.
