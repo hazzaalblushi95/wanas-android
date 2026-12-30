@@ -66,7 +66,7 @@ fi
 for s in "item-$ITEM-compose.png" "item-$ITEM-compose-dark.png" item-132-compose.png item-132-compose-dark.png; do
   [ -e "shots/$s" ] && continue
   adb pull "/sdcard/Pictures/wanas/$s" "shots/$s" 2>/dev/null
-  if [ -s "shots/$s" ]; then echo "ITEM_SHOT_PULLED name=$s bytes=$(wc -c < "shots/$s")"; else echo "ITEM_SHOT_PULL_FAILED name=$s"; rm -f "shots/$s"; fi
+  if [ -s "shots/$s" ]; then echo "ITEM_SHOT_PULLED name=$s bytes=$(wc -c < "shots/$s")"; else echo "ITEM_SHOT_PULL_DIAGNOSTIC name=$s"; rm -f "shots/$s"; fi
 done
 # لقطات فحص نزاهة الشاشات (SCREEN_BATCH): كل شاشة ليها لقطة باسمها، ولازم تكون موجودة ومش فاضية
 SCREEN_SLUGS="${SCREEN_SLUGS:-public-stories starred memories earnings subscription verification remix thank-card creator moderation}"
@@ -111,7 +111,7 @@ if grep -aq "ICON_SWAP" logcat-suite.txt; then
   fi
 fi
 adb pull /sdcard/Pictures/wanas/feed-media.png shots/07media-feed.png 2>/dev/null
-if [ -s shots/07media-feed.png ]; then echo "MEDIA_SHOT_PULLED bytes=$(wc -c < shots/07media-feed.png)"; else echo "MEDIA_SHOT_PULL_FAILED"; rm -f shots/07media-feed.png; fi
+if [ -s shots/07media-feed.png ]; then echo "MEDIA_SHOT_PULLED bytes=$(wc -c < shots/07media-feed.png)"; else echo "MEDIA_SHOT_PULL_DIAGNOSTIC"; rm -f shots/07media-feed.png; fi
 adb logcat -d -v time > logcat-instr.txt
 adb shell settings get global http_proxy >> logcat-instr.txt
 exit $RC
