@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.wanas.data.PrayerTimesCalc
 import app.wanas.ui.PrayerScreen
 import app.wanas.ui.RamadanScreen
 import app.wanas.ui.WanasDirection
@@ -50,6 +51,12 @@ class PrayerRamadanTest {
         return sb.toString().trim()
     }
 
+    /** كل المواقيت الخمسة كنص، عشان نقارن الجدول كله قبل/بعد تغيير المدينة. */
+    private fun allTimes(): List<String> = PrayerTimesCalc.PRAYER_KEYS.map { k ->
+        val label = PrayerTimesCalc.PRAYER_LABELS[k] ?: k
+        label + "=" + textOf("وقت " + label)
+    }
+
     @Test
     fun prayerTimesFollowTheSelectedCity() {
         rule.setContent { WanasTheme { WanasDirection { PrayerScreen(onBack = {}) } } }
@@ -58,7 +65,9 @@ class PrayerRamadanTest {
 
         val screen = rule.onAllNodes(hasContentDescription("شاشة مواقيت الصلاة")).fetchSemanticsNodes().size
         val fajrA = textOf("وقت الفجر")
+        val before = allTimes()
         Log.i(tag, "PRAYER screen=$screen fajr_first=${fajrA.take(30)}")
+        Log.i(tag, "PRAYER times_first=${before.joinToString("|")}")
         assertTrue("شاشة المواقيت لازم تفتح", screen >= 1)
         assertTrue("وقت الفجر لازم يظهر برقم فعلي (كان '$fajrA')", fajrA.any { it.isDigit() })
 
@@ -70,10 +79,12 @@ class PrayerRamadanTest {
         rule.waitForIdle()
         Thread.sleep(600)
         rule.waitForIdle()
-        val fajrB = textOf("وقت الفجر")
-        Log.i(tag, "PRAYER fajr_after_city=${fajrB.take(30)}")
-        assertTrue("الوقت لازم يتغيّر مع المدينة (قبل '$fajrA' بعد '$fajrB')", fajrB != fajrA)
-        Log.i(tag, "PRAYER ok=true first=${fajrA.take(20)} second=${fajrB.take(20)}")
+        val after = allTimes()
+        Log.i(tag, "PRAYER times_before=${before.joinToString("|")}")
+        Log.i(tag, "PRAYER times_after=${after.joinToString("|")}")
+        // مش كل وقت بيتغيّر بين مدينة ومدينة (الفجر والظهر بيقربوا جدًا)، فالمعيار إن الجدول نفسه يتغيّر
+        assertTrue("جدول المواقيت لازم يتغيّر مع المدينة (قبل '$before' بعد '$after')", after != before)
+        Log.i(tag, "PRAYER ok=true cities=${cities.size}")
     }
 
     @Test

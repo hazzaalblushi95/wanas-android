@@ -13,6 +13,10 @@ on:
         description: "الران الكامل: السويت كله (nightly) — بيتغلب على scripts/current_item.txt"
         type: boolean
         default: false
+      req_phase:
+        description: "مرحلة فحص طلبات الونسة: reject أو accept (كل طرف بياخد قرار واحد بس)"
+        type: string
+        default: "reject"
 
 jobs:
   build:
@@ -363,6 +367,7 @@ jobs:
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
           QA3_EMAIL: ${{ secrets.QA3_EMAIL }}
           QA3_PASSWORD: ${{ secrets.QA3_PASSWORD }}
+          REQ_PHASE: ${{ inputs.req_phase }}
           INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
       - name: Clean the extra screen rows (always)
         if: always()
