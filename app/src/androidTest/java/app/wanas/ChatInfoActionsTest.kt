@@ -34,6 +34,7 @@ class ChatInfoActionsTest {
 
     private val tag = "WanasChatB"
     private val peer = "2b1f6d3a-1111-4c2b-9a77-0000000000c1"
+    private var serverPeer: String? = null
     private val ctx get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val store get() = ChatPrefsStore(ctx.applicationContext)
     private fun arg(k: String) = InstrumentationRegistry.getArguments().getString(k) ?: ""
@@ -43,6 +44,13 @@ class ChatInfoActionsTest {
 
     @After
     fun cleanPreferences() {
+        // الكتم بقى صف على السيرفر (زي RN) — بنمسحه ونتأكد بالقراءة
+        serverPeer?.let { sp ->
+            val c = SupabaseClient(ctx)
+            val ok = c.unmuteUser(sp)
+            val still = c.mutedPeers().contains(sp)
+            Log.i(tag, "CHAT_INFO_MUTE_CLEAN peer=$sp unmute=$ok still_muted=$still")
+        }
         store.setMuted(peer, false)
         store.setRingtone(peer, null)
         store.setHideActivity(peer, false)
@@ -70,22 +78,45 @@ class ChatInfoActionsTest {
     fun theQuickActionsRouteAndSave() {
         val routes = mutableListOf<String>()
         Nav.open = { routes.add(it) }
-        open()
+        val c = SupabaseClient(ctx)
+        if (!c.hasSession) {
+            assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        // الكتم بقى على السيرفر، فلازم peer حقيقي موجود في محادثات QA
+        val real = runCatching { c.conversations().firstOrNull()?.peerId }.getOrNull()
+        assertTrue("لازم محادثة حقيقية على حساب QA", real != null)
+        serverPeer = real
+        rule.setContent { WanasTheme { WanasDirection { ChatInfoIdScreen(client = c, onBack = {}, arg = real) } } }
+        rule.waitForIdle()
+        val deadline = System.currentTimeMillis() + 30_000
+        while (System.currentTimeMillis() < deadline &&
+            rule.onAllNodes(hasContentDescription("حضوري", substring = true)).fetchSemanticsNodes().isEmpty()
+        ) {
+            rule.waitForIdle()
+            Thread.sleep(400)
+        }
+
         rule.onNode(hasContentDescription("اتصل بيه مكالمة صوت")).performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNode(hasContentDescription("اتصل بيه فيديو")).performScrollTo().performClick()
         rule.waitForIdle()
-        val muteChip = rule.onAllNodes(hasText("كتم")).fetchSemanticsNodes().size
         rule.onNode(hasContentDescription("كتم المحادثة")).performScrollTo().performClick()
         rule.waitForIdle()
-        val muted = store.isMuted(peer)
+        var onServer = false
+        val muteDeadline = System.currentTimeMillis() + 20_000
+        while (System.currentTimeMillis() < muteDeadline) {
+            rule.waitForIdle()
+            onServer = c.mutedPeers().contains(real)
+            if (onServer) break
+            Thread.sleep(500)
+        }
         val mutedLabel = rule.onAllNodes(hasText("مكتوم")).fetchSemanticsNodes().size
-        Log.i(tag, "CHAT_INFO_ACTION routes=${routes.joinToString(",")} mute_chip=$muteChip muted=$muted muted_label=$mutedLabel")
-        assertEquals("زر المكالمة بيفتح راوت الصوت", "/voice-call/" + peer, routes.getOrNull(0))
-        assertEquals("زر الفيديو بيفتح راوت الفيديو", "/call/" + peer, routes.getOrNull(1))
-        assertTrue("ضغطة الكتم بتحفظ التفضيل", muted)
+        Log.i(tag, "CHAT_INFO_ACTION routes=${routes.joinToString(",")} server_muted=$onServer label=$mutedLabel")
+        assertEquals("زر المكالمة بيفتح راوت الصوت", "/voice-call/" + real, routes.getOrNull(0))
+        assertEquals("زر الفيديو بيفتح راوت الفيديو", "/call/" + real, routes.getOrNull(1))
+        assertTrue("الكتم بقى صف في muted_users على السيرفر", onServer)
         assertTrue("النص بقى «مكتوم»", mutedLabel == 1)
-        Log.i(tag, "CHAT_INFO_ACTION ok=true call=1 video=1 mute=1")
+        Log.i(tag, "CHAT_INFO_ACTION ok=true call=1 video=1 mute=1 server=1")
     }
 
     @Test

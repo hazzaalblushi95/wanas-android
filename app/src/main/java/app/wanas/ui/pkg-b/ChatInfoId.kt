@@ -65,6 +65,14 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
     val chatPrefs = remember { ChatPrefsStore(ctx.applicationContext) }
     val prefsPeer = peerId.orEmpty()
     var muted by remember(peerId) { mutableStateOf(chatPrefs.isMuted(prefsPeer)) }
+    LaunchedEffect(peerId) {
+        // الحقيقة في `muted_users` (زي RN)؛ التفضيل المحلي مجرد ذاكرة للقايمة
+        if (prefsPeer.isNotEmpty()) {
+            val server = withContext(Dispatchers.IO) { client.mutedPeers() }
+            muted = server.contains(prefsPeer)
+            chatPrefs.setMuted(prefsPeer, muted)
+        }
+    }
     var hideActivity by remember(peerId) { mutableStateOf(chatPrefs.isHiddenFrom(prefsPeer)) }
     var ringtone by remember(peerId) { mutableStateOf(chatPrefs.ringtone(prefsPeer)) }
     var profile by remember(peerId) { mutableStateOf<Profile?>(null) }
@@ -207,9 +215,16 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                         android.util.Log.i("WanasChatB", "CHAT_INFO_ACTION video peer=" + peerId)
                     }
                     QuickChip(if (muted) "مكتوم" else "كتم", if (muted) "إلغاء كتم المحادثة" else "كتم المحادثة") {
-                        muted = !muted
-                        chatPrefs.setMuted(prefsPeer, muted)
-                        android.util.Log.i("WanasChatB", "CHAT_INFO_ACTION mute=" + muted)
+                        val target = !muted
+                        muted = target
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) {
+                                if (target) client.muteUser(prefsPeer) else client.unmuteUser(prefsPeer)
+                            }
+                            // نفس RN: التفضيل المحلي بيتكتب بعد نجاح صف `muted_users`
+                            if (ok) chatPrefs.setMuted(prefsPeer, target) else muted = !target
+                            android.util.Log.i("WanasChatB", "CHAT_INFO_ACTION mute=" + target + " ok=" + ok)
+                        }
                     }
                 }
 

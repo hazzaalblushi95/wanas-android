@@ -4341,6 +4341,52 @@ class SupabaseClient(context: Context) {
         return code in 200..299
     }
 
+    /**
+     * كتم محادثة — نفس RN بالحرف: صف في `muted_users` (muter_id · muted_user_id)،
+     * وإلغاء الكتم بيحذف الصف. مش تفضيل محلي.
+     */
+    fun muteUser(target: String): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val payload = JSONObject().put("muter_id", uid).put("muted_user_id", target).toString()
+        val (code, res) = authedSend("POST", "/rest/v1/muted_users", payload, "return=minimal")
+        android.util.Log.i("WanasMute", "MUTE http=" + code + " " + res.take(100))
+        // 409/23505 = مكتوم أصلًا، وده نجاح
+        return code in 200..299 || code == 409
+    }
+
+    fun unmuteUser(target: String): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val path = "/rest/v1/muted_users?muter_id=eq." + uid + "&muted_user_id=eq." + target
+        val (code, res) = authedSend("DELETE", path, null, "return=minimal")
+        android.util.Log.i("WanasMute", "UNMUTE http=" + code + " " + res.take(100))
+        return code in 200..299
+    }
+
+    /** المكتومين عندي — نفس `muted_users` اللي RN بيقرا منها. */
+    fun mutedPeers(): Set<String> {
+        val uid = prefs.getString(KEY_USER, null) ?: return emptySet()
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/muted_users?select=muted_user_id&muter_id=eq." + uid,
+            null,
+        )
+        if (code !in 200..299) {
+            android.util.Log.w("WanasMute", "MUTED_LIST http=" + code + " " + body.take(100))
+            return emptySet()
+        }
+        return try {
+            val arr = JSONArray(body)
+            val out = linkedSetOf<String>()
+            for (i in 0 until arr.length()) {
+                arr.optJSONObject(i)?.optString("muted_user_id")?.takeIf { it.isNotEmpty() }?.let { out.add(it) }
+            }
+            out
+        } catch (e: Exception) {
+            android.util.Log.e("WanasMute", "MUTED_PARSE " + e.message)
+            emptySet()
+        }
+    }
+
     fun blockUser(target: String): Boolean {
         val uid = prefs.getString(KEY_USER, null) ?: return false
         val payload = JSONObject().put("blocker_id", uid).put("blocked_id", target).toString()
