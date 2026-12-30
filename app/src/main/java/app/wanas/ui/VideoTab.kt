@@ -2,6 +2,8 @@ package app.wanas.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -34,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -88,6 +92,11 @@ fun VideoTab(client: SupabaseClient) {
     // تصنيف + بحث — نفس تبويب الفيديو في RN (VIDEO_CATEGORIES + SearchField)
     var category by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
+    // قصص تبويب الفيديو (RN: app/(tabs)/video.tsx — «قصتك» + القصص العامة)
+    var stories by remember { mutableStateOf<List<app.wanas.data.PublicStoryItem>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        stories = withContext(Dispatchers.IO) { runCatching { client.publicStories() }.getOrDefault(emptyList()) }
+    }
 
     fun loadReactions(ids: List<String>) {
         scope.launch {
@@ -127,7 +136,7 @@ fun VideoTab(client: SupabaseClient) {
         }
         list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
-                "مفيش فيديوهات لسه.",
+                "مفيش فيديوهات لسه، ارفع أول فيديو وخلّي الناس تتفرج.",
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
                 textAlign = TextAlign.Center,
@@ -158,6 +167,20 @@ fun VideoTab(client: SupabaseClient) {
                     .background(Color.Black.copy(alpha = 0.35f))
                     .padding(top = 6.dp, bottom = 6.dp),
             ) {
+                // القصص: «قصتك» + القصص العامة — نفس ترتيب RN فوق البحث
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    VideoStoryChip("قصتك", "قصة") { Nav.to("/public-story/new") }
+                    stories.take(20).forEach { st ->
+                        VideoStoryChip(st.caption?.takeIf { it.isNotBlank() } ?: "ونس", "قصة") { Nav.to("/public-stories") }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 // البحث
                 Box(
                     modifier = Modifier
@@ -170,7 +193,7 @@ fun VideoTab(client: SupabaseClient) {
                 ) {
                     if (query.isEmpty()) {
                         Text(
-                            "دوّر على فيديو…",
+                            "دوّر في المقاطع",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.6f),
                             modifier = Modifier.padding(horizontal = 12.dp),
@@ -193,11 +216,12 @@ fun VideoTab(client: SupabaseClient) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CategoryChip("الكل", category == null, "video-cat-all") { category = null }
-                    app.wanas.data.VideoFilter.CATEGORIES.take(4).forEach { (key, label) ->
+                    app.wanas.data.VideoFilter.CATEGORIES.forEach { (key, label) ->
                         CategoryChip(label, category == key, "video-cat-" + key) { category = key }
                     }
                     // سحب للتحديث: زر واضح في نفس الشريط (الحركة نفسها على الـpager تحت)
@@ -213,6 +237,18 @@ fun VideoTab(client: SupabaseClient) {
                     }
                 }
             }
+            // زرار «ارفع فيديو» — زي FAB في RN (بيروح /post/new)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = 96.dp)
+                    .size(52.dp)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(c.gold)
+                    .clickable { Nav.to("/post/new") }
+                    .semantics { contentDescription = "ارفع فيديو" },
+                contentAlignment = Alignment.Center,
+            ) { Text("\uD83C\uDFA5", fontSize = 20.sp) }
             VerticalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize().semantics { contentDescription = "تبويب الفيديو" },
@@ -554,6 +590,7 @@ private fun CategoryChip(label: String, on: Boolean, tag: String, onClick: () ->
             .clip(RoundedCornerShape(17.dp))
             .background(if (on) c.gold else Color.White.copy(alpha = 0.16f))
             .clickable { onClick() }
+            .semantics { selected = on }
             .padding(horizontal = 13.dp)
             .testTag(tag),
         contentAlignment = Alignment.Center,
@@ -583,4 +620,34 @@ internal fun VideoPullRefresh(
         modifier = Modifier.fillMaxSize().testTag("video-pull"),
         content = content,
     )
+}
+
+/** شريحة قصة في تبويب الفيديو — «قصتك» أو قصة عامة. */
+@Composable
+private fun VideoStoryChip(name: String, kind: String, onClick: () -> Unit) {
+    val c = LocalWanasColors.current
+    Column(
+        modifier = Modifier
+            .width(72.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { onClick() }
+            .semantics { contentDescription = kind + " " + name }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .background(c.gold.copy(alpha = 0.35f)),
+            contentAlignment = Alignment.Center,
+        ) { Text("+", color = Color.White, fontSize = 20.sp) }
+        Text(
+            name,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White,
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
