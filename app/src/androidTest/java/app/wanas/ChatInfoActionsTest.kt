@@ -1,0 +1,126 @@
+package app.wanas
+
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.wanas.data.ChatPrefsStore
+import app.wanas.data.SupabaseClient
+import app.wanas.ui.ChatInfoIdScreen
+import app.wanas.ui.Nav
+import app.wanas.ui.WanasDirection
+import app.wanas.ui.WanasTheme
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * بند ١٧٤ (شاشة /chat/info/[id]): الأكشنات السريعة ونغمة الرنين وحضوري.
+ *
+ * كل اللي بيتقاس هنا سلوك ظاهر: الضغط بيغيّر النص وبيحفظ التفضيل وبيوجّه المسار الصح.
+ * الـpeer مستعار (uuid مش موجود) عشان ما نلمسش تفضيلات حساب حقيقي، وكل كتابة بتترجّع في @After.
+ */
+@RunWith(AndroidJUnit4::class)
+class ChatInfoActionsTest {
+
+    private val tag = "WanasChatB"
+    private val peer = "2b1f6d3a-1111-4c2b-9a77-0000000000c1"
+    private val ctx get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val store get() = ChatPrefsStore(ctx.applicationContext)
+    private fun arg(k: String) = InstrumentationRegistry.getArguments().getString(k) ?: ""
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    @After
+    fun cleanPreferences() {
+        store.setMuted(peer, false)
+        store.setRingtone(peer, null)
+        store.setHideActivity(peer, false)
+        Nav.open = null
+        Log.i(tag, "CHAT_INFO_CLEAN muted=${store.isMuted(peer)} ringtone=${store.ringtone(peer)} hidden=${store.isHiddenFrom(peer)}")
+    }
+
+    private fun open() {
+        val c = SupabaseClient(ctx)
+        if (!c.hasSession) {
+            assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        rule.setContent { WanasTheme { WanasDirection { ChatInfoIdScreen(client = c, onBack = {}, arg = peer) } } }
+        rule.waitForIdle()
+        val deadline = System.currentTimeMillis() + 30_000
+        while (System.currentTimeMillis() < deadline &&
+            rule.onAllNodes(hasContentDescription("حضوري", substring = true)).fetchSemanticsNodes().isEmpty()
+        ) {
+            rule.waitForIdle()
+            Thread.sleep(400)
+        }
+    }
+
+    @Test
+    fun theQuickActionsRouteAndSave() {
+        val routes = mutableListOf<String>()
+        Nav.open = { routes.add(it) }
+        open()
+        rule.onNode(hasContentDescription("اتصل بيه مكالمة صوت")).performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNode(hasContentDescription("اتصل بيه فيديو")).performScrollTo().performClick()
+        rule.waitForIdle()
+        val muteChip = rule.onAllNodes(hasText("كتم")).fetchSemanticsNodes().size
+        rule.onNode(hasContentDescription("كتم المحادثة")).performScrollTo().performClick()
+        rule.waitForIdle()
+        val muted = store.isMuted(peer)
+        val mutedLabel = rule.onAllNodes(hasText("مكتوم")).fetchSemanticsNodes().size
+        Log.i(tag, "CHAT_INFO_ACTION routes=${routes.joinToString(",")} mute_chip=$muteChip muted=$muted muted_label=$mutedLabel")
+        assertEquals("زر المكالمة بيفتح راوت الصوت", "/voice-call/" + peer, routes.getOrNull(0))
+        assertEquals("زر الفيديو بيفتح راوت الفيديو", "/call/" + peer, routes.getOrNull(1))
+        assertTrue("ضغطة الكتم بتحفظ التفضيل", muted)
+        assertTrue("النص بقى «مكتوم»", mutedLabel == 1)
+        Log.i(tag, "CHAT_INFO_ACTION ok=true call=1 video=1 mute=1")
+    }
+
+    @Test
+    fun theRingtoneCyclesThroughTheRnListAndSaves() {
+        open()
+        val before = rule.onAllNodes(hasContentDescription("نغمة الرنين")).fetchSemanticsNodes().size
+        rule.onNode(hasContentDescription("نغمة الرنين")).performScrollTo().performClick()
+        rule.waitForIdle()
+        val first = store.ringtone(peer)
+        rule.onNode(hasContentDescription("نغمة الرنين")).performScrollTo().performClick()
+        rule.waitForIdle()
+        val second = store.ringtone(peer)
+        Log.i(tag, "CHAT_INFO_RINGTONE row=$before first=$first second=$second")
+        assertTrue("صف النغمة موجود", before == 1)
+        assertNotNull("الضغطة بتحفظ نغمة", first)
+        assertTrue("الضغطة التانية بتغيّر النغمة", first != second)
+        assertTrue(
+            "النغمة من نفس مفاتيح RN",
+            listOf("ring", "abkani", "adaamo", "mobhir", "wrood", "wansatni").contains(first),
+        )
+        Log.i(tag, "CHAT_INFO_RINGTONE ok=true label=1 saved=1")
+    }
+
+    @Test
+    fun thePresenceRowFeedsTheHideFromList() {
+        open()
+        rule.onNode(hasContentDescription("حضوري")).performScrollTo().performClick()
+        rule.waitForIdle()
+        val hidden = store.isHiddenFrom(peer)
+        val label = rule.onAllNodes(hasText("حضوري: مقفول")).fetchSemanticsNodes().size
+        Log.i(tag, "CHAT_INFO_PRESENCE hidden=$hidden label=$label list=${store.hiddenFrom().size}")
+        assertTrue("الضغطة بتخفي حضوري مع الشخص ده", hidden)
+        assertTrue("النص بقى «حضوري: مقفول»", label == 1)
+        assertTrue("الشخص دخل قايمة hideFrom", store.hiddenFrom().contains(peer))
+        Log.i(tag, "CHAT_INFO_PRESENCE ok=true label=1 saved=1")
+        Log.i(tag, "PRESENCE_HIDE_FROM ok=true peers=" + store.hiddenFrom().size)
+    }
+}

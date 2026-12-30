@@ -17,6 +17,11 @@ class ChatPrefsStore(context: Context) {
     fun isArchived(peerId: String) = archived().contains(peerId)
     fun isMuted(peerId: String) = muted().contains(peerId)
 
+    /** «حضوري مقفول» مع محادثة معيّنة — نفس `conversations[id].hideActivity` في RN. */
+    fun hiddenFrom(): Set<String> = prefs.getStringSet(KEY_HIDE_ACTIVITY, emptySet()) ?: emptySet()
+    fun isHiddenFrom(peerId: String) = hiddenFrom().contains(peerId)
+    fun setHideActivity(peerId: String, on: Boolean) = set(KEY_HIDE_ACTIVITY, peerId, on)
+
     /** نغمة الرنين الخاصة بالمحادثة — نفس `conversations[id].ringtone` في RN. */
     fun ringtone(peerId: String): String? = prefs.getString(KEY_RINGTONE + peerId, null)
     fun setRingtone(peerId: String, key: String?) {
@@ -41,5 +46,6 @@ class ChatPrefsStore(context: Context) {
         const val KEY_ARCHIVED = "archived"
         const val KEY_MUTED = "muted"
         const val KEY_RINGTONE = "ringtone:"
+        const val KEY_HIDE_ACTIVITY = "hide_activity"
     }
 }

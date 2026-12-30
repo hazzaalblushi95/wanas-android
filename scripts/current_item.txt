@@ -1,2 +1,2 @@
-ITEM=173
-CLASSES=app.wanas.CallRoutesTest,app.wanas.CallRoomKindTest
+ITEM=174
+CLASSES=app.wanas.ChatInfoActionsTest,app.wanas.PresenceTest

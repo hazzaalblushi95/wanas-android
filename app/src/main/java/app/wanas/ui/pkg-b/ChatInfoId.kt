@@ -28,14 +28,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.wanas.data.CallRing
 import app.wanas.data.ChatMessage
+import app.wanas.data.ChatPrefsStore
 import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.LocalWanasColors
+import app.wanas.ui.Nav
 import app.wanas.ui.LtrText
 import app.wanas.ui.arNum
 import app.wanas.ui.VerifiedBadge
@@ -57,6 +61,11 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
     val scope = rememberCoroutineScope()
     val peerId = bid(arg, "chat")
 
+    val ctx = LocalContext.current
+    val chatPrefs = remember { ChatPrefsStore(ctx.applicationContext) }
+    var muted by remember(peerId) { mutableStateOf(chatPrefs.isMuted(peerId)) }
+    var hideActivity by remember(peerId) { mutableStateOf(chatPrefs.isHiddenFrom(peerId)) }
+    var ringtone by remember(peerId) { mutableStateOf(chatPrefs.ringtone(peerId)) }
     var profile by remember(peerId) { mutableStateOf<Profile?>(null) }
     var messages by remember(peerId) { mutableStateOf<List<ChatMessage>?>(null) }
     var starredCount by remember(peerId) { mutableStateOf(0) }
@@ -181,6 +190,47 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                         "عدد الميديا",
                     )
                     StatBox(StringsB.s("info.starred"), arNum(starredCount), "عدد المميزة")
+                }
+
+                // أكشنات سريعة — نصوص RN بالحرف (app/chat/info/[id].tsx)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    QuickChip("مكالمة", "اتصل بيه مكالمة صوت") {
+                        Nav.to("/voice-call/" + peerId)
+                        android.util.Log.i("WanasChatB", "CHAT_INFO_ACTION call peer=" + peerId)
+                    }
+                    QuickChip("فيديو", "اتصل بيه فيديو") {
+                        Nav.to("/call/" + peerId)
+                        android.util.Log.i("WanasChatB", "CHAT_INFO_ACTION video peer=" + peerId)
+                    }
+                    QuickChip(if (muted) "مكتوم" else "كتم", if (muted) "إلغاء كتم المحادثة" else "كتم المحادثة") {
+                        muted = !muted
+                        chatPrefs.setMuted(peerId, muted)
+                        android.util.Log.i("WanasChatB", "CHAT_INFO_ACTION mute=" + muted)
+                    }
+                }
+
+                // نغمة الرنين — الضغط بيلف على نفس نغمات RN وبيحفظها للمحادثة
+                val toneLabel = CallRing.RINGTONES.firstOrNull { it.first == ringtone }?.first ?: "ring"
+                val toneArabic = mapOf(
+                    "ring" to "نغمة ونس", "abkani" to "أبكاني", "adaamo" to "أضعامو",
+                    "mobhir" to "مبهر", "wrood" to "ورود", "wansatni" to "ونستني",
+                )[toneLabel] ?: "نغمة ونس"
+                InfoRow("نغمة الرنين: " + toneArabic, "نغمة الرنين") {
+                    val i = CallRing.RINGTONES.indexOfFirst { it.first == toneLabel }
+                    val next = CallRing.RINGTONES[(i + 1) % CallRing.RINGTONES.size].first
+                    ringtone = next
+                    chatPrefs.setRingtone(peerId, next)
+                    android.util.Log.i("WanasChatB", "CHAT_INFO_RINGTONE key=" + next + " saved=1")
+                }
+
+                // حضوري مع الشخص ده — بيغذّي hideFrom في قناة الحضور
+                InfoRow(if (hideActivity) "حضوري: مقفول" else "حضوري: شغّال", "حضوري") {
+                    hideActivity = !hideActivity
+                    chatPrefs.setHideActivity(peerId, hideActivity)
+                    android.util.Log.i("WanasChatB", "CHAT_INFO_PRESENCE hidden=" + hideActivity)
                 }
 
                 val last = msgs.lastOrNull()
@@ -324,4 +374,39 @@ private fun StatBox(label: String, value: String, desc: String) {
             fontSize = 11.sp,
         )
     }
+}
+
+/** شريحة أكشن سريع بنصوص RN. */
+@Composable
+private fun QuickChip(label: String, desc: String, onPress: () -> Unit) {
+    val c = LocalWanasColors.current
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge,
+        color = c.text,
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(c.surface2)
+            .clickable { onPress() }
+            .padding(horizontal = 14.dp, vertical = 11.dp)
+            .semantics { contentDescription = desc },
+    )
+}
+
+/** صف إعداد بسيط: النص على اليمين والضغط بيغيّر القيمة. */
+@Composable
+private fun InfoRow(label: String, desc: String, onPress: () -> Unit) {
+    val c = LocalWanasColors.current
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge,
+        color = c.text,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(c.surface)
+            .clickable { onPress() }
+            .padding(horizontal = 14.dp, vertical = 13.dp)
+            .semantics { contentDescription = desc },
+    )
 }

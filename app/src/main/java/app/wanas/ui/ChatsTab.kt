@@ -105,7 +105,9 @@ fun ChatsTab(client: SupabaseClient) {
                 anonKey = app.wanas.data.WanasConfig.SUPABASE_ANON,
                 accessToken = client.accessToken,
             )
-            presence.start(uid, track = !hideActivity, hideFrom = emptyList()) { ids ->
+            // hideFrom: المحادثات اللي إخفيت نشاطي فيها (بيشيلوني من «متصل» عندهم) — نفس RN
+            val hidden = prefsStore.hiddenFrom().toList()
+            presence.start(uid, track = !hideActivity, hideFrom = hidden) { ids ->
                 onlineIds = ids
                 android.util.Log.i("WanasChatsTab", "CHATS_ONLINE count=" + ids.size)
             }
