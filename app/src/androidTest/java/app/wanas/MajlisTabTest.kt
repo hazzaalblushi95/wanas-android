@@ -300,33 +300,51 @@ class MajlisTabTest {
         Log.i(tag, "MAJLIS_CREATE ok=true")
     }
 
-    /** «مواضيع ليك»: بتظهر لما فيه مواضيع، وبتفلتر القائمة لما تتضغط. */
+    /**
+     * «مواضيع ليك»: بتظهر لما فيه مواضيع، وبتفلتر القائمة فعلاً.
+     * بنعمل مجلس مؤقت بموضوع مختلف، فالقائمة قبل = 2 وبعد الضغط على موضوعه = 1.
+     * الحذف بالـid اللي اتحفظ وقت الإنشاء + قراءة تأكيد.
+     */
     @Test
     fun theTopicChipsComeFromInterestsAndRooms() {
         val client = client()
         ensureFixture(client)
-        render(client)
+        val stamp = System.currentTimeMillis().toString().takeLast(5)
+        val topic = "TST-موضوع-$stamp"
+        val tempId = client.createCouncil(title = "TST-topics $stamp", topic = topic)
+        Log.i(tag, "MAJLIS_TOPICS_FIXTURE created=$tempId topic=$topic")
+        assertTrue("لازم المجلس المؤقت يتعمل", tempId != null)
+        try {
+            render(client)
+            val topics = client.rooms().flatMap { listOfNotNull(it.topic) + it.tags }
+                .filter { it.isNotBlank() }.distinct().take(8)
+            val label = rule.onAllNodes(hasContentDescription("مواضيع ليك")).fetchSemanticsNodes().isNotEmpty()
+            val chips = topics.count {
+                rule.onAllNodes(hasContentDescription("موضوع " + it)).fetchSemanticsNodes().isNotEmpty()
+            }
+            Log.i(tag, "MAJLIS_TOPICS label=$label topics=${topics.size} chips=$chips")
+            assertTrue("لازم يكون فيه مواضيع من المجالس", topics.size >= 2)
+            assertTrue("عنوان «مواضيع ليك» لازم يظهر", label)
+            assertTrue("كل موضوع لازم يبقى شريحة", chips == topics.size)
+            assertTrue("موضوع المجلس المؤقت لازم يبقى شريحة", topics.contains(topic))
 
-        val label = rule.onAllNodes(hasContentDescription("مواضيع ليك")).fetchSemanticsNodes().isNotEmpty()
-        val topics = client.rooms().flatMap { listOfNotNull(it.topic) + it.tags }
-            .filter { it.isNotBlank() }.distinct().take(8)
-        val chips = topics.count {
-            rule.onAllNodes(hasContentDescription("موضوع " + it)).fetchSemanticsNodes().isNotEmpty()
+            val before = cards()
+            rule.onAllNodes(hasContentDescription("موضوع " + topic))[0].performClick()
+            rule.waitForIdle()
+            Thread.sleep(800)
+            rule.waitForIdle()
+            val after = cards()
+            Log.i(tag, "MAJLIS_TOPICS_FILTER before=$before after=$after topic=$topic")
+            assertTrue("القائمة قبل الفلتر لازم تبقى أكتر من ١ (كان $before)", before > 1)
+            assertTrue("الضغط على موضوع لازم ينزّل القائمة لـ١ (كان $after)", after == 1)
+            Log.i(tag, "MAJLIS_TOPICS ok=true chips=$chips before=$before after=$after")
+        } finally {
+            Log.i(tag, "MAJLIS_TOPICS_CLEAN id=$tempId")
+            val deleted = client.deleteCouncil(tempId!!)
+            val gone = client.rooms().none { it.id == tempId }
+            Log.i(tag, "MAJLIS_TOPICS_CLEAN deleted=$deleted gone=$gone")
+            assertTrue("حذف المجلس المؤقت", deleted && gone)
         }
-        Log.i(tag, "MAJLIS_TOPICS label=$label topics=${topics.size} chips=$chips")
-        assertTrue("لازم يكون فيه مواضيع من المجالس", topics.isNotEmpty())
-        assertTrue("عنوان «مواضيع ليك» لازم يظهر", label)
-        assertTrue("كل موضوع لازم يبقى شريحة", chips == topics.size)
-
-        val before = cards()
-        rule.onAllNodes(hasContentDescription("موضوع " + topics.first()))[0].performClick()
-        rule.waitForIdle()
-        Thread.sleep(800)
-        rule.waitForIdle()
-        val after = cards()
-        Log.i(tag, "MAJLIS_TOPICS_FILTER before=$before after=$after topic=${topics.first()}")
-        assertTrue("الضغط على موضوع لازم يفلتر القائمة", after <= before)
-        Log.i(tag, "MAJLIS_TOPICS ok=true chips=$chips")
     }
 
     /** بقايا التست: بيمسح اللي اسمه «TST-» بس — مش أي مجلس تجريبي قديم. */
