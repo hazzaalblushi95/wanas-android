@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -89,9 +90,15 @@ class VideoTabTest {
         assertTrue("شريحة «الكل» لازم تكون موجودة", all == 1)
         assertTrue("كل تصنيفات RN لازم تبقى شرائح، الناقص: $missing", missing.isEmpty())
 
-        rule.onNode(hasTestTag("video-cat-other")).performClick()
-        rule.waitForIdle()
-        Thread.sleep(1500)
+        // الشريحة الأخيرة برّه الشاشة — بنسحب ليها الأول وبعدين نضغط
+        rule.onNode(hasTestTag("video-cat-other")).performScrollTo().performClick()
+        val selDeadline = System.currentTimeMillis() + 15_000
+        while (System.currentTimeMillis() < selDeadline) {
+            rule.waitForIdle()
+            if (rule.onAllNodes(hasTestTag("video-cat-other") and isSelected())
+                    .fetchSemanticsNodes().isNotEmpty()) break
+            Thread.sleep(500)
+        }
         rule.waitForIdle()
         val otherOn = rule.onAllNodes(hasTestTag("video-cat-other") and isSelected())
             .fetchSemanticsNodes().isNotEmpty()

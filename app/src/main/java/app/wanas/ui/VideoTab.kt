@@ -122,7 +122,7 @@ fun VideoTab(client: SupabaseClient) {
     // تغيير التصنيف = استعلام جديد على السيرفر (زي RN)، مش فلترة في الذاكرة
     LaunchedEffect(category) {
         if (category == null) return@LaunchedEffect
-        videos = null
+        // مبنفضّيش القايمة القديمة: الهيدر بيفضل مكانه زي RN، والنتيجة الجديدة بتحل محلها
         val loaded = withContext(Dispatchers.IO) { client.videos(category = category) }
         videos = loaded
         loadReactions(loaded.map { it.id })
