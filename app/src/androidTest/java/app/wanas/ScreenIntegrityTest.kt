@@ -80,6 +80,8 @@ class ScreenIntegrityTest {
         val candidates: (SupabaseClient) -> List<String> = { emptyList() },
         /** خطوة إضافية على الشاشة قبل القياس (زي كتابة بحث). */
         val action: () -> Unit = {},
+        /** نص لازم يكون ظاهر على الشاشة — للقواعد اللي مش صف سيرفر (زي «من مجهول»). */
+        val mustShow: String? = null,
     )
 
     private fun batch(client: SupabaseClient): List<Screen> {
@@ -118,7 +120,10 @@ class ScreenIntegrityTest {
             Screen("on-this-day", "/on-this-day", false, { c -> runCatching { c.memories().size }.getOrDefault(0) },
                 { c -> runCatching { c.memories().mapNotNull { it.body.take(10).takeIf { t -> t.isNotBlank() } } }.getOrDefault(emptyList()) }),
             Screen("remix", "/remix", true, { c -> c.remixRequests().size }),
-            Screen("thank-card", "/thank-card", true, { c -> c.thankCards().size }, { _ -> thanks.mapNotNull { it.message.take(8).takeIf { t -> t.isNotBlank() } } }),
+            // بند ٢٦٨: الكروت مجهولة — لازم يظهر «من مجهول» مش اسم المرسل
+            Screen("thank-card", "/thank-card", true, { c -> c.thankCards().size }, { _ -> thanks.mapNotNull { it.message.take(8).takeIf { t -> t.isNotBlank() } } }, mustShow = "مجهول"),
+            // بند ٢٦٧: الزوار — الشاشة التانية جنب «الرسائل المميزة»
+            Screen("visitors", "/visitors", false, { c -> runCatching { c.visitors().size }.getOrDefault(0) }),
             Screen("creator", "/creator", true, { _ -> if (stats == null) 0 else 1 }, { _ ->
                 // أرقام أكبر من صفر بس: «٠» بتطابق أي نص فيه صفر، فمش دليل على حاجة
                 stats?.let { st ->
@@ -225,7 +230,8 @@ class ScreenIntegrityTest {
 
             val hasPlaceholder = distinct.any { t -> placeholderTexts.any { t.contains(it) } }
             val onlyEmpty = distinct.isNotEmpty() && distinct.all { t -> emptyTexts.any { t.contains(it) } || t.length < 4 }
-            val contentOk = distinct.size >= 3 && !hasPlaceholder && !onlyEmpty && expectOk
+            val mustOk = s.mustShow == null || distinct.any { t -> t.contains(s.mustShow!!) }
+            val contentOk = distinct.size >= 3 && !hasPlaceholder && !onlyEmpty && expectOk && mustOk
             val dataOk = !s.needsData || data > 0
             // قاعدة main ٣٠/١٢: شاشة مفيش لها صفوف على السيرفر تعدّي لو رسمت حالة فاضية بنصها،
             // أو بوابة الإدارة بنصها. تفشل لو الشاشة فاضية/بيضا، أو النص خطأ، أو الحالة مش موجودة.
