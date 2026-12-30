@@ -24,6 +24,10 @@ source scripts/item_scope.sh
 RUN_CLASSES="$(run_classes)"
 echo "ITEM_SCOPE scope=$(scope_label) item=$ITEM classes=$RUN_CLASSES"
 
+# بافر لوجكات أكبر: السويت الكامل بيكتب كتير والماركرز كانت بتتدوّر بره البافر (٢٥٦KB)
+adb logcat -G 16M > /dev/null 2>&1
+adb logcat -c > /dev/null 2>&1
+
 ATTEMPT=1
 while : ; do
   gradle :app:connectedDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g" \

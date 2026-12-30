@@ -104,8 +104,14 @@ class PresenceTest {
     fun theActiveSectionFiltersToOnlinePeersAndShowsTheRnEmptyText() {
         val c = SupabaseClient(ctx)
         if (!c.hasSession) {
-            Log.i(tag, "PRESENCE_SECTION skipped=no_session")
-            return
+            // نفس اللي ChatsTabTest بيعمله: دخول QA بالـargs بدل الاعتماد على جلسة محفوظة
+            assertTrue(
+                "دخول QA",
+                c.signIn(
+                    InstrumentationRegistry.getArguments().getString("QA_EMAIL") ?: "",
+                    InstrumentationRegistry.getArguments().getString("QA_PASSWORD") ?: "",
+                ).isSuccess,
+            )
         }
         val held = c.heldMessagePeers().map { it.first }.toSet()
         val chats = c.conversations().filter { !held.contains(it.peerId) }
