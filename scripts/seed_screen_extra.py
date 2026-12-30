@@ -12,7 +12,8 @@
   python3 scripts/seed_screen_extra.py            # بينشئ (وبيكتب ids في /tmp/seed_extra_ids.json)
   python3 scripts/seed_screen_extra.py --cleanup  # بيشيل نفس الصفوف اللي اتعملت
 
-الماركرز: SEED_EXTRA ok=true ids=… · SEED_EXTRA <table> ok=false http=…
+الماركرز: SEED_EXTRA ok=true ids=… · SEED_EXTRA <table> write=denied_by_rls expected=true http=…
+          (والعكس: <table> write=allowed_UNEXPECTED = خطر → الران أحمر)
           SEED_CLEAN ok=true removed=… · SEED_CLEAN ok=false remaining=…
 """
 import json
@@ -98,6 +99,9 @@ def seed():
         return 1
     made = {"remix_requests": [], "creator_earnings": [], "subscriptions": []}
     ok_all = True
+    # الجداول دي **قراءة بس** للعميل عن قصد (RLS). الرفض متوقّع = مش فشل.
+    # الخطر الحقيقي هو العكس: جدول المفروض قراءة بس ويطلع قابل للكتابة → الران أحمر.
+    unexpected_writes = []
 
     # ١) ريمكس: طلب على منشور للـQA نفسه
     s, rows = call("/rest/v1/posts?select=id&author_id=eq." + uid + "&deleted_at=is.null&limit=1",
@@ -109,13 +113,12 @@ def seed():
                                "status": "pending"}, token=token)
         if s in (200, 201) and isinstance(out, list) and out:
             made["remix_requests"].append(out[0]["id"])
-            print(f"SEED_EXTRA remix_requests ok=true http={s}")
+            print(f"SEED_EXTRA remix_requests write=allowed_UNEXPECTED http={s} — الجدول المفروض قراءة بس للعميل")
+            unexpected_writes.append("remix_requests")
         else:
-            ok_all = False
-            print(f"SEED_EXTRA remix_requests ok=false http={s} out={str(out)[:120]}")
+            print(f"SEED_EXTRA remix_requests write=denied_by_rls expected=true http={s}")
     else:
-        ok_all = False
-        print("SEED_EXTRA remix_requests ok=false reason=no_qa_post")
+        print("SEED_EXTRA remix_requests skipped=1 reason=no_qa_post")
 
     # ٢) أرباح: صف واحد بمبلغ صغير وواضح إنه تجريبي
     s, out = call("/rest/v1/creator_earnings",
@@ -123,26 +126,28 @@ def seed():
                   token=token)
     if s in (200, 201) and isinstance(out, list) and out:
         made["creator_earnings"].append(out[0]["id"])
-        print(f"SEED_EXTRA creator_earnings ok=true http={s} amount={AMOUNT}")
+        print(f"SEED_EXTRA creator_earnings write=allowed_UNEXPECTED http={s} amount={AMOUNT} — الجدول المفروض قراءة بس للعميل")
+        unexpected_writes.append("creator_earnings")
     else:
-        ok_all = False
-        print(f"SEED_EXTRA creator_earnings ok=false http={s} out={str(out)[:120]}")
+        print(f"SEED_EXTRA creator_earnings write=denied_by_rls expected=true http={s}")
 
     # ٣) اشتراك: صف تجريبي بخطة اسمها test
     s, out = call("/rest/v1/subscriptions",
                   "POST", {"user_id": uid, "plan": "test", "status": "active"}, token=token)
     if s in (200, 201) and isinstance(out, list) and out:
         made["subscriptions"].append(out[0]["id"])
-        print(f"SEED_EXTRA subscriptions ok=true http={s}")
+        print(f"SEED_EXTRA subscriptions write=allowed_UNEXPECTED http={s} — الجدول المفروض قراءة بس للعميل")
+        unexpected_writes.append("subscriptions")
     else:
-        ok_all = False
-        print(f"SEED_EXTRA subscriptions ok=false http={s} out={str(out)[:120]}")
+        print(f"SEED_EXTRA subscriptions write=denied_by_rls expected=true http={s}")
 
     with open(IDS_FILE, "w", encoding="utf8") as f:
         json.dump(made, f)
     ids_flat = ",".join(f"{t}:{r}" for t, rows in made.items() for r in rows)
-    print(f"SEED_EXTRA ok={str(ok_all).lower()} ids={ids_flat or 'none'}")
-    return 0
+    print(f"SEED_EXTRA ok={str(ok_all).lower()} ids={ids_flat or 'none'} "
+          f"unexpected_writes={','.join(unexpected_writes) or 'none'}")
+    # أي جدول المفروض قراءة بس وطلع قابل للكتابة = خطر أمني → الران أحمر
+    return 1 if unexpected_writes else 0
 
 
 if __name__ == "__main__":
