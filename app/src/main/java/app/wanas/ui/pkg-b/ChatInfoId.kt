@@ -75,6 +75,10 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
     }
     var hideActivity by remember(peerId) { mutableStateOf(chatPrefs.isHiddenFrom(prefsPeer)) }
     var ringtone by remember(peerId) { mutableStateOf(chatPrefs.ringtone(prefsPeer)) }
+    var sharedType by remember { mutableStateOf<String?>(null) }
+    var nickname by remember(peerId) { mutableStateOf(chatPrefs.nickname(prefsPeer)) }
+    var nickDraft by remember(peerId) { mutableStateOf(chatPrefs.nickname(prefsPeer) ?: "") }
+    var nickEditing by remember { mutableStateOf(false) }
     var profile by remember(peerId) { mutableStateOf<Profile?>(null) }
     var messages by remember(peerId) { mutableStateOf<List<ChatMessage>?>(null) }
     var starredCount by remember(peerId) { mutableStateOf(0) }
@@ -198,7 +202,8 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                         arNum(msgs.count { !it.mediaUrl.isNullOrBlank() }),
                         "عدد الميديا",
                     )
-                    StatBox(StringsB.s("info.starred"), arNum(starredCount), "عدد المميزة")
+                    // RN: رسالة · مرفق · ملف
+                    StatBox("ملف", arNum(fileCount(msgs)), "عدد الملفات")
                 }
 
                 // أكشنات سريعة — نصوص RN بالحرف (app/chat/info/[id].tsx)
@@ -247,6 +252,89 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                     hideActivity = !hideActivity
                     chatPrefs.setHideActivity(prefsPeer, hideActivity)
                     android.util.Log.i("WanasChatB", "CHAT_INFO_PRESENCE hidden=" + hideActivity)
+                }
+
+                InfoRow("الوسائط المشتركة", "الوسائط المشتركة") { sharedType = "media" }
+                InfoRow("الرسائل المثبتة", "الرسائل المثبتة") { sharedType = "pinned" }
+                InfoRow("الروابط", "الروابط") { sharedType = "links" }
+                InfoRow("الملفات", "الملفات") { sharedType = "files" }
+                InfoRow(
+                    if (nickname != null) "اللقب: " + nickname else "لقب للطرف ده (عندك بس)",
+                    "لقب للطرف",
+                ) { nickEditing = !nickEditing }
+
+                if (nickEditing) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = nickDraft,
+                        onValueChange = { if (it.length <= 30) nickDraft = it },
+                        singleLine = true,
+                        label = { Text("اكتب لقب (يظهر عندك بس)") },
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "حقل اللقب" },
+                    )
+                    Text(
+                        text = "حفظ",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = c.goldText,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(c.surface2)
+                            .clickable {
+                                chatPrefs.setNickname(prefsPeer, nickDraft)
+                                nickname = chatPrefs.nickname(prefsPeer)
+                                nickEditing = false
+                                android.util.Log.i("WanasChatB", "CHAT_INFO_NICKNAME saved=" + (nickname != null))
+                            }
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .semantics { contentDescription = "حفظ اللقب" },
+                    )
+                }
+
+                val st = sharedType
+                if (st != null) {
+                    val rows = sharedRows(msgs, st)
+                    val title = when (st) {
+                        "media" -> "الوسائط المشتركة"
+                        "files" -> "الملفات"
+                        "links" -> "الروابط"
+                        else -> "الرسائل المثبتة"
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(c.surface)
+                            .padding(12.dp)
+                            .semantics { contentDescription = "قايمة " + title },
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(title, style = MaterialTheme.typography.labelLarge, color = c.text)
+                        if (rows.isEmpty()) {
+                            Text(
+                                "مفيش محتوى من النوع ده في المحادثة لحد دلوقتي.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.muted,
+                            )
+                        } else {
+                            rows.take(30).forEach { m ->
+                                Text(
+                                    text = (m.body.trim().ifEmpty { m.mediaType ?: "مرفق" }).take(60),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = c.text,
+                                )
+                            }
+                        }
+                        Text(
+                            "إغلاق",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.goldText,
+                            modifier = Modifier
+                                .clickable { sharedType = null }
+                                .padding(vertical = 6.dp)
+                                .semantics { contentDescription = "إغلاق القايمة" },
+                        )
+                        android.util.Log.i("WanasChatB", "CHAT_INFO_SHARED type=" + st + " rows=" + rows.size)
+                    }
                 }
 
                 val last = msgs.lastOrNull()
@@ -426,3 +514,18 @@ private fun InfoRow(label: String, desc: String, onPress: () -> Unit) {
             .semantics { contentDescription = desc },
     )
 }
+
+/** صفوف المحتوى المشترك — نفس فلترة RN بالحرف (media · files · links · pinned). */
+internal fun sharedRows(msgs: List<ChatMessage>, type: String): List<ChatMessage> = when (type) {
+    "media" -> msgs.filter { m ->
+        val t = m.mediaType
+        t != null && (t.startsWith("image") || t.startsWith("video") || t.startsWith("audio") || t == "sticker")
+    }
+    "files" -> msgs.filter { it.mediaType == "file" }
+    "links" -> msgs.filter { Regex("https?://\\S+", RegexOption.IGNORE_CASE).containsMatchIn(it.body) }
+    "pinned" -> msgs.filter { it.pinned }
+    else -> emptyList()
+}
+
+/** إحصائية «ملف» في RN: عدد الرسايل اللي نوعها file. */
+internal fun fileCount(msgs: List<ChatMessage>): Int = msgs.count { it.mediaType == "file" }
