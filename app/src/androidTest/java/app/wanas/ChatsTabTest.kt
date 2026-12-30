@@ -538,4 +538,64 @@ class ChatsTabTest {
         rule.waitForIdle()
         Log.i(tag, "CHATS_SETTINGS ok=true")
     }
+    /** «طلبات الونسة»: المحجوز بيتشال من القايمة العادية، والطلب المعلّق بيظهر في قسم الطلبات بس. */
+    @Test
+    fun heldPeersAreSeparatedFromTheInbox() {
+        val chats = listOf(
+            conv("p1", "سالم", "عايز أونسك"),
+            conv("p2", "نورة", "أهلاً"),
+            conv("p3", "فهد", "محجوز"),
+        )
+        val held = listOf("p1" to "pending", "p3" to "held")
+        val requests = app.wanas.ui.requestsOf(chats, held).map { it.peerId }
+        val visible = app.wanas.ui.withoutHeld(chats, held).map { it.peerId }
+        Log.i(tag, "CHATS_REQUESTS_SPLIT requests=${requests.joinToString(",")} visible=${visible.joinToString(",")}")
+        assertTrue("الطلب المعلّق بس هو اللي يظهر في الطلبات (كان ${requests.joinToString(",")})", requests == listOf("p1"))
+        assertTrue("أي peer محجوز لازم يتشال من القايمة العادية (كان ${visible.joinToString(",")})", visible == listOf("p2"))
+        Log.i(tag, "CHATS_REQUESTS_SPLIT ok=true")
+    }
+
+    /** كارت الطلب: نصوص RN بالحرف + الحالة الفاضية بنصها. */
+    @Test
+    fun theRequestCardOffersTheRnActionsAndTheEmptyState() {
+        val showEmpty = androidx.compose.runtime.mutableStateOf(false)
+        val asked = mutableListOf<String>()
+        rule.setContent {
+            WanasTheme {
+                WanasDirection {
+                    app.wanas.ui.RequestList(
+                        requests = if (showEmpty.value) emptyList() else listOf(conv("p1", "سالم", "عايز أونسك")),
+                        onOpen = { asked.add("open:" + it.peerId) },
+                        onAnswer = { c, accept -> asked.add("answer:" + c.peerId + ":" + accept) },
+                        onBlock = { c -> asked.add("block:" + c.peerId) },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        val accept = shown("قبول")
+        val reject = shown("رفض")
+        val block = shown("حظر")
+        val name = shown("سالم")
+        Log.i(tag, "CHATS_REQUESTS_CARD accept=$accept reject=$reject block=$block name=$name")
+        assertTrue("زرار «قبول»", accept == 1)
+        assertTrue("زرار «رفض»", reject == 1)
+        assertTrue("زرار «حظر»", block == 1)
+        assertTrue("اسم الطالب", name >= 1)
+
+        rule.onNode(hasContentDescription("قبول طلب سالم")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(300)
+        Log.i(tag, "CHATS_REQUESTS_CLICK " + asked.joinToString("|"))
+        assertTrue("«قبول» لازم ينده على الإجراء بالـpeer الصح (كان ${asked.joinToString("|")})", asked.contains("answer:p1:true"))
+
+        showEmpty.value = true
+        rule.waitForIdle()
+        Thread.sleep(400)
+        rule.waitForIdle()
+        val empty = shown("مفيش ونسات لسه. ابدأ ونسة من صفحة أي صاحب.")
+        Log.i(tag, "CHATS_REQUESTS_EMPTY empty=$empty")
+        assertTrue("الحالة الفاضية بنص RN", empty == 1)
+        Log.i(tag, "CHATS_REQUESTS ok=true")
+    }
 }

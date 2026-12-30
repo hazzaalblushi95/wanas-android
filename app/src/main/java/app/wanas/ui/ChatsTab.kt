@@ -65,6 +65,8 @@ fun ChatsTab(client: SupabaseClient) {
     var section by remember { mutableStateOf("inbox") }
     var menuOpen by remember { mutableStateOf(false) }
     var blocked by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    // «طلبات الونسة» — held_message_peers (نفس RN): المحجوز بيتشال من كل الأقسام التانية
+    var held by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
     // التغييرات المحلية (تثبيت/أرشفة/قفل) لازم تعيد رسم القايمة
     var prefsVersion by remember { mutableStateOf(0) }
     // «يكتب الآن» — نفس قناة التطبيق الحالي typing-to-<uid>
@@ -89,6 +91,9 @@ fun ChatsTab(client: SupabaseClient) {
 
     LaunchedEffect(Unit) {
         chats = withContext(Dispatchers.IO) { client.conversations() }
+        held = withContext(Dispatchers.IO) { client.heldMessagePeers() }
+        android.util.Log.i("WanasChatsTab", "CHATS_REQUESTS held=" + held.orEmpty().size +
+            " pending=" + held.orEmpty().count { it.second == "pending" })
     }
 
     openPeer?.let { peer ->
@@ -174,6 +179,7 @@ fun ChatsTab(client: SupabaseClient) {
         ) {
             listOf(
                 "inbox" to "المحادثات",
+                "requests" to "طلبات الونسة",
                 "locked" to "القفل",
                 "archive" to "الأرشيف",
             ).forEach { (key, label) ->
@@ -197,6 +203,10 @@ fun ChatsTab(client: SupabaseClient) {
         }
         // فلترة القسم + البحث + الترتيب: المثبتة الأول وبعدها الأحدث (زي RN)
         @Suppress("UNUSED_EXPRESSION") prefsVersion
+        // مجموعات الـheld بتتحسب مرة واحدة قبل الفلترة (طلبات = pending، والباقي محجوز ومتشال من القوائم)
+        val heldList = held.orEmpty()
+        val requestIds = requestsOf(chats.orEmpty(), heldList).map { it.peerId }.toSet()
+        val visibleIds = withoutHeld(chats.orEmpty(), heldList).map { it.peerId }.toSet()
         val shown = chats
             ?.filter { conv ->
                 val q = search.trim().lowercase()
@@ -205,16 +215,45 @@ fun ChatsTab(client: SupabaseClient) {
                 val locked = lockStore.isLocked(conv.peerId)
                 val archived = prefsStore.isArchived(conv.peerId)
                 val bySection = when (section) {
+                    "requests" -> requestIds.contains(conv.peerId)
                     "locked" -> locked
                     "archive" -> archived
                     else -> !locked && !archived
                 }
-                bySearch && bySection
+                // المحجوز (طلبه لسه معلّق) مش بيظهر في القوائم العادية — زي RN
+                val notHeld = section == "requests" || visibleIds.contains(conv.peerId)
+                bySearch && bySection && notHeld
             }
             ?.sortedWith(
                 compareByDescending<Conversation> { prefsStore.isPinned(it.peerId) }
                     .thenByDescending { it.lastAt },
             )
+        if (section == "requests") {
+            RequestList(
+                requests = shown,
+                onOpen = { conv -> openPeer = conv },
+                onAnswer = { conv, accept ->
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) { client.respondMessageRequest(conv.peerId, accept) }
+                        android.util.Log.i(
+                            "WanasChatsTab",
+                            "CHATS_REQUEST_ANSWER peer=" + conv.peerId + " accept=" + accept + " ok=" + ok,
+                        )
+                        chats = withContext(Dispatchers.IO) { client.conversations() }
+                        held = withContext(Dispatchers.IO) { client.heldMessagePeers() }
+                    }
+                },
+                onBlock = { conv ->
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) { client.blockUser(conv.peerId) }
+                        android.util.Log.i("WanasChatsTab", "CHATS_REQUEST_BLOCK peer=" + conv.peerId + " ok=" + ok)
+                        chats = withContext(Dispatchers.IO) { client.conversations() }
+                        held = withContext(Dispatchers.IO) { client.heldMessagePeers() }
+                    }
+                },
+            )
+            return@Column
+        }
         if (section == "blocked") {
             LaunchedEffect(Unit) {
                 if (blocked == null) {
@@ -285,6 +324,22 @@ fun ChatsTab(client: SupabaseClient) {
                 ) {
                     Text("المحظورين", style = MaterialTheme.typography.bodyMedium, color = c.text)
                     Text("حسابات مش بتبعتلك ومش بتوصلها", style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { menuOpen = false; section = "requests" }
+                        .semantics { contentDescription = "طلبات الونسة" }
+                        .testTag("chats-menu-requests")
+                        .padding(vertical = 10.dp),
+                ) {
+                    val pendingCount = held.orEmpty().count { it.second == "pending" }
+                    Text(
+                        if (pendingCount > 0) "طلبات الونسة ($pendingCount)" else "طلبات الونسة",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = c.text,
+                    )
+                    Text("الونسات اللي مستنية موافقتك", style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
                 }
                 Column(
                     modifier = Modifier
