@@ -184,6 +184,57 @@ class ChatsTabTest {
         }
     }
 
+    /** فلتر المحادثات: بيفتح قائمة «الرسائل»، و«الأرشيف» بينقل القسم، و«رسائل مميزة» بيفتح المسار. */
+    @Test
+    fun theFilterMenuSwitchesSectionAndOpensStarred() {
+        val c = SupabaseClient(ctx)
+        if (!c.hasSession) {
+            assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val routes = mutableListOf<String>()
+        app.wanas.ui.Nav.open = { routes.add(it) }
+        try {
+            rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
+            val rows = waitForRows(1)
+            Log.i(tag, "CHATS_FILTER rows=$rows")
+            assertTrue("الصفوف لازم تظهر قبل الفحص (كانت $rows)", rows >= 1)
+
+            val button = rule.onAllNodes(hasTestTag("chats-filter")).fetchSemanticsNodes().size
+            assertTrue("زرار فلتر المحادثات لازم يظهر", button == 1)
+            rule.onNode(hasTestTag("chats-filter")).performClick()
+            rule.waitForIdle()
+            Thread.sleep(700)
+            rule.waitForIdle()
+            val lock = shown("المحادثات المقفولة")
+            val archive = shown("المحادثات المؤرشفة")
+            val starred = shown("الرسائل اللي علّمتها بنجمة")
+            Log.i(tag, "CHATS_FILTER_MENU lock=$lock archive=$archive starred=$starred")
+            assertTrue("عنصر القفل في القائمة", lock == 1)
+            assertTrue("عنصر الأرشيف في القائمة", archive == 1)
+            assertTrue("عنصر رسائل مميزة في القائمة", starred == 1)
+
+            rule.onNode(hasContentDescription("الأرشيف")).performClick()
+            rule.waitForIdle()
+            Thread.sleep(700)
+            rule.waitForIdle()
+            val archiveEmpty = shown("لا توجد محادثات مؤرشفة")
+            Log.i(tag, "CHATS_FILTER_ARCHIVE empty=$archiveEmpty")
+            assertTrue("«الأرشيف» من القائمة لازم ينقل القسم", archiveEmpty == 1)
+
+            rule.onNode(hasTestTag("chats-filter")).performClick()
+            rule.waitForIdle()
+            Thread.sleep(700)
+            rule.onNode(hasContentDescription("رسائل مميزة")).performClick()
+            rule.waitForIdle()
+            Thread.sleep(400)
+            Log.i(tag, "CHATS_FILTER_ROUTE ${routes.joinToString(",")}")
+            assertTrue("«رسائل مميزة» لازم يفتح /starred", routes.contains("/starred"))
+            Log.i(tag, "CHATS_FILTER ok=true")
+        } finally {
+            app.wanas.ui.Nav.open = null
+        }
+    }
+
     /** القايمة الفاضية بنص RN. */
     @Test
     fun theEmptyListShowsTheRnText() {

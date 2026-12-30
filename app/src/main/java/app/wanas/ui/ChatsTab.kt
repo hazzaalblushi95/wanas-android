@@ -60,6 +60,7 @@ fun ChatsTab(client: SupabaseClient) {
     val lockStore = remember { app.wanas.data.ChatLockStore(context.applicationContext) }
     val prefsStore = remember { app.wanas.data.ChatPrefsStore(context.applicationContext) }
     var section by remember { mutableStateOf("inbox") }
+    var menuOpen by remember { mutableStateOf(false) }
     // التغييرات المحلية (تثبيت/أرشفة/قفل) لازم تعيد رسم القايمة
     var prefsVersion by remember { mutableStateOf(0) }
     // «يكتب الآن» — نفس قناة التطبيق الحالي typing-to-<uid>
@@ -128,6 +129,26 @@ fun ChatsTab(client: SupabaseClient) {
                     .padding(horizontal = 14.dp)
                     .semantics { contentDescription = "بحث المحادثات" }
                     .testTag("chats-search"),
+            )
+        }
+        // زرار فلتر المحادثات — نفس قائمة RN «الرسائل»
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 2.dp),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            Text(
+                "فلتر المحادثات",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.goldText,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.surface2)
+                    .clickable { menuOpen = true }
+                    .semantics { contentDescription = "فلتر المحادثات" }
+                    .testTag("chats-filter")
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
         // شرائح الأقسام — نفس أقسام RN (المحادثات · القفل · الأرشيف)
@@ -199,6 +220,43 @@ fun ChatsTab(client: SupabaseClient) {
             emptySub = emptySub,
             typingIds = typingIds,
         )
+    }
+
+    if (menuOpen) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { menuOpen = false },
+            containerColor = LocalWanasColors.current.background,
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text("الرسائل", style = MaterialTheme.typography.titleSmall, color = c.text)
+                Spacer(Modifier.height(6.dp))
+                listOf(
+                    Triple("القفل", "المحادثات المقفولة", "locked"),
+                    Triple("الأرشيف", "المحادثات المؤرشفة", "archive"),
+                ).forEach { (label, hint, key) ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { section = key; menuOpen = false }
+                            .semantics { contentDescription = label }
+                            .padding(vertical = 10.dp),
+                    ) {
+                        Text(label, style = MaterialTheme.typography.bodyMedium, color = c.text)
+                        Text(hint, style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { menuOpen = false; Nav.to("/starred") }
+                        .semantics { contentDescription = "رسائل مميزة" }
+                        .padding(vertical = 10.dp),
+                ) {
+                    Text("رسائل مميزة", style = MaterialTheme.typography.bodyMedium, color = c.text)
+                    Text("الرسائل اللي علّمتها بنجمة", style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
+                }
+            }
+        }
     }
 
     // ضغطة طويلة على محادثة: قفلها برمز PIN أو فك القفل
