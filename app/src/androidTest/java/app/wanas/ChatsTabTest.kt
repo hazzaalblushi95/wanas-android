@@ -177,7 +177,7 @@ class ChatsTabTest {
         }
         rule.waitForIdle()
 
-        rule.onNode(hasText(target.name, substring = true)).performTouchInput { longClick() }
+        rule.onNode(hasContentDescription("محادثة " + target.name)).performTouchInput { longClick() }
         rule.waitForIdle()
         Thread.sleep(800)
         rule.waitForIdle()

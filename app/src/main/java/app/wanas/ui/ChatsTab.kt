@@ -321,6 +321,7 @@ private fun ChatRow(chat: Conversation, onOpen: (Conversation) -> Unit, onLongPr
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = { onOpen(chat) }, onLongClick = { onLongPress(chat) })
+            .semantics { contentDescription = "محادثة " + chat.name }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
