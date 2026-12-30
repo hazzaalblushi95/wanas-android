@@ -110,6 +110,16 @@ class ChatsTabTest {
         val placeholder = shown("ابحث بالاسم أو @المستخدم")
         assertTrue("نص البحث لازم يكون نص RN", placeholder == 1)
 
+        // الفلتر لازم يحتفظ بالمطابق: نكتب اسم أول محادثة كامل، ونتأكد إن اسمها لسه ظاهر
+        val keep = all.first()
+        rule.onNode(hasTestTag("chats-search")).performTextInput(keep.name)
+        rule.waitForIdle()
+        Thread.sleep(800)
+        rule.waitForIdle()
+        val kept = shown(keep.name)
+        Log.i(tag, "CHATS_SEARCH_KEEP name=${keep.name} shown=$kept")
+        assertTrue("المحادثة المطابقة لازم تفضل ظاهرة بعد الفلترة (كانت $kept)", kept >= 1)
+
         rule.onNode(hasTestTag("chats-search")).performTextInput("zzz-لا-شيء-" + System.currentTimeMillis())
         rule.waitForIdle()
         Thread.sleep(800)
