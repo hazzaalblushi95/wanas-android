@@ -349,11 +349,20 @@ fun ChatScreen(
         onDispose { typingSignal.close() }
     }
 
+    val prefsStore = remember { app.wanas.data.ChatPrefsStore(context.applicationContext) }
+    val globalPrefs = remember { app.wanas.data.GlobalChatSettings(context.applicationContext) }
+    val hideTyping = remember(peerId) { !shouldSendTyping(globalPrefs.hideTyping(), prefsStore.hideTyping(peerId)) }
+    val sendReceipts = remember(peerId) { shouldMarkRead(globalPrefs.readReceipts(), prefsStore.readReceipts(peerId)) }
+
     LaunchedEffect(peerId) {
         reload()
         starred = withContext(Dispatchers.IO) { client.starredIds() }
-        // فتح المحادثة = قراءة: بنعلّم رسايل الطرف التاني
-        withContext(Dispatchers.IO) { client.markThreadRead(peerId) }
+        // فتح المحادثة = قراءة: بنعلّم رسايل الطرف التاني — إلا لو إشعار القراءة مقفول
+        if (sendReceipts) {
+            withContext(Dispatchers.IO) { client.markThreadRead(peerId) }
+        } else {
+            android.util.Log.i("WanasChat", "READ_RECEIPTS_OFF peer=" + peerId)
+        }
         reload()
     }
 
@@ -753,7 +762,7 @@ fun ChatScreen(
                         val now = System.currentTimeMillis()
                         if (v.isNotBlank() && now - lastTypingAt > 2500) {
                             lastTypingAt = now
-                            typingSignal.send(peerId, true)
+                            if (!hideTyping) typingSignal.send(peerId, true)
                         }
                     },
                     placeholder = { Text("اكتب رسالة…", style = MaterialTheme.typography.bodySmall, color = theme.muted) },
@@ -1174,3 +1183,11 @@ internal fun tintBackground(tint: String?): androidx.compose.ui.graphics.Color? 
         null
     }
 }
+
+/** «إخفاء الكتابة»: أي واحد من الاتنين بيقفل الإشارة — نفس RN (محلي أو عام). */
+internal fun shouldSendTyping(globalHide: Boolean, perConversationHide: Boolean): Boolean =
+    !(globalHide || perConversationHide)
+
+/** «إشعار القراءة»: تفضيل المحادثة بيغلب العام، ولو مفيش تفضيل نرجع للعام. */
+internal fun shouldMarkRead(globalReceipts: Boolean, perConversation: Boolean?): Boolean =
+    perConversation ?: globalReceipts

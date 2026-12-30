@@ -75,6 +75,9 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
     }
     var hideActivity by remember(peerId) { mutableStateOf(chatPrefs.isHiddenFrom(prefsPeer)) }
     var ringtone by remember(peerId) { mutableStateOf(chatPrefs.ringtone(prefsPeer)) }
+    var hideTyping by remember(peerId) { mutableStateOf(chatPrefs.hideTyping(prefsPeer)) }
+    var receipts by remember(peerId) { mutableStateOf(chatPrefs.readReceipts(prefsPeer) ?: true) }
+    var restricted by remember(peerId) { mutableStateOf(chatPrefs.restricted(prefsPeer)) }
     var sharedType by remember { mutableStateOf<String?>(null) }
     var nickname by remember(peerId) { mutableStateOf(chatPrefs.nickname(prefsPeer)) }
     var nickDraft by remember(peerId) { mutableStateOf(chatPrefs.nickname(prefsPeer) ?: "") }
@@ -321,6 +324,40 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                             android.util.Log.i("WanasChatB", "CHAT_INFO_MUTE_UNTIL label=لحد ما أفتح ok=" + ok)
                         }
                     }
+                }
+
+                // الخصوصية — نصوص RN بالحرف
+                ToggleRow("إخفاء حالة النشاط", "لن يعرف الطرف الآخر إن كنت نشطًا الآن", hideActivity) {
+                    hideActivity = !hideActivity
+                    chatPrefs.setHideActivity(prefsPeer, hideActivity)
+                    android.util.Log.i("WanasChatB", "CHAT_INFO_PRIVACY hideActivity=" + hideActivity)
+                }
+                ToggleRow("إخفاء الكتابة", "لن يظهر أنك تكتب", hideTyping) {
+                    hideTyping = !hideTyping
+                    chatPrefs.setHideTyping(prefsPeer, hideTyping)
+                    android.util.Log.i("WanasChatB", "CHAT_INFO_PRIVACY hideTyping=" + hideTyping)
+                }
+                ToggleRow("إشعار القراءة", "عند الإيقاف سيظهر التسليم فقط", receipts) {
+                    receipts = !receipts
+                    chatPrefs.setReadReceipts(prefsPeer, receipts)
+                    android.util.Log.i("WanasChatB", "CHAT_INFO_PRIVACY readReceipts=" + receipts)
+                }
+                ToggleRow(
+                    "تقييد",
+                    "كلامه بيوصلك بدون ما يعرف إنك شفته أو نشط أو بتكتب",
+                    restricted,
+                ) {
+                    // نفس RN: تقييد = إخفاء النشاط والكتابة وإشعار القراءة في مرة واحدة
+                    val next = !restricted
+                    restricted = next
+                    chatPrefs.setRestricted(prefsPeer, next)
+                    chatPrefs.setHideActivity(prefsPeer, next)
+                    chatPrefs.setHideTyping(prefsPeer, next)
+                    chatPrefs.setReadReceipts(prefsPeer, !next)
+                    hideActivity = next
+                    hideTyping = next
+                    receipts = !next
+                    android.util.Log.i("WanasChatB", "CHAT_INFO_PRIVACY restricted=" + next)
                 }
 
                 InfoRow("الوسائط المشتركة", "الوسائط المشتركة") { sharedType = "media" }
@@ -598,3 +635,25 @@ internal fun sharedRows(msgs: List<ChatMessage>, type: String): List<ChatMessage
 
 /** إحصائية «ملف» في RN: عدد الرسايل اللي نوعها file. */
 internal fun fileCount(msgs: List<ChatMessage>): Int = msgs.count { it.mediaType == "file" }
+
+/** صف مفتاح بسيط بنص RN: العنوان + الشرح + علامة الحالة. */
+@Composable
+private fun ToggleRow(label: String, hint: String, on: Boolean, onPress: () -> Unit) {
+    val c = LocalWanasColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(c.surface)
+            .clickable { onPress() }
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .semantics { contentDescription = label },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = c.text)
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
+        }
+        Text(if (on) "✓" else "—", style = MaterialTheme.typography.titleSmall, color = if (on) c.goldText else c.muted)
+    }
+}

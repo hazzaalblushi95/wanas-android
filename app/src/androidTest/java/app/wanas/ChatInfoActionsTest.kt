@@ -55,6 +55,8 @@ class ChatInfoActionsTest {
         store.setRingtone(peer, null)
         store.setHideActivity(peer, false)
         store.setTint(peer, null)
+        store.setHideTyping(peer, false)
+        store.setRestricted(peer, false)
         Nav.open = null
         Log.i(tag, "CHAT_INFO_CLEAN muted=${store.isMuted(peer)} ringtone=${store.ringtone(peer)} hidden=${store.isHiddenFrom(peer)}")
     }
@@ -190,6 +192,43 @@ class ChatInfoActionsTest {
     }
 
     /** «تلوين»: بيتحفظ على المحادثة، والخلفية بقت بتقرا منه بنفس شفافية RN. */
+    /** الخصوصية: المفاتيح بتتحفظ، و«تقييد» بيطبّق الباقة زي RN، والقرار اللي المحادثة بتقراه صح. */
+    @Test
+    fun thePrivacyTogglesAndTheRestrictedPreset() {
+        open()
+        // إخفاء الكتابة
+        rule.onNode(hasContentDescription("إخفاء الكتابة")).performScrollTo().performClick()
+        rule.waitForIdle()
+        val ht = store.hideTyping(peer)
+        // إشعار القراءة
+        rule.onNode(hasContentDescription("إشعار القراءة")).performScrollTo().performClick()
+        rule.waitForIdle()
+        val rr = store.readReceipts(peer)
+        // تقييد = الباقة كلها
+        rule.onNode(hasContentDescription("تقييد")).performScrollTo().performClick()
+        rule.waitForIdle()
+        val restr = store.restricted(peer)
+        val hideAct = store.isHiddenFrom(peer)
+        val htAfter = store.hideTyping(peer)
+        val rrAfter = store.readReceipts(peer)
+
+        Log.i(tag, "CHAT_INFO_PRIVACY hide_typing=$ht receipts=$rr restricted=$restr hide_activity=$hideAct after_ht=$htAfter after_rr=$rrAfter")
+        assertTrue("إخفاء الكتابة اتحفظ", ht)
+        assertTrue("إشعار القراءة اتقفل", rr == false)
+        assertTrue("تقييد اتحفظ", restr)
+        assertTrue("تقييد بيخفي النشاط كمان", hideAct)
+        assertTrue("تقييد بيخفي الكتابة كمان", htAfter)
+        assertTrue("تقييد بيقفل إشعار القراءة كمان", rrAfter == false)
+
+        // القرار اللي شاشة المحادثة بتستخدمه
+        assertTrue("إخفاء الكتابة = مفيش إشارة", !app.wanas.ui.shouldSendTyping(false, true))
+        assertTrue("العام لوحده بيكفي", !app.wanas.ui.shouldSendTyping(true, false))
+        assertTrue("من غير إخفاء = الإشارة بتتبعت", app.wanas.ui.shouldSendTyping(false, false))
+        assertTrue("إشعار القراءة بيتقفل بتفضيل المحادثة", !app.wanas.ui.shouldMarkRead(true, false))
+        assertTrue("ويفضل شغال بالعام لو مفيش تفضيل", app.wanas.ui.shouldMarkRead(true, null))
+        Log.i(tag, "CHAT_INFO_PRIVACY ok=true hide_typing=1 read_receipts=1 restricted=1")
+    }
+
     @Test
     fun theTintSavesAndDrivesTheChatBackground() {
         open()

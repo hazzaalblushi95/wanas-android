@@ -22,6 +22,18 @@ class ChatPrefsStore(context: Context) {
     fun isHiddenFrom(peerId: String) = hiddenFrom().contains(peerId)
     fun setHideActivity(peerId: String, on: Boolean) = set(KEY_HIDE_ACTIVITY, peerId, on)
 
+    /** مفاتيح الخصوصية لكل محادثة — نفس `conversations[id]` في RN. */
+    fun hideTyping(peerId: String) = prefs.getBoolean(KEY_HIDE_TYPING + peerId, false)
+    fun setHideTyping(peerId: String, on: Boolean) = prefs.edit().putBoolean(KEY_HIDE_TYPING + peerId, on).apply()
+
+    /** null = مفيش تفضيل للمحادثة (نرجع للعام)، true/false = تفضيل صريح. */
+    fun readReceipts(peerId: String): Boolean? =
+        if (prefs.contains(KEY_READ_RECEIPTS + peerId)) prefs.getBoolean(KEY_READ_RECEIPTS + peerId, true) else null
+    fun setReadReceipts(peerId: String, on: Boolean) = prefs.edit().putBoolean(KEY_READ_RECEIPTS + peerId, on).apply()
+
+    fun restricted(peerId: String) = prefs.getBoolean(KEY_RESTRICTED + peerId, false)
+    fun setRestricted(peerId: String, on: Boolean) = prefs.edit().putBoolean(KEY_RESTRICTED + peerId, on).apply()
+
     /** لون المحادثة (تلوين) — نفس `conversations[id].tint` في RN. */
     fun tint(peerId: String): String? = prefs.getString(KEY_TINT + peerId, null)?.takeIf { it.isNotBlank() }
     fun setTint(peerId: String, color: String?) {
@@ -65,5 +77,8 @@ class ChatPrefsStore(context: Context) {
         const val KEY_HIDE_ACTIVITY = "hide_activity"
         const val KEY_NICKNAME = "nickname:"
         const val KEY_TINT = "tint:"
+        const val KEY_HIDE_TYPING = "hide_typing:"
+        const val KEY_READ_RECEIPTS = "read_receipts:"
+        const val KEY_RESTRICTED = "restricted:"
     }
 }
