@@ -178,7 +178,7 @@ fun ThankCardsScreen(client: SupabaseClient, onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodyMedium,
                             color = c.text,
                         )
-                        Text("من مجهول", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                        Text("بطاقة شكر من شخص", style = MaterialTheme.typography.bodySmall, color = c.muted)
                     }
                 }
             }

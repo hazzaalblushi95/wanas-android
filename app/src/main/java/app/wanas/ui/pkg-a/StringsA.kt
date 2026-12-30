@@ -239,7 +239,7 @@ object StringsA {
         val sent = "الشكر اتبعت من غير اسمك."
         val failed = "الشكر ماقدرش يتبعت — جرّب تاني."
         val messageShort = "اكتب رسالة الأول."
-        val anonymous = "من غير اسم"
+        val anonymous = "بطاقة شكر من شخص"
     }
 
     object Visitors {
