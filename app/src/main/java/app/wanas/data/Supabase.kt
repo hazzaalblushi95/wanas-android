@@ -4362,6 +4362,34 @@ class SupabaseClient(context: Context) {
         return code in 200..299
     }
 
+    /** «اكتم لمدة»: بيكتب `muted_until` على صف الكتم — نفس RN (ساعة · ٨ ساعات · لحد ما أفتح = null). */
+    fun setMuteUntil(target: String, untilIso: String?): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val payload = JSONObject().put("muted_until", untilIso ?: JSONObject.NULL).toString()
+        val path = "/rest/v1/muted_users?muter_id=eq." + uid + "&muted_user_id=eq." + target
+        val (code, res) = authedSend("PATCH", path, payload, "return=minimal")
+        android.util.Log.i("WanasMute", "MUTE_UNTIL http=" + code + " until=" + untilIso + " " + res.take(80))
+        return code in 200..299
+    }
+
+    /** `muted_until` لصف الكتم (null = مكتوم لحد ما أفتح). */
+    fun muteUntil(target: String): String? {
+        val uid = prefs.getString(KEY_USER, null) ?: return null
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/muted_users?select=muted_until&muter_id=eq." + uid + "&muted_user_id=eq." + target,
+            null,
+        )
+        if (code !in 200..299) return null
+        return try {
+            val arr = JSONArray(body)
+            val o = arr.optJSONObject(0) ?: return null
+            if (o.isNull("muted_until")) null else o.optString("muted_until").ifEmpty { null }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     /** المكتومين عندي — نفس `muted_users` اللي RN بيقرا منها. */
     fun mutedPeers(): Set<String> {
         val uid = prefs.getString(KEY_USER, null) ?: return emptySet()

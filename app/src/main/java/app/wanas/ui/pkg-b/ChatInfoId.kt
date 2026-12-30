@@ -254,6 +254,34 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                     android.util.Log.i("WanasChatB", "CHAT_INFO_PRESENCE hidden=" + hideActivity)
                 }
 
+                // «اكتم لمدة» — نصوص RN بالحرف: ساعة · 8 ساعات · لحد ما أفتح
+                Text(
+                    text = "اكتم لمدة",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                    modifier = Modifier.semantics { contentDescription = "اكتم لمدة" },
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf("ساعة" to 3_600_000L, "8 ساعات" to 28_800_000L).forEach { (label, ms) ->
+                        QuickChip(label, "اكتم لمدة " + label) {
+                            scope.launch {
+                                val until = java.time.Instant.now().plusMillis(ms).toString()
+                                val ok = withContext(Dispatchers.IO) { client.setMuteUntil(prefsPeer, until) }
+                                android.util.Log.i("WanasChatB", "CHAT_INFO_MUTE_UNTIL label=" + label + " ok=" + ok + " until=" + until)
+                            }
+                        }
+                    }
+                    QuickChip("لحد ما أفتح", "اكتم لحد ما أفتح") {
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) { client.setMuteUntil(prefsPeer, null) }
+                            android.util.Log.i("WanasChatB", "CHAT_INFO_MUTE_UNTIL label=لحد ما أفتح ok=" + ok)
+                        }
+                    }
+                }
+
                 InfoRow("الوسائط المشتركة", "الوسائط المشتركة") { sharedType = "media" }
                 InfoRow("الرسائل المثبتة", "الرسائل المثبتة") { sharedType = "pinned" }
                 InfoRow("الروابط", "الروابط") { sharedType = "links" }

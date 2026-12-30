@@ -119,6 +119,53 @@ class ChatInfoActionsTest {
         Log.i(tag, "CHAT_INFO_ACTION ok=true call=1 video=1 mute=1 server=1")
     }
 
+    /** «اكتم لمدة»: بيتكتب على صف الكتم في السيرفر، و«لحد ما أفتح» بيرجّعه null. */
+    @Test
+    fun theMuteDurationWritesMutedUntilOnTheServer() {
+        val c = SupabaseClient(ctx)
+        if (!c.hasSession) {
+            assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val real = runCatching { c.conversations().firstOrNull()?.peerId }.getOrNull()
+        assertTrue("لازم محادثة حقيقية على حساب QA", real != null)
+        serverPeer = real
+        // لازم صف كتم موجود الأول عشان الـPATCH يلاقيه
+        assertTrue("كتم أول", c.muteUser(real))
+
+        rule.setContent { WanasTheme { WanasDirection { ChatInfoIdScreen(client = c, onBack = {}, arg = real) } } }
+        val deadline = System.currentTimeMillis() + 30_000
+        while (System.currentTimeMillis() < deadline &&
+            rule.onAllNodes(hasContentDescription("اكتم لمدة ساعة")).fetchSemanticsNodes().isEmpty()
+        ) {
+            rule.waitForIdle()
+            Thread.sleep(400)
+        }
+        rule.onNode(hasContentDescription("اكتم لمدة ساعة")).performScrollTo().performClick()
+        var until: String? = null
+        val d1 = System.currentTimeMillis() + 20_000
+        while (System.currentTimeMillis() < d1) {
+            rule.waitForIdle()
+            until = c.muteUntil(real)
+            if (until != null) break
+            Thread.sleep(500)
+        }
+        Log.i(tag, "CHAT_INFO_MUTE_UNTIL hour=$until")
+        assertTrue("«ساعة» لازم تكتب muted_until", until != null)
+
+        rule.onNode(hasContentDescription("اكتم لحد ما أفتح")).performScrollTo().performClick()
+        var cleared = false
+        val d2 = System.currentTimeMillis() + 20_000
+        while (System.currentTimeMillis() < d2) {
+            rule.waitForIdle()
+            cleared = c.muteUntil(real) == null
+            if (cleared) break
+            Thread.sleep(500)
+        }
+        Log.i(tag, "CHAT_INFO_MUTE_UNTIL cleared=$cleared")
+        assertTrue("«لحد ما أفتح» بيرجّع muted_until = null", cleared)
+        Log.i(tag, "CHAT_INFO_MUTE_UNTIL ok=true hour=1 cleared=1")
+    }
+
     @Test
     fun theRingtoneCyclesThroughTheRnListAndSaves() {
         open()
