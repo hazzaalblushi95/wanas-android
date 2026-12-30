@@ -72,6 +72,19 @@ class ChatsTabTest {
         rule.waitForIdle()
     }
 
+    /** يستنى لحد ما صفوف المحادثات تظهر فعلًا — التحميل من السيرفر مش لحظي. */
+    private fun waitForRows(min: Int): Int {
+        val deadline = System.currentTimeMillis() + 45_000
+        var n = 0
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            n = rule.onAllNodes(hasContentDescription("محادثة", substring = true)).fetchSemanticsNodes().size
+            if (n >= min) return n
+            Thread.sleep(500)
+        }
+        return n
+    }
+
     private fun shown(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().size
 
     /** معاينة آخر رسالة بنصوص RN: صورة · رسالة صوتية · «ابدأ الونسة…» · «أنت: ». */
@@ -125,13 +138,9 @@ class ChatsTabTest {
         lockedPeers.add(target.peerId)
 
         rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
-        val deadline = System.currentTimeMillis() + 40_000
-        while (System.currentTimeMillis() < deadline) {
-            rule.waitForIdle()
-            if (rule.onAllNodes(hasTestTag("chats-section-locked")).fetchSemanticsNodes().isNotEmpty()) break
-            Thread.sleep(500)
-        }
-        rule.waitForIdle()
+        val rows = waitForRows(1)
+        Log.i(tag, "CHATS_SECTION rows=$rows total=${all.size}")
+        assertTrue("الصفوف لازم تظهر قبل الفحص (كانت $rows)", rows >= 1)
 
         rule.onNode(hasTestTag("chats-section-locked")).performClick()
         rule.waitForIdle()
@@ -169,13 +178,9 @@ class ChatsTabTest {
         val prefs = app.wanas.data.ChatPrefsStore(ctx.applicationContext)
 
         rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
-        val deadline = System.currentTimeMillis() + 40_000
-        while (System.currentTimeMillis() < deadline) {
-            rule.waitForIdle()
-            if (rule.onAllNodes(hasTestTag("chats-section-inbox")).fetchSemanticsNodes().isNotEmpty()) break
-            Thread.sleep(500)
-        }
-        rule.waitForIdle()
+        val rows = waitForRows(1)
+        Log.i(tag, "CHATS_SHEET rows=$rows total=${all.size}")
+        assertTrue("الصفوف لازم تظهر قبل الفحص (كانت $rows)", rows >= 1)
 
         rule.onNode(hasContentDescription("محادثة " + target.name)).performTouchInput { longClick() }
         rule.waitForIdle()
