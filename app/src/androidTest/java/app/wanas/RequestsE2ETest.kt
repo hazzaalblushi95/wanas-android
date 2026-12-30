@@ -71,18 +71,36 @@ class RequestsE2ETest {
         http.newCall(req).execute().use { r -> return r.code to (r.body?.string().orEmpty()) }
     }
 
-    private fun loginQa2(): Boolean {
-        val payload = JSONObject().put("email", arg("QA2_EMAIL")).put("password", arg("QA2_PASSWORD"))
+    /**
+     * الطرف التاني: QA3 لو المفاتيح موجودة، وإلا QA2.
+     * QA2 بقى صديق/له محادثة مع QA1، فمش ممكن يعمل «طلب ونسة»؛ QA3 حساب جديد مالوش أي علاقة.
+     */
+    private fun loginPeer(): Boolean {
+        val email = arg("QA3_EMAIL").ifEmpty { arg("QA2_EMAIL") }
+        val pass = arg("QA3_PASSWORD").ifEmpty { arg("QA2_PASSWORD") }
+        val kind = if (arg("QA3_EMAIL").isNotEmpty()) "qa3" else "qa2"
+        if (email.isEmpty() || pass.isEmpty()) {
+            Log.i(tag, "REQUESTS_E2E skip=reason:no_peer_credentials kind=$kind")
+            return false
+        }
+        val payload = JSONObject().put("email", email).put("password", pass)
         val (code, body) = json("POST", "/auth/v1/token?grant_type=password", payload, null)
         if (code != 200) {
-            Log.i(tag, "REQUESTS_E2E skip=reason:qa2_login http=$code")
+            Log.i(tag, "REQUESTS_E2E skip=reason:peer_login kind=$kind http=$code ${body.take(120)}")
             return false
         }
         val o = JSONObject(body)
         qa2Token = o.getString("access_token")
         qa2Uid = o.getJSONObject("user").getString("id")
-        Log.i(tag, "REQUESTS_E2E qa2=$qa2Uid")
+        Log.i(tag, "REQUESTS_E2E peer=$kind uid=$qa2Uid")
         return true
+    }
+
+    /** حالة الصف على السيرفر زي ما الطرف التاني بيشوفها — عشان نعرف إن كان اتحجز كطلب ولا لأ. */
+    private fun peerRowStatus(id: String): String {
+        val token = qa2Token ?: return "no_token"
+        val (code, body) = json("GET", "/rest/v1/direct_messages?id=eq." + id + "&select=id,status", null, token)
+        return "http=$code " + body.replace("\n", " ").take(160)
     }
 
     /** QA2 يبعت رسالة لـQA1 — بيرجّع id الرسالة أو null. */
@@ -100,6 +118,7 @@ class RequestsE2ETest {
         return try {
             val id = JSONArray(body).getJSONObject(0).optString("id")
             if (id.isNotEmpty()) madeMessageIds.add(id)
+            if (id.isNotEmpty()) Log.i(tag, "REQUESTS_E2E row id=$id " + peerRowStatus(id))
             id.ifEmpty { null }
         } catch (e: Exception) {
             Log.i(tag, "REQUESTS_E2E send_parse ${e.message}")
@@ -176,7 +195,7 @@ class RequestsE2ETest {
         }
         Log.i(tag, "REQUESTS_E2E orig_who=$origWho")
 
-        if (!loginQa2()) return
+        if (!loginPeer()) return
 
         // «الأصدقاء بس» — رسالة من حساب مش صديق بتتحجز كطلب
         assertTrue("لازم نقدر نحط «الأصدقاء بس»", c.setMessageSettings("friends"))
@@ -193,7 +212,8 @@ class RequestsE2ETest {
         val pending = waitPending(c, qa2Uid!!, true)
         Log.i(tag, "REQUESTS_E2E pending_after_send=$pending peer=$qa2Uid")
         if (!pending) {
-            Log.i(tag, "REQUESTS_E2E skip=reason:pending_request_not_visible")
+            val all = c.heldMessagePeers()
+            Log.i(tag, "REQUESTS_E2E skip=reason:pending_request_not_visible held=${all.size} states=${all.joinToString(",") { it.first.take(8) + ":" + it.second }}")
             return
         }
 

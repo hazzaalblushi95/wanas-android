@@ -27,7 +27,8 @@ import org.junit.runner.RunWith
 class PrayerRamadanTest {
 
     private val tag = "WanasPrayer"
-    private val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun shown(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().size
 

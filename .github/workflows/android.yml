@@ -97,6 +97,8 @@ jobs:
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
           QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+          QA3_EMAIL: ${{ secrets.QA3_EMAIL }}
+          QA3_PASSWORD: ${{ secrets.QA3_PASSWORD }}
         with:
           api-level: 34
           arch: x86_64

@@ -361,6 +361,8 @@ jobs:
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
           QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
           QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+          QA3_EMAIL: ${{ secrets.QA3_EMAIL }}
+          QA3_PASSWORD: ${{ secrets.QA3_PASSWORD }}
           INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
       - name: Clean the extra screen rows (always)
         if: always()
