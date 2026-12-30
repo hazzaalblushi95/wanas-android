@@ -71,6 +71,8 @@ fun ChatsTab(client: SupabaseClient) {
     var prefsVersion by remember { mutableStateOf(0) }
     // «يكتب الآن» — نفس قناة التطبيق الحالي typing-to-<uid>
     var typingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // «النشطون» — قناة الحضور wanas-messages-presence (نفس RN)
+    var onlineIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     val typingSignal = remember {
         app.wanas.data.TypingSignal(
             baseUrl = app.wanas.data.WanasConfig.SUPABASE_URL,
@@ -87,6 +89,28 @@ fun ChatsTab(client: SupabaseClient) {
             }
         }
         onDispose { typingSignal.close() }
+    }
+
+    // الحضور: الـtrack بيتشغّل إلا لو «إخفاء حالة النشاط» العام مفعّل — زي RN
+    DisposableEffect(Unit) {
+        val uid = client.userId
+        val hideActivity = app.wanas.data.GlobalChatSettings(context.applicationContext).hideActivity()
+        val feed = app.wanas.data.PresenceFeed.injected
+        var presence: app.wanas.data.PresenceChannel? = null
+        if (uid != null && feed != null) {
+            feed(uid) { ids -> onlineIds = ids }
+        } else if (uid != null) {
+            presence = app.wanas.data.PresenceChannel(
+                baseUrl = app.wanas.data.WanasConfig.SUPABASE_URL,
+                anonKey = app.wanas.data.WanasConfig.SUPABASE_ANON,
+                accessToken = client.accessToken,
+            )
+            presence.start(uid, track = !hideActivity, hideFrom = emptyList()) { ids ->
+                onlineIds = ids
+                android.util.Log.i("WanasChatsTab", "CHATS_ONLINE count=" + ids.size)
+            }
+        }
+        onDispose { presence?.close() }
     }
 
     // قسم الطلبات بيعيد القراءة كل مرة يتفتح — الطلب ممكن يوصل والتطبيق مفتوح (زي RN)
@@ -186,12 +210,7 @@ fun ChatsTab(client: SupabaseClient) {
                 .padding(horizontal = 14.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            listOf(
-                "inbox" to "المحادثات",
-                "requests" to "طلبات الونسة",
-                "locked" to "القفل",
-                "archive" to "الأرشيف",
-            ).forEach { (key, label) ->
+            CHAT_SECTIONS.forEach { (key, label) ->
                 val on = section == key
                 Box(
                     modifier = Modifier
@@ -227,6 +246,8 @@ fun ChatsTab(client: SupabaseClient) {
                     "requests" -> requestIds.contains(conv.peerId)
                     "locked" -> locked
                     "archive" -> archived
+                    // «النشطون»: اللي ظاهر أونلاين بس — نفس RN (من غير شرط القفل/الأرشيف)
+                    "active" -> onlineIds.contains(conv.peerId)
                     else -> !locked && !archived
                 }
                 // المحجوز (طلبه لسه معلّق) مش بيظهر في القوائم العادية — زي RN
@@ -281,11 +302,7 @@ fun ChatsTab(client: SupabaseClient) {
             )
             return@Column
         }
-        val emptyText = when (section) {
-            "archive" -> "لا توجد محادثات مؤرشفة"
-            "locked" -> "مفيش محادثات مقفولة"
-            else -> "مفيش ونسات لسه. ابدأ ونسة من صفحة أي صاحب."
-        }
+        val emptyText = sectionEmptyText(section)
         val emptySub = when (section) {
             "archive" -> "المحادثات المؤرشفة مش هتظهر في القائمة الرئيسية."
             "locked" -> "المحادثات المقفولة بتتفتح ببصمة أو رمز قفل الجهاز."
@@ -298,6 +315,7 @@ fun ChatsTab(client: SupabaseClient) {
             emptyText = emptyText,
             emptySub = emptySub,
             typingIds = typingIds,
+            onlineIds = onlineIds,
         )
     }
 
@@ -468,6 +486,7 @@ internal fun ChatsBody(
     emptyText: String = "مفيش ونسات لسه. ابدأ ونسة من صفحة أي صاحب.",
     emptySub: String? = null,
     typingIds: Set<String> = emptySet(),
+    onlineIds: Set<String> = emptySet(),
 ) {
     val c = LocalWanasColors.current
     var unreadOnly by remember { mutableStateOf(false) }
@@ -554,7 +573,13 @@ internal fun ChatsBody(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 24.dp),
         ) {
             items(rows, key = { it.peerId }) { chat ->
-                ChatRow(chat, onOpen, onLongPress, typing = typingIds.contains(chat.peerId))
+                ChatRow(
+                    chat,
+                    onOpen,
+                    onLongPress,
+                    typing = typingIds.contains(chat.peerId),
+                    online = onlineIds.contains(chat.peerId),
+                )
             }
             }
         }
@@ -568,6 +593,7 @@ private fun ChatRow(
     onOpen: (Conversation) -> Unit,
     onLongPress: (Conversation) -> Unit = {},
     typing: Boolean = false,
+    online: Boolean = false,
 ) {
     val c = LocalWanasColors.current
     val initial = chat.name.trim().firstOrNull()?.toString() ?: "و"
@@ -579,11 +605,25 @@ private fun ChatRow(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier.size(48.dp).clip(CircleShape).background(c.surface2),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(initial, style = MaterialTheme.typography.titleMedium, color = c.goldText)
+        Box {
+            Box(
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(c.surface2),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(initial, style = MaterialTheme.typography.titleMedium, color = c.goldText)
+            }
+            // النقطة الخضرا — نفس RN (styles.onlineDot: تحت-شمال الصورة)
+            if (online) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(c.green)
+                        .semantics { contentDescription = "متصل" }
+                        .testTag("chats-online-dot"),
+                )
+            }
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
@@ -632,6 +672,23 @@ private fun ChatRow(
             }
         }
     }
+}
+
+/** أقسام تاب الونسة — نصوص وترتيب SECTION_TABS في RN بالحرف. */
+internal val CHAT_SECTIONS: List<Pair<String, String>> = listOf(
+    "inbox" to "المحادثات",
+    "requests" to "طلبات الونسة",
+    "locked" to "القفل",
+    "active" to "النشطون",
+    "archive" to "الأرشيف",
+)
+
+/** نص القايمة الفاضية لكل قسم — منقولة من RN بالحرف. */
+internal fun sectionEmptyText(section: String): String = when (section) {
+    "archive" -> "لا توجد محادثات مؤرشفة"
+    "locked" -> "مفيش محادثات مقفولة"
+    "active" -> "مفيش حد ظاهر نشط دلوقتي"
+    else -> "مفيش ونسات لسه. ابدأ ونسة من صفحة أي صاحب."
 }
 
 /** قايمة المحظورين — بنصوص RN: اسم الحساب + «فك الحظر»، ونص فاضي «مفيش حسابات محظورة.». */
