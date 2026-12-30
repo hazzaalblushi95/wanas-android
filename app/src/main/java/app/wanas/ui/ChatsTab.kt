@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import app.wanas.data.Conversation
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** الونسة — قائمة المحادثات الحقيقية من direct_messages. */
