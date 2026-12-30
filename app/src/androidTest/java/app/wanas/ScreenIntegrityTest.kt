@@ -120,8 +120,10 @@ class ScreenIntegrityTest {
             Screen("on-this-day", "/on-this-day", false, { c -> runCatching { c.memories().size }.getOrDefault(0) },
                 { c -> runCatching { c.memories().mapNotNull { it.body.take(10).takeIf { t -> t.isNotBlank() } } }.getOrDefault(emptyList()) }),
             Screen("remix", "/remix", true, { c -> c.remixRequests().size }),
-            // بند ٢٦٨: الكروت مجهولة — لازم يظهر «من مجهول» مش اسم المرسل
-            Screen("thank-card", "/thank-card", true, { c -> c.thankCards().size }, { _ -> thanks.mapNotNull { it.message.take(8).takeIf { t -> t.isNotBlank() } } }, mustShow = "مجهول"),
+            // بند ٢٦٨: الكروت مجهولة — لازم يظهر وسم المجهولية مش اسم المرسل.
+            // النص الحالي «من غير اسم» (StringsA.Thank.anonymous)؛ RN بتقول «بطاقة شكر من شخص» —
+            // الفرق مكتوب في ملاحظة الصف ومستني قرار main.
+            Screen("thank-card", "/thank-card", true, { c -> c.thankCards().size }, { _ -> thanks.mapNotNull { it.message.take(8).takeIf { t -> t.isNotBlank() } } }, mustShow = "من غير اسم"),
             // بند ٢٦٧: الزوار — الشاشة التانية جنب «الرسائل المميزة»
             Screen("visitors", "/visitors", false, { c -> runCatching { c.visitors().size }.getOrDefault(0) }),
             Screen("creator", "/creator", true, { _ -> if (stats == null) 0 else 1 }, { _ ->
