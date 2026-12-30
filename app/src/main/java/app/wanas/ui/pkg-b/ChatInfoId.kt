@@ -63,9 +63,10 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
 
     val ctx = LocalContext.current
     val chatPrefs = remember { ChatPrefsStore(ctx.applicationContext) }
-    var muted by remember(peerId) { mutableStateOf(chatPrefs.isMuted(peerId)) }
-    var hideActivity by remember(peerId) { mutableStateOf(chatPrefs.isHiddenFrom(peerId)) }
-    var ringtone by remember(peerId) { mutableStateOf(chatPrefs.ringtone(peerId)) }
+    val prefsPeer = peerId.orEmpty()
+    var muted by remember(peerId) { mutableStateOf(chatPrefs.isMuted(prefsPeer)) }
+    var hideActivity by remember(peerId) { mutableStateOf(chatPrefs.isHiddenFrom(prefsPeer)) }
+    var ringtone by remember(peerId) { mutableStateOf(chatPrefs.ringtone(prefsPeer)) }
     var profile by remember(peerId) { mutableStateOf<Profile?>(null) }
     var messages by remember(peerId) { mutableStateOf<List<ChatMessage>?>(null) }
     var starredCount by remember(peerId) { mutableStateOf(0) }
@@ -198,16 +199,16 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QuickChip("مكالمة", "اتصل بيه مكالمة صوت") {
-                        Nav.to("/voice-call/" + peerId)
+                        Nav.to("/voice-call/" + prefsPeer)
                         android.util.Log.i("WanasChatB", "CHAT_INFO_ACTION call peer=" + peerId)
                     }
                     QuickChip("فيديو", "اتصل بيه فيديو") {
-                        Nav.to("/call/" + peerId)
+                        Nav.to("/call/" + prefsPeer)
                         android.util.Log.i("WanasChatB", "CHAT_INFO_ACTION video peer=" + peerId)
                     }
                     QuickChip(if (muted) "مكتوم" else "كتم", if (muted) "إلغاء كتم المحادثة" else "كتم المحادثة") {
                         muted = !muted
-                        chatPrefs.setMuted(peerId, muted)
+                        chatPrefs.setMuted(prefsPeer, muted)
                         android.util.Log.i("WanasChatB", "CHAT_INFO_ACTION mute=" + muted)
                     }
                 }
@@ -222,14 +223,14 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                     val i = CallRing.RINGTONES.indexOfFirst { it.first == toneLabel }
                     val next = CallRing.RINGTONES[(i + 1) % CallRing.RINGTONES.size].first
                     ringtone = next
-                    chatPrefs.setRingtone(peerId, next)
+                    chatPrefs.setRingtone(prefsPeer, next)
                     android.util.Log.i("WanasChatB", "CHAT_INFO_RINGTONE key=" + next + " saved=1")
                 }
 
                 // حضوري مع الشخص ده — بيغذّي hideFrom في قناة الحضور
                 InfoRow(if (hideActivity) "حضوري: مقفول" else "حضوري: شغّال", "حضوري") {
                     hideActivity = !hideActivity
-                    chatPrefs.setHideActivity(peerId, hideActivity)
+                    chatPrefs.setHideActivity(prefsPeer, hideActivity)
                     android.util.Log.i("WanasChatB", "CHAT_INFO_PRESENCE hidden=" + hideActivity)
                 }
 
