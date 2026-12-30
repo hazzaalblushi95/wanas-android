@@ -5,13 +5,16 @@ import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.UiDevice
 import androidx.test.platform.app.InstrumentationRegistry
@@ -180,7 +183,9 @@ class AiCaptionTest {
         val area = before.width * before.height
         assertTrue("الشيت لازم يبان على الشاشة (فرق بكسلات=$opened من $area)", opened > area / 20)
 
-        device.pressBack()
+        // القفل من الخلفية (نفس اللي بيحصل لما المستخدم يدوس بره الشيت) — أدق من زر الرجوع
+        // لأنه بيضرب الـDialog نفسه مش الـActivity.
+        rule.onNodeWithTag("ai-caption-backdrop").performTouchInput { click(Offset(width / 2f, 40f)) }
         rule.waitForIdle()
         Thread.sleep(900)
         val closed = ui.takeScreenshot() ?: error("الشاشة مااتصورتش بعد القفل")
