@@ -105,6 +105,15 @@ fun ChatsTab(client: SupabaseClient) {
         TabHeader(Lang.t("tab.chat")) {
             Text("جديد", style = MaterialTheme.typography.bodySmall, color = c.goldText)
         }
+        // قسم «الإعدادات» — شاشة لوحدها زي RN (section === "settings")
+        if (section == "settings") {
+            ChatsSettingsScreen(
+                client = client,
+                onBack = { section = "inbox" },
+                onOpenTheme = { Nav.to("/chat-theme") },
+            )
+            return@Column
+        }
         // بحث في المحادثات — نفس نص RN «ابحث بالاسم أو @المستخدم»
         Box(
             modifier = Modifier
@@ -276,6 +285,17 @@ fun ChatsTab(client: SupabaseClient) {
                 ) {
                     Text("المحظورين", style = MaterialTheme.typography.bodyMedium, color = c.text)
                     Text("حسابات مش بتبعتلك ومش بتوصلها", style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { menuOpen = false; section = "settings" }
+                        .semantics { contentDescription = "الإعدادات" }
+                        .testTag("chats-menu-settings")
+                        .padding(vertical = 10.dp),
+                ) {
+                    Text("الإعدادات", style = MaterialTheme.typography.bodyMedium, color = c.text)
+                    Text("الخصوصية · الشكل · المحظورين · النسخ الاحتياطي", style = MaterialTheme.typography.bodySmall, color = c.muted, fontSize = 11.sp)
                 }
                 Column(
                     modifier = Modifier

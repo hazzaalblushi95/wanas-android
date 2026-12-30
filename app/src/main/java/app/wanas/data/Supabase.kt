@@ -4385,6 +4385,43 @@ class SupabaseClient(context: Context) {
         return code in 200..299
     }
 
+    /**
+     * النسخة الاحتياطية — نفس `createBackup` عند RN: آخر [limit] رسالة للمستخدم
+     * + التفضيلات المحلية، كـ JSON جاهز للكتابة في ملف.
+     */
+    fun backupBundle(localPreferences: Map<String, Boolean>, limit: Int = 5000): String? {
+        val uid = prefs.getString(KEY_USER, null) ?: return null
+        val select = "id,sender_id,recipient_id,body,media_type,media_url,created_at," +
+            "read_at,delivered_at,reply_to,pinned,disappear_after,reaction"
+        val (code, body) = authedSend(
+            "GET",
+            "/rest/v1/direct_messages?select=" + select +
+                "&or=(sender_id.eq." + uid + ",recipient_id.eq." + uid + ")" +
+                "&order=created_at.desc&limit=" + limit,
+            null,
+        )
+        if (code !in 200..299) {
+            android.util.Log.w("WanasBackup", "backupBundle http=$code ${body.take(160)}")
+            return null
+        }
+        val msgs = try {
+            JSONArray(body)
+        } catch (e: Exception) {
+            android.util.Log.w("WanasBackup", "backupBundle parse ${e.message}")
+            return null
+        }
+        val prefJson = JSONObject()
+        localPreferences.forEach { (k, v) -> prefJson.put(k, v) }
+        val stamp = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }.format(java.util.Date())
+        return JSONObject()
+            .put("exportedAt", stamp)
+            .put("messages", msgs)
+            .put("localPreferences", prefJson)
+            .toString(2)
+    }
+
     fun blockedUsers(): List<String> {
         val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
         val (code, body) = authedSend("GET", "/rest/v1/blocks?select=blocked_id&blocker_id=eq." + uid + "&limit=200", null)

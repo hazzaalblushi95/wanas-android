@@ -16,6 +16,7 @@ import app.wanas.data.Conversation
 import app.wanas.data.SupabaseClient
 import app.wanas.ui.ChatsBody
 import app.wanas.ui.ChatsTab
+import app.wanas.ui.Nav
 import app.wanas.ui.WanasDirection
 import app.wanas.ui.WanasTheme
 import org.junit.Assert.assertTrue
@@ -403,5 +404,130 @@ class ChatsTabTest {
         Log.i(tag, "CHATS_SEARCH_EMPTY empty=$empty total=${all.size}")
         assertTrue("بحث مش مطابق لازم يفضّي القايمة ويطلّع نص RN", empty == 1)
         Log.i(tag, "CHATS_SEARCH ok=true total=${all.size}")
+    }
+    /**
+     * قسم «الإعدادات» في تاب الونسة: نفس بنود RN (٣ سويتشات خصوصية + مين يقدر يراسلني +
+     * ثيم الونسة + ٣ سويتشات عامة + PIN + النسخ الاحتياطي + المحظورين)، وكل سويتش بيتحفظ
+     * فعلًا في المخزن المحلي، و«مين يقدر يراسلني» بيتكتب ويترجع من السيرفر، والنسخة
+     * الاحتياطية بتطلّع ملف JSON فيه رسائل وتفضيلات.
+     */
+    @Test
+    fun theSettingsSectionSavesSwitchesAndTalksToTheServer() {
+        val c = SupabaseClient(ctx)
+        if (!c.hasSession) {
+            assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+        val store = app.wanas.data.GlobalChatSettings(ctx.applicationContext)
+        val hideActivityBefore = store.hideActivity()
+
+        rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
+        val deadline = System.currentTimeMillis() + 45_000
+        while (System.currentTimeMillis() < deadline) {
+            rule.waitForIdle()
+            if (rule.onAllNodes(hasTestTag("chats-filter")).fetchSemanticsNodes().isNotEmpty()) break
+            Thread.sleep(500)
+        }
+        rule.waitForIdle()
+        assertTrue(
+            "زرار فلتر المحادثات لازم يكون ظاهر",
+            rule.onAllNodes(hasTestTag("chats-filter")).fetchSemanticsNodes().isNotEmpty(),
+        )
+
+        rule.onNode(hasTestTag("chats-filter")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(600)
+        rule.waitForIdle()
+        rule.onNode(hasContentDescription("الإعدادات")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(1200)
+        rule.waitForIdle()
+
+        val screen = rule.onAllNodes(hasTestTag("chats-settings")).fetchSemanticsNodes().size
+        Log.i(tag, "CHATS_SETTINGS screen=$screen")
+        assertTrue("شاشة الإعدادات لازم تفتح", screen == 1)
+
+        // البنود بنصوص RN
+        val labels = listOf(
+            "إخفاء حالة النشاط", "إخفاء الكتابة", "إشعار القراءة", "مين يقدر يراسلني",
+            "ثيم الونسة", "الإشعارات", "الأصوات", "قفل الونسة",
+            "النسخ الاحتياطي", "المحادثات المحظورة",
+        )
+        val missing = labels.filter { shown(it) < 1 }
+        val switches = rule.onAllNodes(hasTestTag("chats-switch")).fetchSemanticsNodes().size
+        Log.i(tag, "CHATS_SETTINGS_LABELS switches=$switches missing=${missing.joinToString(",")}")
+        assertTrue("كل بنود RN لازم تظهر (ناقص: ${missing.joinToString(",")})", missing.isEmpty())
+        assertTrue("٦ سويتشات عامة/خصوصية (كانت $switches)", switches == 6)
+
+        // سويتش بيتحفظ فعلًا وبيرجع زي ما كان
+        rule.onNode(hasContentDescription("إخفاء حالة النشاط")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(500)
+        val onAfter = store.hideActivity()
+        rule.onNode(hasContentDescription("إخفاء حالة النشاط")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(500)
+        val offAfter = store.hideActivity()
+        Log.i(tag, "CHATS_SETTINGS_SWITCH on=$onAfter off=$offAfter before=$hideActivityBefore")
+        assertTrue("السويتش لازم يتحفظ مفعّل", onAfter)
+        assertTrue("السويتش لازم يرجع مقفول", !offAfter)
+        store.setHideActivity(hideActivityBefore)
+
+        // «ثيم الونسة» بيفتح الراوت فعلًا
+        var opened: String? = null
+        Nav.open = { route -> opened = route }
+        rule.onNode(hasContentDescription("ثيم الونسة")).performClick()
+        rule.waitForIdle()
+        Thread.sleep(600)
+        Log.i(tag, "CHATS_SETTINGS_THEME route=${opened ?: "-"}")
+        assertTrue("«ثيم الونسة» لازم يفتح /chat-theme (فتح ${opened ?: "ولا حاجة"})", opened == "/chat-theme")
+        Nav.open = null
+
+        // «مين يقدر يراسلني» — على بيانات حقيقية، وبيرجع زي ما كان في نفس الران
+        val before = c.messageSettings()
+        if (before == null) {
+            Log.i(tag, "CHATS_WHO_CAN skipped=1 reason=read-failed")
+        } else {
+            val target = if (before == "friends") "everyone" else "friends"
+            val label = if (target == "friends") "الأصدقاء بس" else "الجميع"
+            rule.onNode(hasContentDescription("مين يقدر يراسلني $label")).performClick()
+            var after: String? = null
+            val whoDeadline = System.currentTimeMillis() + 20_000
+            while (System.currentTimeMillis() < whoDeadline) {
+                rule.waitForIdle()
+                after = c.messageSettings()
+                if (after == target) break
+                Thread.sleep(500)
+            }
+            Log.i(tag, "CHATS_WHO_CAN before=$before want=$target after=${after ?: "-"}")
+            assertTrue("«مين يقدر يراسلني» لازم يتكتب على السيرفر (كان ${after ?: "فشل"})", after == target)
+            val restored = c.setMessageSettings(before)
+            val back = c.messageSettings()
+            Log.i(tag, "CHATS_WHO_CAN_RESTORE restored=$restored now=$back original=$before")
+            assertTrue("لازم نرجّع الإعداد الأصلي في نفس الران (صار $back)", back == before)
+        }
+
+        // النسخة الاحتياطية: ملف JSON حقيقي فيه رسائل وتفضيلات
+        rule.onNode(hasContentDescription("النسخ الاحتياطي")).performClick()
+        var file: java.io.File? = null
+        val backupDeadline = System.currentTimeMillis() + 60_000
+        while (System.currentTimeMillis() < backupDeadline) {
+            rule.waitForIdle()
+            file = ctx.cacheDir.listFiles { f -> f.name.startsWith("wanas-messages-backup-") }
+                ?.maxByOrNull { it.lastModified() }
+            if (file != null && file.length() > 0) break
+            Thread.sleep(1000)
+        }
+        val f = file
+        assertTrue("ملف النسخة الاحتياطية لازم يتكتب في الكاش", f != null && f.length() > 0)
+        val json = org.json.JSONObject(f!!.readText())
+        val msgs = json.optJSONArray("messages")?.length() ?: 0
+        val prefs = json.optJSONObject("localPreferences")
+        val hasStamp = json.optString("exportedAt").isNotEmpty()
+        Log.i(tag, "CHATS_BACKUP ok=true bytes=${f.length()} msgs=$msgs prefs=${prefs?.length() ?: 0} stamp=$hasStamp")
+        assertTrue("النسخة لازم فيها وقت تصدير", hasStamp)
+        assertTrue("النسخة لازم فيها تفضيلات محلية (كان ${prefs?.length() ?: 0})", (prefs?.length() ?: 0) >= 6)
+        assertTrue("النسخة لازم فيها رسائل حقيقية (كان $msgs)", msgs >= 1)
+        f.delete()
+        Log.i(tag, "CHATS_SETTINGS ok=true")
     }
 }
