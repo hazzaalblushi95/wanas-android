@@ -79,6 +79,8 @@ data class Conversation(
     val lastAt: String,
     val unread: Int,
     val mine: Boolean,
+    /** نوع آخر رسالة (`media_type`) — منه بنطلع معاينة زي RN. */
+    val lastType: String? = null,
 )
 
 data class Person(
