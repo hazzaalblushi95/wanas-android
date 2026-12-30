@@ -126,8 +126,9 @@ class ChatInfoActionsTest {
         if (!c.hasSession) {
             assertTrue("دخول QA", c.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
         }
-        val real = runCatching { c.conversations().firstOrNull()?.peerId }.getOrNull()
-        assertTrue("لازم محادثة حقيقية على حساب QA", real != null)
+        val found = runCatching { c.conversations().firstOrNull()?.peerId }.getOrNull()
+        assertTrue("لازم محادثة حقيقية على حساب QA", found != null)
+        val real: String = found ?: ""
         serverPeer = real
         // لازم صف كتم موجود الأول عشان الـPATCH يلاقيه
         assertTrue("كتم أول", c.muteUser(real))
