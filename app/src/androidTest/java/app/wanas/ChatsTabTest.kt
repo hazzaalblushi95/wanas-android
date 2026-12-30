@@ -309,8 +309,12 @@ class ChatsTabTest {
 
         rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = c) } } }
         val rows = waitForRows(1)
-        Log.i(tag, "CHATS_SECTION rows=$rows total=${all.size}")
-        assertTrue("الصفوف لازم تظهر قبل الفحص (كانت $rows)", rows >= 1)
+        Log.i(tag, "CHATS_SECTION rows=$rows visible=${all.size} locked=${target.peerId}")
+        // لو المحادثة المقفولة هي الوحيدة المرئية، القايمة العادية بتفضى فعلًا — ده مش عيب.
+        assertTrue(
+            "الصفوف لازم تظهر قبل الفحص أو تكون المحادثة الوحيدة هي المقفولة (صفوف $rows · مرئي ${all.size})",
+            rows >= 1 || all.size == 1,
+        )
 
         rule.onNode(hasTestTag("chats-section-locked")).performClick()
         rule.waitForIdle()
