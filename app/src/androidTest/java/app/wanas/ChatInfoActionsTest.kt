@@ -229,6 +229,29 @@ class ChatInfoActionsTest {
         Log.i(tag, "CHAT_INFO_PRIVACY ok=true hide_typing=1 read_receipts=1 restricted=1")
     }
 
+    /**
+     * «ونسة جماعية معاه»: بيانات الشلّة والدعوة بنفس قيم RN.
+     * الشلّة الحقيقية مش بتتعمل هنا عن قصد — إنشاء شلّة على حساب QA بيسيب بيانات مالهاش تنظيف
+     * من العميل، فالمقاس هو اللي بيتبعت للسيرفر بالحرف.
+     */
+    @Test
+    fun theGroupChatPayloadMatchesRn() {
+        val plan = app.wanas.ui.pkg_b.squadForChatPayload("سالم العتيبي")
+        val rows = app.wanas.data.squadInviteRows("squad-1", "me-uid", listOf("peer-1"))
+        val row = rows.getJSONObject(0)
+        Log.i(tag, "CHAT_INFO_GROUP name=${plan.name} emoji=${plan.emoji} theme=${plan.theme} max=${plan.max} rows=${rows.length()}")
+        assertEquals("اسم الشلّة زي RN", "ونسة مع سالم العتيبي", plan.name)
+        assertEquals("إيموجي RN", "💬", plan.emoji)
+        assertEquals("ثيم RN", "masri", plan.theme)
+        assertEquals("الحد الأقصى زي RN", 20, plan.max)
+        assertEquals("صف دعوة واحد", 1, rows.length())
+        assertEquals("squad_id", "squad-1", row.optString("squad_id"))
+        assertEquals("inviter_id", "me-uid", row.optString("inviter_id"))
+        assertEquals("invitee_id", "peer-1", row.optString("invitee_id"))
+        assertEquals("الحالة pending زي RN", "pending", row.optString("status"))
+        Log.i(tag, "CHAT_INFO_GROUP ok=true name=1 emoji=1 theme=1 invite_rows=1")
+    }
+
     @Test
     fun theTintSavesAndDrivesTheChatBackground() {
         open()

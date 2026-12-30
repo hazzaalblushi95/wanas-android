@@ -3304,6 +3304,24 @@ class SupabaseClient(context: Context) {
         return ok to msg
     }
 
+    /**
+     * دعوة ناس لشلّة — نفس `inviteToSquad` في RN: صفوف في `squad_invites`
+     * (squad_id · inviter_id · invitee_id · status=pending) بـupsert على (squad_id, invitee_id).
+     */
+    fun inviteToSquad(squadId: String, invitees: List<String>): Boolean {
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        if (squadId.isEmpty() || invitees.isEmpty()) return false
+        val payload = squadInviteRows(squadId, uid, invitees).toString()
+        val (code, body) = authedSend(
+            "POST",
+            "/rest/v1/squad_invites?on_conflict=squad_id,invitee_id",
+            payload,
+            "resolution=merge-duplicates,return=minimal",
+        )
+        android.util.Log.i("WanasSquad", "invite ok=" + (code in 200..299) + " code=" + code + " " + body.take(100))
+        return code in 200..299
+    }
+
     fun squadInvites(): List<SquadInvite> {
         val uid = prefs.getString(KEY_USER, null) ?: return emptyList()
         val body = authedGet(
@@ -4693,4 +4711,19 @@ class SupabaseClient(context: Context) {
             emptyList()
         }
     }
+}
+
+/** صفوف دعوة الشلّة — نفس `inviteToSquad` في RN: (squad_id · inviter_id · invitee_id · status=pending). */
+internal fun squadInviteRows(squadId: String, inviterId: String, invitees: List<String>): org.json.JSONArray {
+    val arr = org.json.JSONArray()
+    invitees.forEach { invitee ->
+        arr.put(
+            org.json.JSONObject()
+                .put("squad_id", squadId)
+                .put("inviter_id", inviterId)
+                .put("invitee_id", invitee)
+                .put("status", "pending"),
+        )
+    }
+    return arr
 }

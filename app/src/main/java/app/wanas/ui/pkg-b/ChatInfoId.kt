@@ -360,6 +360,23 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                     android.util.Log.i("WanasChatB", "CHAT_INFO_PRIVACY restricted=" + next)
                 }
 
+                // «ونسة جماعية معاه (شلّة جديدة)» — نصوص RN: الاسم «ونسة مع X» · 💬 · masri · 20
+                InfoRow("ونسة جماعية معاه (شلّة جديدة)", "ونسة جماعية معاه") {
+                    scope.launch {
+                        val label = (profile?.displayName ?: profile?.username ?: "صاحبك")
+                        val plan = squadForChatPayload(label)
+                        val sid = withContext(Dispatchers.IO) {
+                            client.createSquad(plan.name, plan.emoji, plan.theme, plan.max)
+                        }
+                        android.util.Log.i("WanasChatB", "CHAT_INFO_GROUP squad=" + sid + " name=" + plan.name)
+                        if (sid != null) {
+                            val invited = withContext(Dispatchers.IO) { client.inviteToSquad(sid, listOf(prefsPeer)) }
+                            android.util.Log.i("WanasChatB", "CHAT_INFO_GROUP invited=" + invited)
+                            Nav.to("/squad/" + sid)
+                        }
+                    }
+                }
+
                 InfoRow("الوسائط المشتركة", "الوسائط المشتركة") { sharedType = "media" }
                 InfoRow("الرسائل المثبتة", "الرسائل المثبتة") { sharedType = "pinned" }
                 InfoRow("الروابط", "الروابط") { sharedType = "links" }
@@ -657,3 +674,13 @@ private fun ToggleRow(label: String, hint: String, on: Boolean, onPress: () -> U
         Text(if (on) "✓" else "—", style = MaterialTheme.typography.titleSmall, color = if (on) c.goldText else c.muted)
     }
 }
+
+/** بيانات الشلّة اللي بتتعمل من «ونسة جماعية معاه» — نفس قيم RN بالحرف. */
+internal data class SquadPlan(val name: String, val emoji: String, val theme: String, val max: Int)
+
+internal fun squadForChatPayload(label: String): SquadPlan = SquadPlan(
+    name = "ونسة مع " + label,
+    emoji = "\uD83D\uDCAC",
+    theme = "masri",
+    max = 20,
+)
