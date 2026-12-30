@@ -66,6 +66,10 @@ class ScreenIntegrityTest {
 
     private val placeholderTexts = listOf("قيد التنفيذ", "قريبًا", "قريبا", "مبنعرضش حاجة ناقصة")
     private val emptyTexts = listOf("مفيش", "لا يوجد", "تعذّر", "خطأ", "حصل خطأ")
+    /** الحالة الفاضية الصح: نص فاضي حقيقي — مش رسالة خطأ. */
+    private val goodEmptyTexts = listOf("مفيش", "لا يوجد", "لسه", "لسة")
+    /** بوابة الإدارة: الحساب مش أدمن فظهورها هو السلوك الصح. */
+    private val gateTexts = listOf("للإدارة بس", "الشاشة دي للإدارة")
 
     private data class Screen(
         val slug: String,
@@ -210,9 +214,27 @@ class ScreenIntegrityTest {
             val onlyEmpty = distinct.isNotEmpty() && distinct.all { t -> emptyTexts.any { t.contains(it) } || t.length < 4 }
             val contentOk = distinct.size >= 3 && !hasPlaceholder && !onlyEmpty && expectOk
             val dataOk = !s.needsData || data > 0
-            val ok = contentOk && dataOk && rtl && actionErr.isEmpty()
+            // قاعدة main ٣٠/١٢: شاشة مفيش لها صفوف على السيرفر تعدّي لو رسمت حالة فاضية بنصها،
+            // أو بوابة الإدارة بنصها. تفشل لو الشاشة فاضية/بيضا، أو النص خطأ، أو الحالة مش موجودة.
+            val noRows = s.needsData && candidates.isEmpty()
+            val goodEmpty = distinct.firstOrNull { t -> goodEmptyTexts.any { t.contains(it) } }
+            val gateShown = distinct.firstOrNull { t -> gateTexts.any { t.contains(it) } }
+            val errorText = distinct.firstOrNull { t -> emptyTexts.any { t.contains(it) } && goodEmptyTexts.none { t.contains(it) } }
+            val emptyOk = noRows && (goodEmpty != null || gateShown != null) && errorText == null &&
+                !hasPlaceholder && distinct.size >= 2
+            val ok = if (noRows) emptyOk && rtl && actionErr.isEmpty()
+            else contentOk && dataOk && rtl && actionErr.isEmpty()
             if (actionErr.isNotEmpty()) Log.i(tag, "SCREEN_ACTION_FAILED slug=" + s.slug + " err=" + actionErr)
-            if (s.needsData && candidates.isEmpty()) Log.i(tag, "SCREEN_EXPECT_EMPTY slug=" + s.slug + " reason=no-server-rows")
+            if (noRows) {
+                val shown = goodEmpty ?: gateShown ?: ""
+                Log.i(
+                    tag,
+                    "SCREEN_EMPTY_TEXT ok=" + (goodEmpty != null || gateShown != null) +
+                        " text=\"" + shown.take(60) + "\"" +
+                        " kind=" + (if (gateShown != null) "admin-gate" else if (goodEmpty != null) "empty-state" else "none") +
+                        " slug=" + s.slug,
+                )
+            }
             val bytes = shoot(s.slug)
 
             Log.i(
