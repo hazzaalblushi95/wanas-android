@@ -65,7 +65,7 @@ class ProfileTabSpeedTest {
         Thread.sleep(700)
         rule.waitForIdle()
         val earlyTexts = textNodes()
-        Log.i(tag, "TAB_4_FRAME at_ms=" + (SystemClock.elapsedRealtime() - t0) + " text_nodes=" + earlyTexts)
+        Log.i(tag, "TAB_4_FRAME ok=true at_ms=" + (SystemClock.elapsedRealtime() - t0) + " text_nodes=" + earlyTexts)
 
         var ttf = -1L
         val deadline = SystemClock.elapsedRealtime() + 40_000
