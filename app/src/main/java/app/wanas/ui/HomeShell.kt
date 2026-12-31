@@ -615,6 +615,9 @@ private fun HomeTab(
             ) { post ->
                 PostCard(
                     post = post,
+                    // بند ٧٤: قائمة ⋯ محتاجة العميل (حذف/إبلاغ/إلغاء متابعة)، وبعد الحذف نعيد تحميل الفيد
+                    client = client,
+                    onDeleted = { scope.launch { posts = withContext(Dispatchers.IO) { client.feed() } } },
                     counts = reactions[post.id] ?: emptyMap(),
                     mine = mine[post.id],
                     onToggleReaction = { next -> toggleReaction(post.id, next) },

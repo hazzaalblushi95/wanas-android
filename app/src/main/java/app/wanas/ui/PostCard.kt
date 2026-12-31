@@ -40,6 +40,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +48,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import app.wanas.data.SupabaseClient
 import app.wanas.ui.icons.IonIcon
 import app.wanas.data.FeedPost
 
@@ -93,6 +96,10 @@ fun PostCard(
     onShare: () -> Unit = {},
     /** إرسال هدية ونس (١/٥/١٠/٢٥/٥٠/١٠٠ نقطة) — الرصيد بيتحقق على السيرفر. */
     onSendGift: (Int) -> Unit = {},
+    /** عميل السيرفر — لازم لقائمة ⋯ (حذف/إبلاغ/إلغاء متابعة). لو null القايمة بتشتغل بالنسخ والمشاركة بس. */
+    client: SupabaseClient? = null,
+    /** بعد حذف المنشور — الشاشة الأب تعيد تحميل الفيد. */
+    onDeleted: () -> Unit = {},
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val density = LocalDensity.current
@@ -107,8 +114,49 @@ fun PostCard(
     val reduce = LocalReduceMotion.current ?: reduceMotion(ctx)
     var downloadOpen by remember { mutableStateOf(false) }
     var giftOpen by remember { mutableStateOf(false) }
+    /** بند ٧٤: قائمة ⋯ للمنشور. */
+    var actionsOpen by remember { mutableStateOf(false) }
     val c = LocalWanasColors.current
     if (downloadOpen) DownloadSheet(post = post, onClose = { downloadOpen = false })
+    val clipboard = remember {
+        ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+    }
+    fun copyToClipboard(label: String, value: String) {
+        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText(label, value))
+        android.util.Log.i("WanasPostActions", "copied=" + label)
+    }
+    PostActionsSheet(
+        visible = actionsOpen,
+        isMine = post.authorId.isNotBlank() && post.authorId == client?.myUserId(),
+        onClose = { actionsOpen = false },
+        onCopyLink = { copyToClipboard("رابط المنشور", app.wanas.data.Links.webLink("/post/" + post.id)) },
+        onCopyText = { copyToClipboard("نص المنشور", post.body) },
+        onShare = { actionsOpen = false; onShare() },
+        onRemix = { actionsOpen = false; ComposerRequest.openRemix(post.id, post.authorUsername) },
+        onDownload = { actionsOpen = false; downloadOpen = true },
+        onUnfollow = {
+            actionsOpen = false
+            val uid = post.authorId
+            if (uid.isNotBlank()) scope.launch { withContext(kotlinx.coroutines.Dispatchers.IO) { client?.setFollow(uid, false) } }
+        },
+        onReport = { reason ->
+            actionsOpen = false
+            scope.launch {
+                val err = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    client?.reportContent(reason, kind = "post", postId = post.id, reportedUserId = post.authorId.ifBlank { null })
+                }
+                android.util.Log.i("WanasPostActions", "report err=" + (err ?: "none"))
+            }
+        },
+        onDelete = {
+            actionsOpen = false
+            scope.launch {
+                val ok = withContext(kotlinx.coroutines.Dispatchers.IO) { client?.deletePostRow(post.id) ?: false }
+                android.util.Log.i("WanasPostActions", "delete ok=" + ok)
+                if (ok) onDeleted()
+            }
+        },
+    )
     Box(modifier.onGloballyPositioned { cardOrigin = it.boundsInRoot().topLeft }) {
     Column(
         modifier = Modifier
@@ -150,6 +198,18 @@ fun PostCard(
                         color = c.muted,
                     )
                 }
+            }
+            // بند ٧٤: زر ⋯ بيفتح قائمة إجراءات المنشور
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .clickable { actionsOpen = true }
+                    .semantics { contentDescription = "خيارات المنشور" }
+                    .testTag("post-actions-open"),
+                contentAlignment = Alignment.Center,
+            ) {
+                IonIcon(name = "ellipsis-horizontal", tint = c.muted, size = 20.dp, contentDescription = null)
             }
         }
 
