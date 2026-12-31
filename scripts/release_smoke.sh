@@ -70,37 +70,46 @@ else
     # قياس زمن أول محتوى للتاب (طلب main): من لحظة الضغط لحد أول تغيير على الشاشة
     T0=$(date +%s%3N)
     adb shell input tap "$X" $(( H - 70 ))
-    if [ "$i" = "4" ]; then
-      # إطار مبكر: هل الشاشة فيها نصوص أصلًا بعد ٧٠٠ مللي، ولا فاضية/سودة؟
-      sleep 1
-      adb shell uiautomator dump /sdcard/tab4-early.xml >/dev/null 2>&1 || true
-      adb shell cat /sdcard/tab4-early.xml > tab4-early.xml 2>/dev/null || true
-      EARLY_TEXTS=$(grep -o 'text="[^"]*"' tab4-early.xml 2>/dev/null | grep -v 'text=""' | wc -l | tr -d ' ')
-      say "TAB_4_FRAME at_ms=$(( $(date +%s%3N) - T0 )) text_nodes=$EARLY_TEXTS"
-    fi
-    # التاب مش لحظي (تحميل من السيرفر) — بنستنى التغيير لحد ١٥ ثانية بدل قياس لحظة واحدة
+    # زمن أول محتوى: من لحظة الضغط لحد أول إطار مختلف فعليًا.
+    # خطوة القياس = سكرين كاب واحد (`exec-out` = رحلة واحدة، ~٣٠٠ مللي) مش شبكة ٣ ثواني،
+    # ومفيش إعادة ضغط في النص — إعادة الضغط كانت بتخلّي «التغيير» ممكن يجي من الضغط نفسه.
+    DEADLINE_MS=12000
+    if [ "$i" = "4" ]; then DEADLINE_MS=20000; fi
     NOW=""
-    # التاب الأخير (الركن) بيحمّل بروفايل من السيرفر وبيكون أبطأ — بنعيد الضغط ونستنى أطول
-    LIMIT=8
-    if [ "$i" = "4" ]; then LIMIT=12; fi
-    for attempt in $(seq 1 $LIMIT); do
-      if [ "$attempt" = "6" ]; then adb shell input tap "$X" $(( H - 70 )); fi
-      sleep 3
-      adb shell screencap -p "/sdcard/tab-$i.png" || adb wait-for-device
-      adb pull "/sdcard/tab-$i.png" "tab-$i.png" >/dev/null 2>&1
+    ELAPSED=0
+    while [ "$ELAPSED" -lt "$DEADLINE_MS" ]; do
+      adb exec-out screencap -p > "tab-$i.png" 2>/dev/null || adb wait-for-device
       NOW=$(md5sum "tab-$i.png" 2>/dev/null | cut -d' ' -f1)
-      if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then
-        say "RELEASE_TAB_$i changed=1 attempt=$attempt"
-        if [ "$i" = "4" ]; then
-          say "TAB_4_TTF ms=$(( $(date +%s%3N) - T0 )) attempts=$attempt"
-        fi
-        break
-      fi
+      ELAPSED=$(( $(date +%s%3N) - T0 ))
+      if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then break; fi
     done
     if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then
+      say "RELEASE_TAB_$i changed=1 after_ms=$ELAPSED"
+      say "TAB_${i}_TTF ms=$ELAPSED"
+      if [ "$i" = "4" ]; then
+        # إيه اللي ظهر فعلًا على الشاشة في اللحظة دي (مش بدل الـTTF — بعده بلحظة).
+        # لو أول تغيير كان مجرد تحديد التاب من غير محتوى، بنكمّل لحد أول إطار فيه نص
+        # وبنقول الرقمين: TTF (أول تغيير) وCONTENT (أول نص).
+        TEXTS=0
+        for _d in 1 2 3; do
+          adb shell uiautomator dump /sdcard/tab4.xml >/dev/null 2>&1 || true
+          adb shell cat /sdcard/tab4.xml > tab4.xml 2>/dev/null || true
+          TEXTS=$(grep -o 'text="[^"]*"' tab4.xml 2>/dev/null | grep -v 'text=""' | wc -l | tr -d ' ')
+          if [ "$TEXTS" != "0" ]; then break; fi
+          adb exec-out screencap -p > "tab-4.png" 2>/dev/null || true
+        done
+        say "TAB_4_FRAME at_ms=$(( $(date +%s%3N) - T0 )) text_nodes=$TEXTS"
+        say "TAB_4_CONTENT ms=$(( $(date +%s%3N) - T0 )) text_nodes=$TEXTS"
+        if [ "$TEXTS" = "0" ]; then
+          say "TAB_4_CONTENT_FAILED reason=no_text_on_screen ms=$(( $(date +%s%3N) - T0 ))"
+        fi
+      fi
       CHANGED=$((CHANGED + 1))
     else
-      say "RELEASE_TAB_$i changed=0 attempts=$LIMIT"
+      say "RELEASE_TAB_$i changed=0 after_ms=$ELAPSED"
+      if [ "$i" = "4" ]; then
+        say "TAB_4_TTF_FAILED ms=$ELAPSED reason=no_frame_change"
+      fi
     fi
     PREV=$NOW
   done
