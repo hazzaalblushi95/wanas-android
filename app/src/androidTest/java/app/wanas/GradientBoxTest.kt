@@ -118,7 +118,13 @@ class GradientBoxTest {
         Log.i(tag, "GRADIENT_PIXELS 0 bottom=$bottom top=$top")
         assertTrue("تحت أقرب للأحمر عند ٠°", bottom.red > 0.7f && bottom.blue < 0.35f)
         assertTrue("فوق أقرب للأزرق عند ٠°", top.blue > 0.7f && top.red < 0.35f)
-        assertTrue("الاتجاه اتغيّر مع الزاوية", left != bottom || right != top)
+        // الاتجاه بيتقاس من نفس الركن: ٩٠° بيبدأ من الشمال (فوق-شمال أحمر)،
+        // و٠° بيبدأ من تحت (فوق-شمال أزرق) — لو الرسم اتجاهه غلط الركن ده مش هيتقلب
+        val tl90 = img[2, 2]
+        val tl0 = img0[2, 2]
+        Log.i(tag, "GRADIENT_PIXELS corner tl90=$tl90 tl0=$tl0")
+        assertTrue("٩٠°: الركن فوق-شمال أحمر", tl90.red > 0.7f && tl90.blue < 0.35f)
+        assertTrue("٠°: الركن فوق-شمال أزرق", tl0.blue > 0.7f && tl0.red < 0.35f)
         Log.i(tag, "GRADIENT ok=true angles=8 pixels=1 direction=1")
     }
 }

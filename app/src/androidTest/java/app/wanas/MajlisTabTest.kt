@@ -131,7 +131,9 @@ class MajlisTabTest {
 
         // بند ٤٢: تدرّج الهيرو بيتحط بـGradientFill بنفس ألوان وزاوية RN (councils.tsx: 150°)
         if (heroShown()) {
-            val grad = rule.onAllNodes(hasTestTag("hero-gradient")).fetchSemanticsNodes().size
+            // useUnmergedTree: الكارت نفسه clickable وبيلمّ سيمانتكس أولاده
+            val grad = rule.onAllNodes(hasTestTag("hero-gradient"), useUnmergedTree = true)
+                .fetchSemanticsNodes().size
             Log.i(tag, "MAJLIS_HERO_GRADIENT tags=$grad")
             assertTrue("تدرّج الهيرو موجود على الكارت المباشر", grad == 1)
             Log.i(tag, "GRADIENT_HERO ok=true tag=1")
