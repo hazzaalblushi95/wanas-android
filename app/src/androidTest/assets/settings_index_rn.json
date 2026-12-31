@@ -1,0 +1,420 @@
+{
+ "sections": [
+  {
+   "title": "مفاتيحك",
+   "entries": [
+    {
+     "label": "ركنك",
+     "icon": "person",
+     "route": "/(tabs)/profile",
+     "sub": null,
+     "kind": "key",
+     "dynamic": false
+    },
+    {
+     "label": "مجالس",
+     "icon": "mic",
+     "route": "/(tabs)/councils",
+     "sub": null,
+     "kind": "key",
+     "dynamic": false
+    },
+    {
+     "label": "قصص",
+     "icon": "albums",
+     "route": "/(tabs)/stories",
+     "sub": null,
+     "kind": "key",
+     "dynamic": false
+    },
+    {
+     "label": "الشّلة",
+     "icon": "people",
+     "route": "/squad",
+     "sub": null,
+     "kind": "key",
+     "dynamic": false
+    },
+    {
+     "label": "الأختام",
+     "icon": "pricetags",
+     "route": "/stamps",
+     "sub": null,
+     "kind": "key",
+     "dynamic": false
+    },
+    {
+     "label": "اكتشف",
+     "icon": "compass",
+     "route": "/discover",
+     "sub": null,
+     "kind": "key",
+     "dynamic": false
+    }
+   ]
+  },
+  {
+   "title": "الأقسام الأساسية",
+   "entries": [
+    {
+     "label": "الأصدقاء",
+     "icon": "people-outline",
+     "route": "/friends",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": true
+    },
+    {
+     "label": "ثيم التطبيق والتبويبات",
+     "icon": "color-palette-outline",
+     "route": "/chat-theme",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "لوحة معلومات المنشئ",
+     "icon": "stats-chart-outline",
+     "route": "/creator",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "المحفوظات",
+     "icon": "bookmark-outline",
+     "route": "/saved",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": true
+    },
+    {
+     "label": "ذكريات ونس",
+     "icon": "time-outline",
+     "route": "/memories",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": true
+    },
+    {
+     "label": "اكتشف مع AI",
+     "icon": "sparkles-outline",
+     "route": "/discover",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "تنزيل محتواي",
+     "icon": "cloud-download-outline",
+     "route": "/account",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "الستيكرات والأوسمة",
+     "icon": "chatbubble-ellipses-outline",
+     "route": "/stickers",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    }
+   ]
+  },
+  {
+   "title": "الإعدادات والخصوصية",
+   "entries": [
+    {
+     "label": "الملف الشخصي",
+     "icon": "person-outline",
+     "route": "/(tabs)/profile",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "الأصدقاء",
+     "icon": "people-outline",
+     "route": "/friends",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "التوثيق",
+     "icon": "shield-checkmark-outline",
+     "route": "/verification",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "الخصوصية والأمان",
+     "icon": "lock-closed-outline",
+     "route": "/account",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "إعدادات المكالمات",
+     "icon": "call-outline",
+     "route": "/call-settings",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "الأصوات والاهتزاز",
+     "icon": "volume-high-outline",
+     "route": "/sounds",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "التحقق بخطوتين",
+     "icon": "key-outline",
+     "route": "/two-factor",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "الإشعارات",
+     "icon": "notifications-outline",
+     "route": "/notifications",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "التشغيل والجودة وتوفير البيانات",
+     "icon": "play-circle-outline",
+     "route": "/settings-media",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "إعدادات الرسائل",
+     "icon": "chatbubbles-outline",
+     "route": "/content-settings?kind=messages",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "إعدادات المنشورات",
+     "icon": "newspaper-outline",
+     "route": "/content-settings?kind=posts",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "إعدادات المجلس",
+     "icon": "people-circle-outline",
+     "route": "/content-settings?kind=majlis",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "إعدادات الكليبات",
+     "icon": "film-outline",
+     "route": "/content-settings?kind=clips",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "الوضع الهادئ",
+     "icon": "moon-outline",
+     "route": "/quiet-mode",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "كلمات مكتومة",
+     "icon": "eye-off-outline",
+     "route": "/muted-words",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "الشروط والخصوصية",
+     "icon": "document-text-outline",
+     "route": "/legal",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "قواعد المجتمع",
+     "icon": "people-circle-outline",
+     "route": "/community-rules",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "ابعتلي إشعار تجربة",
+     "icon": "notifications-outline",
+     "route": null,
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "تحديث التطبيق",
+     "icon": "arrow-up-circle-outline",
+     "route": "/whatsnew",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "مركز الأمان والبلاغات",
+     "icon": "shield-outline",
+     "route": "/safety",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "بلّغ عن مشكلة",
+     "icon": "flag-outline",
+     "route": "/support?mode=bug",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "تواصل معنا",
+     "icon": "mail-outline",
+     "route": "/support?mode=contact",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    },
+    {
+     "label": "لوحة الإشراف",
+     "icon": "briefcase-outline",
+     "route": "/moderation",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    }
+   ]
+  },
+  {
+   "title": "اللغات والترجمة",
+   "entries": [
+    {
+     "label": "اللغات والترجمة · فصحى ↔ عامية",
+     "icon": "language-outline",
+     "route": "/dialect",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    }
+   ]
+  },
+  {
+   "title": "المميزات الإضافية",
+   "entries": [
+    {
+     "label": "هدوء الصلاة",
+     "icon": "🕌",
+     "route": "/prayer",
+     "sub": "مواقيت اليوم والتقويم الهجري",
+     "kind": "extra",
+     "dynamic": false
+    },
+    {
+     "label": "كبسولة الذكرى",
+     "icon": "🎁",
+     "route": "/capsule",
+     "sub": "رسالة لنفسك بعد سنة",
+     "kind": "extra",
+     "dynamic": false
+    },
+    {
+     "label": "الشّلة",
+     "icon": "👥",
+     "route": "/squad",
+     "sub": "دائرة صغيرة بونسة ومجلس",
+     "kind": "extra",
+     "dynamic": false
+    },
+    {
+     "label": "بطاقة شكر",
+     "icon": "💌",
+     "route": "/thank-card",
+     "sub": "شكر صوتي قصير لصاحب منشور",
+     "kind": "extra",
+     "dynamic": false
+    },
+    {
+     "label": "حدود صحية",
+     "icon": "🌿",
+     "route": "/wellbeing",
+     "sub": "«ارتاح شوية» بلطف",
+     "kind": "extra",
+     "dynamic": false
+    },
+    {
+     "label": "ونسة الصباح",
+     "icon": "☀️",
+     "route": "/morning",
+     "sub": "سؤال يومي ترد عليه بصوتك",
+     "kind": "extra",
+     "dynamic": false
+    },
+    {
+     "label": "رمضان",
+     "icon": "🌙",
+     "route": "/ramadan",
+     "sub": "تذكير السحور والإفطار",
+     "kind": "extra",
+     "dynamic": false
+    },
+    {
+     "label": "قاموس ونس",
+     "icon": "📖",
+     "route": "/glossary",
+     "sub": "معاني كلمات ونس",
+     "kind": "extra",
+     "dynamic": false
+    },
+    {
+     "label": "اللقطات",
+     "icon": "🎬",
+     "route": "/clips",
+     "sub": "مشغّل الفيديو بالمقاسين",
+     "kind": "extra",
+     "dynamic": false
+    }
+   ]
+  },
+  {
+   "title": "مركز المساعدة",
+   "entries": [
+    {
+     "label": "مركز المساعدة والأسئلة الشائعة",
+     "icon": "help-circle-outline",
+     "route": "/help",
+     "sub": null,
+     "kind": "menu",
+     "dynamic": false
+    }
+   ]
+  }
+ ],
+ "sectionCount": 6,
+ "entryCount": 48
+}

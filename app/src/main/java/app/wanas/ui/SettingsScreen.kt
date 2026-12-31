@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +30,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.wanas.data.PrivacySettings
+import app.wanas.data.SettingsEntry
+import app.wanas.data.SettingsIndex
+import app.wanas.ui.icons.IonIcon
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,7 +64,64 @@ private fun SettingsRow(label: String, desc: String, value: Boolean, onChange: (
     }
 }
 
-/** الإعدادات — الخصوصية والأمان اللي بتتحفظ على السيرفر في profiles. */
+
+/**
+ * مسارات فهرس RN ← التنقل بتاعنا.
+ * `/(tabs)/…` مش راوت عندنا (التابات بتتبدّل من الشل)، و`?kind=` بيتشال لأن
+ * شاشة المحتوى بتفتح على نوعها من جوّه.
+ */
+object SettingsRoutes {
+    const val BACK_TO_TAB = "back"
+
+    fun target(route: String?): String? = when {
+        route == null -> null
+        route == "/(tabs)/profile" -> BACK_TO_TAB
+        route.startsWith("/(tabs)/") -> null
+        else -> route.substringBefore("?")
+    }
+
+    /** المدخل بيودّي لشاشة حقيقية (مش Placeholder) — ولا إجراء حقيقي زي إشعار التجربة. */
+    fun works(route: String?, label: String): Boolean {
+        val t = target(route)
+        if (t != null) return t == BACK_TO_TAB || Routes.ALL.contains(t)
+        return label == TEST_PUSH_LABEL
+    }
+
+    const val TEST_PUSH_LABEL = "ابعتلي إشعار تجربة"
+}
+
+
+/** صف واحد من فهرس RN: أيقونة (أو إيموجي للمميزات) + العنوان + سهم. */
+@Composable
+private fun IndexRow(entry: SettingsEntry, onClick: () -> Unit) {
+    val c = LocalWanasColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .background(c.surface, RoundedCornerShape(14.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 11.dp)
+            .semantics { contentDescription = "مدخل " + entry.label },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (entry.kind == "extra") {
+            Text(entry.icon, style = MaterialTheme.typography.bodyMedium)
+        } else {
+            IonIcon(name = entry.icon, size = 18.dp, tint = c.goldText)
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(entry.label, style = MaterialTheme.typography.bodyMedium, color = c.text)
+            entry.sub?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+        }
+        Text("‹", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+    }
+}
+
+/** الإعدادات — فهرس RN كامل + الخصوصية والأمان اللي بتتحفظ على السيرفر في profiles. */
 @Composable
 fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
@@ -116,6 +177,37 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
             color = c.muted,
         )
         Spacer(Modifier.height(12.dp))
+        // ── فهرس RN كامل (بند ٢٧٧) — نفس الأقسام والترتيب والنصوص ──
+        SettingsIndex.sections.forEach { section ->
+            Spacer(Modifier.height(10.dp))
+            Text(section.title, style = MaterialTheme.typography.labelLarge, color = c.muted)
+            Spacer(Modifier.height(4.dp))
+            section.entries.forEach { entry ->
+                IndexRow(entry) {
+                    val t = SettingsRoutes.target(entry.route)
+                    when {
+                        t == SettingsRoutes.BACK_TO_TAB -> onBack()
+                        t != null -> {
+                            android.util.Log.i("WanasSettings", "INDEX_OPEN label=${entry.label} route=$t")
+                            Nav.to(t)
+                        }
+                        entry.label == SettingsRoutes.TEST_PUSH_LABEL -> scope.launch {
+                            note = ""
+                            val st = withContext(Dispatchers.IO) { client.pushDispatchStatus(8) }
+                            note = if (st == "sent") "اتبعت، هيوصلك في دقيقة تقريبًا" else "حالة إشعار التجربة: $st"
+                            android.util.Log.i("WanasSettings", "TEST_PUSH status=$st")
+                        }
+                        else -> android.util.Log.i(
+                            "WanasSettings",
+                            "INDEX_NO_ROUTE label=${entry.label} route=${entry.route}",
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("الخصوصية والأمان", style = MaterialTheme.typography.labelLarge, color = c.muted)
+        Spacer(Modifier.height(6.dp))
         if (!loaded) {
             Text("…", style = MaterialTheme.typography.bodySmall, color = c.muted)
             return@Column

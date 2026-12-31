@@ -1,2 +1,2 @@
-ITEM=42
-CLASSES=app.wanas.GradientBoxTest,app.wanas.MajlisTabTest
+ITEM=277
+CLASSES=app.wanas.SettingsIndexTest
