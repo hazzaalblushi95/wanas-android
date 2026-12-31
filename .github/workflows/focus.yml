@@ -208,7 +208,16 @@ jobs:
           # ران البند بيسيب الجهاز إنجليزي عن قصد: ده بيثبت إن الاتجاه بيتبع لغة
           # التطبيق مش لغة النظام.
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -prop persist.sys.locale=ar-EG
-          script: timeout 900 bash scripts/shots_routes_only.sh || echo "ROUTES_ONLY_NONFATAL=yes"
+          script: |
+            timeout 900 bash scripts/shots_routes_only.sh
+            RC=$?
+            # مفيش بلع للفشل: لو السكربت وقع، ماركر صريح يقول السبب بدل ما اللقطات تبان ناقصة
+            if [ $RC -eq 0 ] && [ -s shots/markers.txt ]; then
+              echo "SHOTS_SCRIPT ok=true"
+            else
+              echo "SHOTS_SCRIPT ok=false rc=$RC markers=$([ -s shots/markers.txt ] && echo present || echo missing)"
+              exit 1
+            fi
       - name: Assert the shots are real (ران أخضر بلقطة شاشة دخول مش دليل)
         if: always()
         run: |
