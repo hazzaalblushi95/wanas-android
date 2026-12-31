@@ -1,2 +1,2 @@
 ITEM=74
-CLASSES=app.wanas.PostActionsTest
+CLASSES=app.wanas.PostCardTest
