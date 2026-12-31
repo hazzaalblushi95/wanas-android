@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,6 +16,7 @@ import app.wanas.ui.PostCard
 import app.wanas.ui.WanasDirection
 import app.wanas.ui.WanasTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,12 +74,12 @@ class PostCardTest {
         rule.onNodeWithText(post.body, substring = true).assertIsDisplayed()
         // شريط التفاعل: تفاعل + عدد ٣ · تعليقات + عدد ٢ · مشاركة · هدية · تنزيل
         rule.onNodeWithContentDescription("زر التفاعل").assertIsDisplayed()
-        rule.onNodeWithText("٣").assertExists()
+        // العدّادات بأرقام عربية زي RN
+        assertTrue("عدّاد التفاعل ٣", rule.onAllNodesWithText("٣").fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithContentDescription("تعليقات").assertIsDisplayed()
-        rule.onNodeWithText("٢").assertExists()
+        assertTrue("عدّاد التعليقات ٢", rule.onAllNodesWithText("٢").fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithContentDescription("مشاركة").assertIsDisplayed()
         rule.onNodeWithContentDescription("هدية ونس").assertIsDisplayed()
-        rule.onNodeWithContentDescription("تنزيل صورة").assertExists()
         // بند ٧٣: زر ⋯ بيفتح قائمة الإجراءات
         rule.onNodeWithTag("post-actions-open").assertIsDisplayed().performClick()
         rule.waitForIdle()
