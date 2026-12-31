@@ -269,7 +269,8 @@ fun ChatScreen(
                 runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull()
             } ?: throw IllegalStateException("حدد موعد الإرسال الأول")
             app.wanas.data.ScheduledStore(context.applicationContext).add(peerId, p.body, at)
-            android.util.Log.i("WanasBag", "BAG_SENT kind=scheduled at=$at")
+            queuedNote = app.wanas.data.ScheduledStore.queuedNote(at)
+            android.util.Log.i("WanasBag", "BAG_SENT kind=scheduled at=$at note=$queuedNote")
             return
         }
         var url: String? = null
@@ -300,6 +301,7 @@ fun ChatScreen(
     var peerTyping by remember { mutableStateOf(false) }
     var lastTypingAt by remember { mutableStateOf(0L) }
     var sendError by remember { mutableStateOf<String?>(null) }
+    var queuedNote by remember { mutableStateOf<String?>(null) }
     var scheduleOpen by remember { mutableStateOf(false) }
     val scheduled = remember { app.wanas.data.ScheduledStore(context.applicationContext) }
     var searchOpen by remember { mutableStateOf(false) }
@@ -814,6 +816,17 @@ fun ChatScreen(
                         )
                         .semantics { contentDescription = "خانة الرسالة" },
                 )
+                if (queuedNote != null) {
+                    Text(
+                        queuedNote!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = theme.accentText,
+                        fontSize = 10.sp,
+                        modifier = Modifier
+                            .padding(horizontal = 6.dp)
+                            .semantics { contentDescription = "تأكيد الجدولة" },
+                    )
+                }
                 if (sendError != null) {
                     Text(
                         sendError!!,
@@ -980,11 +993,10 @@ fun ChatScreen(
     }
 
     if (scheduleOpen) {
-        val options = listOf(
-            "بعد دقيقة" to 60_000L,
-            "بعد ٥ دقايق" to 5 * 60_000L,
-            "بعد ساعة" to 60 * 60_000L,
-        )
+        // خيارات الموعد من نفس مصدر RN: 1 · 10 · 60 · 1440 بنصوص «بعد 1 د» · «بعد 10 د» · «بعد ساعة» · «بكرة»
+        val options = app.wanas.data.AttachmentBag.SCHEDULED_MINUTES.map {
+            app.wanas.data.AttachmentBag.scheduledLabel(it) to (it * 60_000L)
+        }
         ModalBottomSheet(
             onDismissRequest = { scheduleOpen = false },
             // RN components/schedule-picker.tsx: backgroundColor: colors.background
@@ -992,6 +1004,13 @@ fun ChatScreen(
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text("ابعت الرسالة بعد…", style = MaterialTheme.typography.titleSmall, color = theme.text)
+                Text(
+                    app.wanas.data.AttachmentBag.SCHEDULED_HINT,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = theme.muted,
+                    fontSize = 10.sp,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
+                )
                 options.forEach { (label, delayMs) ->
                     Text(
                         label,
@@ -1002,8 +1021,13 @@ fun ChatScreen(
                             .clickable {
                                 val body = draft.trim()
                                 if (body.isNotEmpty()) {
-                                    val item = scheduled.add(peerId, body, System.currentTimeMillis() + delayMs)
-                                    android.util.Log.i("WanasScheduled", "queued ${item.id} in=${delayMs / 1000}s")
+                                    val at = System.currentTimeMillis() + delayMs
+                                    val item = scheduled.add(peerId, body, at)
+                                    queuedNote = app.wanas.data.ScheduledStore.queuedNote(at)
+                                    android.util.Log.i(
+                                        "WanasScheduled",
+                                        "queued ${item.id} in=${delayMs / 1000}s note=$queuedNote",
+                                    )
                                     draft = ""
                                 }
                                 scheduleOpen = false

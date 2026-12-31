@@ -1,2 +1,2 @@
-ITEM=174
-CLASSES=app.wanas.MediaAutoSaveTest,app.wanas.ChatInfoActionsTest
+ITEM=256
+CLASSES=app.wanas.ScheduledMessagesTest

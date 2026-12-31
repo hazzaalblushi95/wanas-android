@@ -62,4 +62,22 @@ class ScheduledStore(context: Context) {
     private companion object {
         const val KEY = "items"
     }
+
+    companion object {
+        /**
+         * تأكيد الحفظ بنص RN بالحرف: `اتحفظت على الجهاز للإرسال ${fmtDate} ${fmtTime}`
+         * (app/chat/[id].tsx) — والتنسيق بـ`ar-EG-u-nu-latn` زي RN: تاريخ `d/M/yyyy` ووقت `HH:mm`.
+         */
+        fun queuedNote(atMillis: Long): String {
+            val zone = java.time.ZoneId.systemDefault()
+            val at = java.time.Instant.ofEpochMilli(atMillis).atZone(zone)
+            val locale = java.util.Locale.forLanguageTag(QUEUED_LOCALE)
+            val date = at.format(java.time.format.DateTimeFormatter.ofPattern("d/M/yyyy", locale))
+            val time = at.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", locale))
+            return QUEUED_PREFIX + date + " " + time
+        }
+
+        const val QUEUED_PREFIX = "اتحفظت على الجهاز للإرسال "
+        const val QUEUED_LOCALE = "ar-EG-u-nu-latn"
+    }
 }
