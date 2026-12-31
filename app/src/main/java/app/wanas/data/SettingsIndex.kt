@@ -42,9 +42,9 @@ object SettingsIndex {
     fun normSearch(input: String): String {
         val noTashkeel = Regex("[\\u064B-\\u065F\\u0670\\u0640]").replace(input.lowercase(), "")
         return noTashkeel
-            .replace(Regex("[\\u0623\\u0625\\u0622]"), "\\u0627")
-            .replace(Regex("\\u0649"), "\\u064A")
-            .replace(Regex("\\u0629"), "\\u0647")
+            .replace(Regex("[أإآ]"), "ا")
+            .replace(Regex("ى"), "ي")
+            .replace(Regex("ة"), "ه")
             .replace(Regex("\\s+"), " ")
             .trim()
     }
