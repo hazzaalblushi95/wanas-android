@@ -408,15 +408,21 @@ private fun MajlisHero(room: MajlisRoom) {
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 6.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(androidx.compose.ui.graphics.Color(0xFF7B47E0), androidx.compose.ui.graphics.Color(0xFF4B2A8C), androidx.compose.ui.graphics.Color(0xFF2A1763)),
-                ),
-            )
             .clickable { Nav.to("/council/" + room.id) }
             .semantics { contentDescription = "المجلس المباشر" }
             .padding(16.dp),
     ) {
+        // RN councils.tsx: <GradientFill colors={["#7B47E0", "#4B2A8C", "#2A1763"]} angle={150} />
+        GradientFill(
+            colors = listOf(
+                androidx.compose.ui.graphics.Color(0xFF7B47E0),
+                androidx.compose.ui.graphics.Color(0xFF4B2A8C),
+                androidx.compose.ui.graphics.Color(0xFF2A1763),
+            ),
+            angle = 150f,
+            modifier = Modifier.matchParentSize(),
+            testTagName = "hero-gradient",
+        )
         Column {
             Text(
                 "مباشر · " + room.listeners + " مستمع",

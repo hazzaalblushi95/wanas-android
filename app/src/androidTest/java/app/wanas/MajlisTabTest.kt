@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
@@ -127,6 +128,14 @@ class MajlisTabTest {
         val inList = rows()
         Log.i(tag, "MAJLIS_LIST cards=${cards()} rows=$inList hero=${heroShown()}")
         assertTrue("لازم يبان مجلس واحد على الأقل (صف أو كارت مباشر)", cards() > 0)
+
+        // بند ٤٢: تدرّج الهيرو بيتحط بـGradientFill بنفس ألوان وزاوية RN (councils.tsx: 150°)
+        if (heroShown()) {
+            val grad = rule.onAllNodes(hasTestTag("hero-gradient")).fetchSemanticsNodes().size
+            Log.i(tag, "MAJLIS_HERO_GRADIENT tags=$grad")
+            assertTrue("تدرّج الهيرو موجود على الكارت المباشر", grad == 1)
+            Log.i(tag, "GRADIENT_HERO ok=true tag=1")
+        }
 
         if (inList > 0) {
             rule.onAllNodes(hasContentDescription("افتح مجلس", substring = true))[0].performClick()

@@ -1,2 +1,2 @@
-ITEM=87
-CLASSES=app.wanas.ReactionBurstTest,app.wanas.ReactionPickerTest
+ITEM=42
+CLASSES=app.wanas.GradientBoxTest,app.wanas.MajlisTabTest
