@@ -94,6 +94,7 @@ fun ChatScreen(
     var replyTo by remember(peerId) { mutableStateOf<ChatMessage?>(null) }
     val listState = rememberLazyListState()
     var signed by remember(peerId) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val prefsStore = remember { app.wanas.data.ChatPrefsStore(context.applicationContext) }
 
     fun reload() {
         scope.launch {
@@ -103,8 +104,34 @@ fun ChatScreen(
             if (paths.isNotEmpty()) {
                 val got = withContext(Dispatchers.IO) { client.signedMedia(paths) }
                 signed = signed + got
+                autoSaveIncoming(list, signed)
+            } else {
+                autoSaveIncoming(list, signed)
             }
         }
+    }
+
+    /** «حفظ الصور تلقائيًا»: الصور الواردة بتتحفظ في المعرض مرة واحدة لكل رسالة. */
+    suspend fun autoSaveIncoming(list: List<app.wanas.data.ChatMessage>, signedMap: Map<String, String>) {
+        val prefOn = prefsStore.autoSaveMedia(peerId)
+        if (!prefOn) return
+        val targets = app.wanas.data.autoSaveTargets(list, prefsStore.savedMedia(peerId), prefOn)
+        if (targets.isEmpty()) return
+        val saved = withContext(Dispatchers.IO) {
+            targets.mapNotNull { m ->
+                val url = m.mediaUrl?.let { u -> signedMap[u] ?: if (u.startsWith("http")) u else null }
+                if (url == null) return@mapNotNull null
+                val bytes = runCatching { java.net.URL(url).openStream().use { it.readBytes() } }.getOrNull()
+                if (bytes == null || bytes.isEmpty()) return@mapNotNull null
+                val uri = app.wanas.data.MediaSave.saveImage(context, bytes, "wanas-" + m.id.take(8) + ".png")
+                if (uri != null) {
+                    prefsStore.markMediaSaved(peerId, m.id)
+                    android.util.Log.i("WanasMediaSave", "AUTOSAVE ok=true msg=" + m.id + " bytes=" + bytes.size)
+                }
+                uri
+            }
+        }
+        android.util.Log.i("WanasMediaSave", "AUTOSAVE_BATCH ok=true saved=" + saved.size + " targets=" + targets.size)
     }
 
     // اختيار صورة من المعرض ورفعها في المحادثة
@@ -349,7 +376,6 @@ fun ChatScreen(
         onDispose { typingSignal.close() }
     }
 
-    val prefsStore = remember { app.wanas.data.ChatPrefsStore(context.applicationContext) }
     val globalPrefs = remember { app.wanas.data.GlobalChatSettings(context.applicationContext) }
     val hideTyping = remember(peerId) { !shouldSendTyping(globalPrefs.hideTyping(), prefsStore.hideTyping(peerId)) }
     val sendReceipts = remember(peerId) { shouldMarkRead(globalPrefs.readReceipts(), prefsStore.readReceipts(peerId)) }

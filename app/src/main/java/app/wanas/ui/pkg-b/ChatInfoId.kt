@@ -78,6 +78,7 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
     var hideTyping by remember(peerId) { mutableStateOf(chatPrefs.hideTyping(prefsPeer)) }
     var receipts by remember(peerId) { mutableStateOf(chatPrefs.readReceipts(prefsPeer) ?: true) }
     var restricted by remember(peerId) { mutableStateOf(chatPrefs.restricted(prefsPeer)) }
+    var autoSave by remember(peerId) { mutableStateOf(chatPrefs.autoSaveMedia(prefsPeer)) }
     var sharedType by remember { mutableStateOf<String?>(null) }
     var nickname by remember(peerId) { mutableStateOf(chatPrefs.nickname(prefsPeer)) }
     var nickDraft by remember(peerId) { mutableStateOf(chatPrefs.nickname(prefsPeer) ?: "") }
@@ -341,6 +342,15 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                     receipts = !receipts
                     chatPrefs.setReadReceipts(prefsPeer, receipts)
                     android.util.Log.i("WanasChatB", "CHAT_INFO_PRIVACY readReceipts=" + receipts)
+                }
+                ToggleRow(
+                    "حفظ الصور تلقائيًا",
+                    "الصور الواردة من الونسة دي تتحفظ في معرض الهاتف",
+                    autoSave,
+                ) {
+                    autoSave = !autoSave
+                    chatPrefs.setAutoSaveMedia(prefsPeer, autoSave)
+                    android.util.Log.i("WanasChatB", "CHAT_INFO_AUTOSAVE on=" + autoSave)
                 }
                 ToggleRow(
                     "تقييد",

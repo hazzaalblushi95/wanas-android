@@ -31,6 +31,19 @@ class ChatPrefsStore(context: Context) {
         if (prefs.contains(KEY_READ_RECEIPTS + peerId)) prefs.getBoolean(KEY_READ_RECEIPTS + peerId, true) else null
     fun setReadReceipts(peerId: String, on: Boolean) = prefs.edit().putBoolean(KEY_READ_RECEIPTS + peerId, on).apply()
 
+    /** «حفظ الصور تلقائيًا» لكل محادثة — نفس `conversations[id].autoSaveMedia` في RN. */
+    fun autoSaveMedia(peerId: String) = prefs.getBoolean(KEY_AUTO_SAVE + peerId, false)
+    fun setAutoSaveMedia(peerId: String, on: Boolean) = prefs.edit().putBoolean(KEY_AUTO_SAVE + peerId, on).apply()
+
+    /** معرّفات الرسايل اللي اتحفظت خلاص — عشان ما نكررش نفس الصورة كل مرة. */
+    fun savedMedia(peerId: String): Set<String> =
+        prefs.getStringSet(KEY_SAVED_MEDIA + peerId, emptySet()) ?: emptySet()
+    fun markMediaSaved(peerId: String, messageId: String) {
+        val cur = savedMedia(peerId).toMutableSet()
+        cur.add(messageId)
+        prefs.edit().putStringSet(KEY_SAVED_MEDIA + peerId, cur).apply()
+    }
+
     fun restricted(peerId: String) = prefs.getBoolean(KEY_RESTRICTED + peerId, false)
     fun setRestricted(peerId: String, on: Boolean) = prefs.edit().putBoolean(KEY_RESTRICTED + peerId, on).apply()
 
@@ -80,5 +93,7 @@ class ChatPrefsStore(context: Context) {
         const val KEY_HIDE_TYPING = "hide_typing:"
         const val KEY_READ_RECEIPTS = "read_receipts:"
         const val KEY_RESTRICTED = "restricted:"
+        const val KEY_AUTO_SAVE = "auto_save:"
+        const val KEY_SAVED_MEDIA = "saved_media:"
     }
 }

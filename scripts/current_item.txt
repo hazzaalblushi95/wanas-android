@@ -1,2 +1,2 @@
-ITEM=136
-CLASSES=app.wanas.ProfileTabSpeedTest,app.wanas.ChatsTabTest
+ITEM=174
+CLASSES=app.wanas.MediaAutoSaveTest,app.wanas.ChatInfoActionsTest
