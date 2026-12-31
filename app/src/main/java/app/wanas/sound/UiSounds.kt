@@ -22,7 +22,18 @@ object UiSounds {
 
         /** نغمة الإشعارات — نفس ملف RN بالبايت (assets/sounds/ui/notify.wav). */
         Notify(R.raw.notify),
+
+        /** تنقّل — نفس ملف RN بالبايت (assets/sounds/ui/nav.wav)، بيشتغل عند لمس التاب زي `haptic-tab`. */
+        Nav(R.raw.ui_nav),
     }
+
+    /** آخر صوت اشتغل — الاختبار بيقيس عليه إن الصوت الصح اتنادى. */
+    @Volatile
+    var lastPlayed: Name? = null
+        private set
+
+    /** سجل الأصوات اللي اتنادت بالترتيب — الاختبار بيتأكد إن «nav» قبل «tab». */
+    val played: MutableList<Name> = java.util.Collections.synchronizedList(mutableListOf())
 
     private var pool: SoundPool? = null
     private val loaded = mutableMapOf<Name, Int>()
@@ -51,6 +62,8 @@ object UiSounds {
         val mode = ringerMode(context)
         val allowed = shouldPlay(mode)
         android.util.Log.i("WanasUiSound", "sfx=${name.name} ringer=$mode played=$allowed")
+        lastPlayed = name
+        played.add(name)
         if (!allowed) return
         lastAt = now
         val p = pool ?: SoundPool.Builder().setMaxStreams(3).build().also { pool = it }

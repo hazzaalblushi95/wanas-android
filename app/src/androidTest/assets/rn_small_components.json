@@ -1,0 +1,26 @@
+{
+  "source": "rn/components/haptic-tab.tsx · search-field.tsx · skeleton.tsx",
+  "haptic_tab": {
+    "sound": "nav",
+    "haptic": "Light",
+    "haptic_platform": "ios"
+  },
+  "search_field": {
+    "min_height": 46,
+    "radius": 16,
+    "icon_size": 18,
+    "font_size": 14,
+    "border_width": 1,
+    "clear_label": "امسح البحث"
+  },
+  "skeleton": {
+    "alpha_min": 0.45,
+    "alpha_max": 0.9,
+    "pulse_ms": 700,
+    "card_radius": 18,
+    "card_padding": 14,
+    "avatar": 40,
+    "media_height": 190,
+    "feed_count": 3
+  }
+}

@@ -1,2 +1,2 @@
-ITEM=54
-CLASSES=app.wanas.LinkTextTest
+ITEM=44
+CLASSES=app.wanas.SmallComponentsTest

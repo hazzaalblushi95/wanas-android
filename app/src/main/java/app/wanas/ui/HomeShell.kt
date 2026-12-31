@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,7 @@ import app.wanas.data.UploadQueue
 import app.wanas.data.Reactor
 import app.wanas.sound.ReactionSounds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -587,9 +589,8 @@ private fun HomeTab(
         }
         item { Text(Lang.t("home.feed"), style = MaterialTheme.typography.titleLarge, color = c.text) }
         when {
-            posts == null -> item {
-                Text(Lang.t("home.loading"), style = MaterialTheme.typography.bodyLarge, color = c.muted)
-            }
+            // بند ١٠١: هياكل تحميل زي `FeedSkeleton` في RN بدل سطر «بيحمّل»
+            posts == null -> item { FeedSkeleton() }
             posts!!.isEmpty() -> item {
                 Column(
                     modifier = Modifier
@@ -757,7 +758,7 @@ fun WanasBottomBar(selected: Int, onSelect: (Int) -> Unit, badges: Map<Int, Int>
                 BottomTab(
                     item = item,
                     selected = selected == index,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("tab-" + index),
                     badge = badges[index] ?: 0,
                     onClick = { onSelect(index) },
                 )
@@ -781,11 +782,21 @@ private fun BottomTab(item: TabItem, selected: Boolean, modifier: Modifier, badg
         animationSpec = wanasTween(WanasMotion.Base),
         label = "tabTint",
     )
+    // بند ٤٤ (haptic-tab): نفس RN — صوت «nav» واهتزاز خفيف عند لمس التاب، وصوت «tab» عند الفتح
+    val pressSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    LaunchedEffect(pressSource) {
+        pressSource.interactions.collect { i ->
+            if (i is androidx.compose.foundation.interaction.PressInteraction.Press) {
+                app.wanas.sound.UiSounds.play(context, app.wanas.sound.UiSounds.Name.Nav)
+                app.wanas.data.Haptics.impact(context)
+            }
+        }
+    }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .background(tabBg)
-            .clickable {
+            .clickable(interactionSource = pressSource, indication = null) {
                 app.wanas.sound.UiSounds.play(context, app.wanas.sound.UiSounds.Name.Tab)
                 onClick()
             }

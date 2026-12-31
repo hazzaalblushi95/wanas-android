@@ -198,15 +198,11 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         // ── فهرس شاشات الإعدادات (بند ٢٧٧) — ٢١ مدخل من `rn/lib/settings-index.ts` ──
         var query by remember { mutableStateOf("") }
-        OutlinedTextField(
+        // بند ٩٥: حقل البحث المشترك (`ui/SearchField.kt`) بدل حقل مكتوب هنا
+        SearchField(
             value = query,
             onValueChange = { query = it },
-            singleLine = true,
-            placeholder = { Text("ابحث في الإعدادات", color = c.muted) },
-            textStyle = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = "ابحث في الإعدادات" },
+            placeholder = "ابحث في الإعدادات",
         )
         val hits = SettingsIndex.search(query)
         fun open(route: String) {
