@@ -1,7 +1,7 @@
 package app.wanas
 
 import android.util.Log
-import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -142,13 +142,16 @@ class ScheduledMessagesTest {
         rule.waitForIdle()
         val mine = store.all().filter { it.peerId == peer }
         mine.forEach { touched.add(it.id) }
-        val noteNode = rule.onAllNodes(hasContentDescription("تأكيد الجدولة")).fetchSemanticsNodes()
-        val noteText = noteNode.firstOrNull()?.config?.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } ?: ""
-        Log.i(tag, "SCHEDULED_SHEET queued=${mine.size} note=$noteText")
+        val noteNodes = rule.onAllNodes(hasContentDescription("تأكيد الجدولة")).fetchSemanticsNodes().size
+        val noteWithRnPrefix = rule.onAllNodes(
+            hasContentDescription("تأكيد الجدولة") and hasText(ScheduledStore.QUEUED_PREFIX, substring = true),
+        ).fetchSemanticsNodes().size
+        Log.i(tag, "SCHEDULED_SHEET queued=${mine.size} note_nodes=$noteNodes note_rn_prefix=$noteWithRnPrefix")
         assertEquals("صف واحد دخل الطابور", 1, mine.size)
         val ahead = mine.first().atMillis - System.currentTimeMillis()
         assertTrue("«بكرة» = ٢٤ ساعة قدّام", ahead > 23 * 3_600_000L && ahead <= 24 * 3_600_000L)
-        assertTrue("التأكيد ظاهر بنص RN", noteText.startsWith(ScheduledStore.QUEUED_PREFIX))
+        assertEquals("تأكيد الحفظ ظاهر مرة واحدة", 1, noteNodes)
+        assertTrue("التأكيد بنص RN", noteWithRnPrefix == 1)
         val closed = runCatching {
             rule.waitUntil(8_000) { rule.onAllNodes(hasText(AttachmentBag.SCHEDULED_HINT)).fetchSemanticsNodes().isEmpty() }
             true
