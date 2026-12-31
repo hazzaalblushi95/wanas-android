@@ -96,21 +96,6 @@ fun ChatScreen(
     var signed by remember(peerId) { mutableStateOf<Map<String, String>>(emptyMap()) }
     val prefsStore = remember { app.wanas.data.ChatPrefsStore(context.applicationContext) }
 
-    fun reload() {
-        scope.launch {
-            val list = withContext(Dispatchers.IO) { client.thread(peerId) }
-            messages = list
-            val paths = list.mapNotNull { it.mediaUrl }.filter { !it.startsWith("http") }
-            if (paths.isNotEmpty()) {
-                val got = withContext(Dispatchers.IO) { client.signedMedia(paths) }
-                signed = signed + got
-                autoSaveIncoming(list, signed)
-            } else {
-                autoSaveIncoming(list, signed)
-            }
-        }
-    }
-
     /** «حفظ الصور تلقائيًا»: الصور الواردة بتتحفظ في المعرض مرة واحدة لكل رسالة. */
     suspend fun autoSaveIncoming(list: List<app.wanas.data.ChatMessage>, signedMap: Map<String, String>) {
         val prefOn = prefsStore.autoSaveMedia(peerId)
@@ -132,6 +117,21 @@ fun ChatScreen(
             }
         }
         android.util.Log.i("WanasMediaSave", "AUTOSAVE_BATCH ok=true saved=" + saved.size + " targets=" + targets.size)
+    }
+
+    fun reload() {
+        scope.launch {
+            val list = withContext(Dispatchers.IO) { client.thread(peerId) }
+            messages = list
+            val paths = list.mapNotNull { it.mediaUrl }.filter { !it.startsWith("http") }
+            if (paths.isNotEmpty()) {
+                val got = withContext(Dispatchers.IO) { client.signedMedia(paths) }
+                signed = signed + got
+                autoSaveIncoming(list, signed)
+            } else {
+                autoSaveIncoming(list, signed)
+            }
+        }
     }
 
     // اختيار صورة من المعرض ورفعها في المحادثة
