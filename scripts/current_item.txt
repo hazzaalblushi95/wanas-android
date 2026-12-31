@@ -1,2 +1,2 @@
-ITEM=46
-CLASSES=app.wanas.MiscComponentsTest
+ITEM=51
+CLASSES=app.wanas.LanguageListTest

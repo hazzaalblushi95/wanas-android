@@ -274,38 +274,20 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         val langPrefs = remember { ctx2.getSharedPreferences("wanas_lang", android.content.Context.MODE_PRIVATE) }
         val langCode = LangMode.code
-        Row {
-            Lang.OPTIONS.forEach { opt ->
-                Text(
-                    opt.native,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (langCode == opt.code) c.goldText else c.muted,
-                    modifier = Modifier
-                        .padding(end = 8.dp)
-                        .background(if (langCode == opt.code) c.goldSoft else c.surface, RoundedCornerShape(20.dp))
-                        .clickable {
-                            LangMode.code = opt.code
-                            langPrefs.edit().putString("code", opt.code).apply()
-                            scope.launch {
-                                withContext(Dispatchers.IO) { client.saveLang(opt.code) }
-                            }
-                            android.util.Log.i(
-                                "WanasLang",
-                                "LANG_SET code=${opt.code} rtl=${Lang.isRtl(opt.code)} dir=${if (Lang.isRtl(opt.code)) "rtl" else "ltr"}",
-                            )
-                        }
-                        .padding(horizontal = 14.dp, vertical = 7.dp)
-                        .semantics { contentDescription = "لغة ${opt.native}" },
+        // بند ٥١: قائمة اللغات المشتركة (بحث + علامة ✓) زي `language-list` في RN
+        LanguageList(
+            items = Lang.OPTIONS.map { LangItem(it.code, it.label, it.native) },
+            selected = langCode,
+            onSelect = { code ->
+                LangMode.code = code
+                langPrefs.edit().putString("code", code).apply()
+                scope.launch { withContext(Dispatchers.IO) { client.saveLang(code) } }
+                android.util.Log.i(
+                    "WanasLang",
+                    "LANG_SET code=" + code + " rtl=" + Lang.isRtl(code) + " dir=" + (if (Lang.isRtl(code)) "rtl" else "ltr"),
                 )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            Lang.t("settings.rtl") + ": " + if (Lang.isRtl(langCode)) Lang.t("settings.rtlRtl") else Lang.t("settings.rtlLtr"),
-            style = MaterialTheme.typography.bodySmall,
-            color = c.goldText,
+            },
         )
-
         Spacer(Modifier.height(14.dp))
         Text(Lang.t("settings.theme"), style = MaterialTheme.typography.labelLarge, color = c.muted)
         Spacer(Modifier.height(6.dp))
