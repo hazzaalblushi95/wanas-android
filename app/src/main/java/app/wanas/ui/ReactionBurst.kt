@@ -115,13 +115,28 @@ object ReactionBursts {
      * وبعدها بينادي onDone.
      */
     fun totalMs(config: BurstConfig): Int =
-        (config.count - 1) * config.stagger + config.duration + 60
+        (config.count - 1) * config.stagger + config.duration + TOTAL_OFFSET_MS
 
     /** مدة الهالة (وميض نقطة اللمس) في RN. */
     const val HALO_MS = 260
 
     /** مدة نسخة «تقليل الحركة» في RN. */
     const val REDUCED_MS = 260
+
+    /** مدة النقطة الناعمة نفسها (`CalmBurst` في RN). */
+    const val CALM_MS = 240
+
+    /** آخر جزيء بيخلص وبعده ٦٠ms قبل `onDone` (زي `+ 60` في RN). */
+    const val TOTAL_OFFSET_MS = 60
+
+    // أرقام `Particle` في RN — مكشوفة عشان الاختبار يقارنها بالملف بدل ما تتكتب بالإيد.
+    const val LANE_MUL_BOUNCE = 3.2f
+    const val LANE_MUL_DRIFT = 2.0f
+    const val LANE_MUL_DEFAULT = 1.75f
+    const val SPIN_BASE = 90f
+    const val SPIN_STEP = 70f
+    const val LAUNCH_MIN = 0.14f
+    const val LAUNCH_SPAN = 0.72f
 }
 
 private fun easeOutCubic(p: Float) = 1f - (1f - p) * (1f - p) * (1f - p)
@@ -145,7 +160,7 @@ fun ReactionBurstReduced(type: String, modifier: Modifier = Modifier) {
     val config = ReactionBursts.of(type)
     val t = remember(type) { Animatable(0f) }
     LaunchedEffect(type) {
-        t.animateTo(1f, tween(durationMillis = 240, easing = LinearEasing))
+        t.animateTo(1f, tween(durationMillis = ReactionBursts.CALM_MS, easing = LinearEasing))
     }
     Box(modifier.fillMaxSize().testTag("reaction-burst-reduced").semantics {
         contentDescription = "انفجار تفاعل مخفّف"
@@ -231,13 +246,13 @@ private fun DrawScope.drawParticle(config: BurstConfig, index: Int, elapsedMs: F
     val size = config.size.dp.toPx()
     val angle = (Math.PI * 2.0 * index / config.count).toFloat() + (index % 3) * 0.21f
     val laneMul = when (motion) {
-        BurstMotion.Bounce -> 3.2f
-        BurstMotion.Drift -> 2.0f
-        else -> 1.75f
+        BurstMotion.Bounce -> ReactionBursts.LANE_MUL_BOUNCE
+        BurstMotion.Drift -> ReactionBursts.LANE_MUL_DRIFT
+        else -> ReactionBursts.LANE_MUL_DEFAULT
     }
     val lane = (index - (config.count - 1) / 2f) * size * laneMul
-    val spin = (if (index % 2 == 1) 1 else -1) * (90 + (index % 3) * 70)
-    val launch = Math.PI * (0.14 + 0.72 * (index / max(1, config.count - 1).toFloat()))
+    val spin = (if (index % 2 == 1) 1 else -1) * (ReactionBursts.SPIN_BASE + (index % 3) * ReactionBursts.SPIN_STEP)
+    val launch = Math.PI * (ReactionBursts.LAUNCH_MIN + ReactionBursts.LAUNCH_SPAN * (index / max(1, config.count - 1).toFloat()))
 
     var tx = 0f
     var ty = 0f

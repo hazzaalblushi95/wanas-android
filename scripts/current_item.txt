@@ -1,2 +1,2 @@
-ITEM=88
-CLASSES=app.wanas.ReactionPickerTest,app.wanas.ReactionBurstTest
+ITEM=87
+CLASSES=app.wanas.ReactionBurstTest,app.wanas.ReactionPickerTest

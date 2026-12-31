@@ -1,0 +1,148 @@
+{
+ "recipes": {
+  "أحببته": {
+   "shape": "heart",
+   "motion": "rise",
+   "colors": [
+    "#FF4D6D",
+    "#FF758F",
+    "#E5254B"
+   ],
+   "count": 7,
+   "distance": 100,
+   "size": 15,
+   "duration": 780,
+   "stagger": 55
+  },
+  "مبهر": {
+   "shape": "star",
+   "motion": "burst",
+   "colors": [
+    "#FFD66B",
+    "#B98CFF",
+    "#FFF3C4"
+   ],
+   "count": 10,
+   "distance": 84,
+   "size": 14,
+   "duration": 640,
+   "stagger": 18
+  },
+  "ورود": {
+   "shape": "petal",
+   "motion": "fall",
+   "colors": [
+    "#F2709C",
+    "#FF9D6C",
+    "#B58CF0"
+   ],
+   "count": 9,
+   "distance": 96,
+   "size": 12,
+   "duration": 920,
+   "stagger": 45
+  },
+  "أبكاني": {
+   "shape": "drop",
+   "motion": "fall",
+   "colors": [
+    "#6FA8FF",
+    "#3B63E0",
+    "#9CC3FF"
+   ],
+   "count": 7,
+   "distance": 104,
+   "size": 11,
+   "duration": 1000,
+   "stagger": 60
+  },
+  "سخسخني": {
+   "shape": "dot",
+   "motion": "bounce",
+   "colors": [
+    "#FFB02E",
+    "#FFD84D",
+    "#FF8A3D"
+   ],
+   "count": 8,
+   "distance": 80,
+   "size": 10,
+   "duration": 780,
+   "stagger": 30
+  },
+  "أدعمه": {
+   "shape": "ray",
+   "motion": "burst",
+   "colors": [
+    "#2FB36D",
+    "#7FE0A8",
+    "#1F8A52"
+   ],
+   "count": 10,
+   "distance": 66,
+   "size": 6,
+   "duration": 560,
+   "stagger": 14
+  },
+  "أثر فيّ": {
+   "shape": "ring",
+   "motion": "ripple",
+   "colors": [
+    "#5FD0D0",
+    "#8FE5E5",
+    "#3BB0B0"
+   ],
+   "count": 3,
+   "distance": 0,
+   "size": 20,
+   "duration": 760,
+   "stagger": 160
+  },
+  "ونسّتني": {
+   "shape": "spark",
+   "motion": "swirl",
+   "colors": [
+    "#F2C85B",
+    "#E9A93D",
+    "#FFE08A"
+   ],
+   "count": 7,
+   "distance": 88,
+   "size": 9,
+   "duration": 880,
+   "stagger": 45
+  },
+  "لا أوافقك الرأي": {
+   "shape": "dot",
+   "motion": "drift",
+   "colors": [
+    "#9A9AAE",
+    "#C4C4D0",
+    "#74748A"
+   ],
+   "count": 6,
+   "distance": 62,
+   "size": 9,
+   "duration": 620,
+   "stagger": 32
+  }
+ },
+ "totalOffset": 60,
+ "reducedTotalMs": 260,
+ "haloMs": 260,
+ "calmMs": 240,
+ "calmShape": "dot",
+ "laneMul": {
+  "bounce": 3.2,
+  "drift": 2.0,
+  "default": 1.75
+ },
+ "spin": {
+  "base": 90,
+  "step": 70
+ },
+ "launch": {
+  "min": 0.14,
+  "span": 0.72
+ }
+}
