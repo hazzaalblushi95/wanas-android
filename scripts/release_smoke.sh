@@ -67,7 +67,17 @@ else
   for i in 1 2 3 4; do
     X=$(( W * (2 * i + 1) / 10 ))
     adb wait-for-device
+    # قياس زمن أول محتوى للتاب (طلب main): من لحظة الضغط لحد أول تغيير على الشاشة
+    T0=$(date +%s%3N)
     adb shell input tap "$X" $(( H - 70 ))
+    if [ "$i" = "4" ]; then
+      # إطار مبكر: هل الشاشة فيها نصوص أصلًا بعد ٧٠٠ مللي، ولا فاضية/سودة؟
+      sleep 1
+      adb shell uiautomator dump /sdcard/tab4-early.xml >/dev/null 2>&1 || true
+      adb shell cat /sdcard/tab4-early.xml > tab4-early.xml 2>/dev/null || true
+      EARLY_TEXTS=$(grep -o 'text="[^"]*"' tab4-early.xml 2>/dev/null | grep -v 'text=""' | wc -l | tr -d ' ')
+      say "TAB_4_FRAME at_ms=$(( $(date +%s%3N) - T0 )) text_nodes=$EARLY_TEXTS"
+    fi
     # التاب مش لحظي (تحميل من السيرفر) — بنستنى التغيير لحد ١٥ ثانية بدل قياس لحظة واحدة
     NOW=""
     # التاب الأخير (الركن) بيحمّل بروفايل من السيرفر وبيكون أبطأ — بنعيد الضغط ونستنى أطول
@@ -81,6 +91,9 @@ else
       NOW=$(md5sum "tab-$i.png" 2>/dev/null | cut -d' ' -f1)
       if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then
         say "RELEASE_TAB_$i changed=1 attempt=$attempt"
+        if [ "$i" = "4" ]; then
+          say "TAB_4_TTF ms=$(( $(date +%s%3N) - T0 )) attempts=$attempt"
+        fi
         break
       fi
     done
