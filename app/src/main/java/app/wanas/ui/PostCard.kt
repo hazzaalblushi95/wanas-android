@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,10 +37,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import app.wanas.ui.icons.IonIcon
 import app.wanas.data.FeedPost
 
@@ -88,12 +94,21 @@ fun PostCard(
     onSendGift: (Int) -> Unit = {},
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
     var pickerOpen by remember { mutableStateOf(false) }
+    /** انفجار التفاعل (بند ٨٨): النوع وإحداثياته بالبكسل جوّه الكارت — زي RN. */
+    var burst by remember { mutableStateOf<Triple<String, Float, Float>?>(null) }
+    var cardOrigin by remember { mutableStateOf(Offset.Zero) }
+    var capsuleOrigin by remember { mutableStateOf(Offset.Zero) }
+    var capsuleW by remember { mutableStateOf(0f) }
+    /** تقليل الحركة: من النظام، أو من اللي الشاشة الأب حاقناه (الاختبار). */
+    val reduce = LocalReduceMotion.current ?: reduceMotion(ctx)
     var downloadOpen by remember { mutableStateOf(false) }
     var giftOpen by remember { mutableStateOf(false) }
     val c = LocalWanasColors.current
     if (downloadOpen) DownloadSheet(post = post, onClose = { downloadOpen = false })
-    Box(modifier) {
+    Box(modifier.onGloballyPositioned { cardOrigin = it.boundsInRoot().topLeft }) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -477,17 +492,47 @@ fun PostCard(
                         indication = null,
                     ) { pickerOpen = false },
             )
-            ReactionCapsule(
-                onSelect = { type ->
-                    app.wanas.data.Haptics.select(ctx)
-                    pickerOpen = false
-                    onToggleReaction(if (mine == type) null else type)
-                },
-                current = mine,
-                modifier = Modifier
+            Box(
+                Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 64.dp, start = 8.dp, end = 8.dp),
-            )
+                    .padding(bottom = 64.dp, start = 8.dp, end = 8.dp)
+                    .onGloballyPositioned {
+                        capsuleOrigin = it.boundsInRoot().topLeft
+                        capsuleW = it.size.width.toFloat()
+                    },
+            ) {
+                ReactionCapsule(
+                    onSelect = { type ->
+                        val idx = REACTION_PICKER_ORDER.indexOf(type)
+                        app.wanas.data.Haptics.select(ctx)
+                        onToggleReaction(if (mine == type) null else type)
+                        // RN: تقليل الحركة أو نوع مش معروف = إغلاق على طول؛ غير كده انفجار ٨٠٠ms
+                        if (reduce || idx < 0) {
+                            pickerOpen = false
+                        } else {
+                            val pad = with(density) { PICKER_PAD_DP.dp.toPx() }
+                            val itemW = (capsuleW - pad * 2f) / 9f
+                            burst = Triple(
+                                type,
+                                capsuleOrigin.x - cardOrigin.x + pad + idx * itemW + itemW / 2f,
+                                capsuleOrigin.y - cardOrigin.y + with(density) { (PICKER_HEIGHT_DP / 2f).dp.toPx() },
+                            )
+                            scope.launch {
+                                delay(800)
+                                burst = null
+                                pickerOpen = false
+                            }
+                        }
+                    },
+                    current = mine,
+                )
+            }
+        }
+        burst?.let { b ->
+            // طبقة الانفجار فوق الكارت كله (زي الـModal في RN) — من غير ما تاخد لمس
+            Box(Modifier.matchParentSize()) {
+                ReactionBurst(type = b.first, x = b.second, y = b.third, reducedMotion = reduce)
+            }
         }
     }
 }

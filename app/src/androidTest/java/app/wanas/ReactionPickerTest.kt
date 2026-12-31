@@ -9,6 +9,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
@@ -133,10 +134,13 @@ class ReactionPickerTest {
             createdAt = null,
         )
         rule.setContent {
-            WanasTheme {
-                WanasDirection {
-                    Box(Modifier.fillMaxSize()) {
-                        PostCard(post = post, onToggleReaction = { picked.add(it) })
+            // المحاكي في الـCI بيقفل حركة النظام، فبنحقن «مفيش تقليل حركة» عشان نقيس الانفجار
+            androidx.compose.runtime.CompositionLocalProvider(app.wanas.ui.LocalReduceMotion provides false) {
+                WanasTheme {
+                    WanasDirection {
+                        Box(Modifier.fillMaxSize()) {
+                            PostCard(post = post, onToggleReaction = { picked.add(it) })
+                        }
                     }
                 }
             }
@@ -163,8 +167,20 @@ class ReactionPickerTest {
         }
         rule.waitForIdle()
         assertEquals("الاختيار من الكبسولة بيوصل للكارت", listOf<String?>("أحببته"), picked)
-        val closed = rule.onAllNodesWithTag("reaction-picker").fetchSemanticsNodes().size
-        assertEquals("الكبسولة بتقفل بعد الاختيار", 0, closed)
-        Log.i(tag, "PICKER_WIRED ok=true opened=$opened picked=${picked.firstOrNull()} closed=1")
+        // RN: الكبسولة بتفضل ظاهرة والانفجار بيشتغل ٨٠٠ms وبعدها بتقفل
+        val burstNodes = rule.onAllNodesWithTag("reaction-burst").fetchSemanticsNodes().size
+        val burstType = rule.onAllNodesWithContentDescription("انفجار تفاعل أحببته").fetchSemanticsNodes().size
+        Log.i(tag, "BURST_WIRED burst=$burstNodes type=$burstType")
+        assertEquals("انفجار التفاعل ظهر على الكارت", 1, burstNodes)
+        assertEquals("الانفجار بنوع التفاعل اللي اتختار", 1, burstType)
+        val closed = runCatching {
+            rule.waitUntil(3_000) { rule.onAllNodesWithTag("reaction-picker").fetchSemanticsNodes().isEmpty() }
+            true
+        }.getOrDefault(false)
+        val burstGone = rule.onAllNodesWithTag("reaction-burst").fetchSemanticsNodes().isEmpty()
+        assertEquals("الكبسولة بتقفل بعد الانفجار", true, closed)
+        assertEquals("الانفجار بيتشال بعد ما يخلص", true, burstGone)
+        Log.i(tag, "PICKER_WIRED ok=true opened=$opened picked=${picked.firstOrNull()} closed_after_burst=1")
+        Log.i(tag, "BURST_WIRED ok=true burst=1 type=1 auto_close=1")
     }
 }

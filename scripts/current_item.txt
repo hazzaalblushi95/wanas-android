@@ -1,2 +1,2 @@
-ITEM=256
-CLASSES=app.wanas.ScheduledMessagesTest
+ITEM=88
+CLASSES=app.wanas.ReactionPickerTest,app.wanas.ReactionBurstTest
