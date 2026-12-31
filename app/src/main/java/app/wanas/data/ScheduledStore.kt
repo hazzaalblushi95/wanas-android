@@ -59,11 +59,9 @@ class ScheduledStore(context: Context) {
         prefs.edit().putString(KEY, arr.toString()).apply()
     }
 
-    private companion object {
-        const val KEY = "items"
-    }
-
     companion object {
+        private const val KEY = "items"
+
         /**
          * تأكيد الحفظ بنص RN بالحرف: `اتحفظت على الجهاز للإرسال ${fmtDate} ${fmtTime}`
          * (app/chat/[id].tsx) — والتنسيق بـ`ar-EG-u-nu-latn` زي RN: تاريخ `d/M/yyyy` ووقت `HH:mm`.

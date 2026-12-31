@@ -263,6 +263,7 @@ fun ChatScreen(
         d?.complete(pickedFromUri(uri))
     }
 
+    var queuedNote by remember { mutableStateOf<String?>(null) }
     suspend fun sendFromBag(p: BagPayload) {
         if (p.kind == BagKind.scheduled) {
             val at = p.scheduledAt?.let {
@@ -301,7 +302,6 @@ fun ChatScreen(
     var peerTyping by remember { mutableStateOf(false) }
     var lastTypingAt by remember { mutableStateOf(0L) }
     var sendError by remember { mutableStateOf<String?>(null) }
-    var queuedNote by remember { mutableStateOf<String?>(null) }
     var scheduleOpen by remember { mutableStateOf(false) }
     val scheduled = remember { app.wanas.data.ScheduledStore(context.applicationContext) }
     var searchOpen by remember { mutableStateOf(false) }
