@@ -7,8 +7,15 @@ package app.wanas.ui
 object Nav {
     var open: ((String) -> Unit)? = null
 
+    /** تبديل التاب من جوه أي شاشة (RN بيستخدم مسارات `/(tabs)/…`). */
+    var tab: ((Int) -> Unit)? = null
+
     fun to(route: String) {
         open?.invoke(route)
+    }
+
+    fun toTab(index: Int) {
+        tab?.invoke(index)
     }
 }
 

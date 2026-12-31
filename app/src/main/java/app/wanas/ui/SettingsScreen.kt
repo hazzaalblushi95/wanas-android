@@ -73,18 +73,39 @@ private fun SettingsRow(label: String, desc: String, value: Boolean, onChange: (
 object SettingsRoutes {
     const val BACK_TO_TAB = "back"
 
+    /** ترتيب التابات في RN ← ترتيبنا في HomeShell (`TABS`): home · video · councils · chat · profile. */
+    private val RN_TAB_INDEX = mapOf(
+        "/(tabs)/index" to 0,
+        "/(tabs)/home" to 0,
+        "/(tabs)/video" to 1,
+        "/(tabs)/councils" to 2,
+        "/(tabs)/messages" to 3,
+        "/(tabs)/chat" to 3,
+        "/(tabs)/profile" to 4,
+    )
+
+    /** مسارات RN اللي عندنا شاشة تانية بتعمل نفس الشغل. */
+    private val RN_ALIAS = mapOf(
+        "/(tabs)/stories" to "/stories",
+        "/clips" to "tab:1",
+    )
+
+    fun tabIndex(route: String?): Int? = RN_TAB_INDEX[route]
+
     fun target(route: String?): String? = when {
         route == null -> null
-        route == "/(tabs)/profile" -> BACK_TO_TAB
-        route.startsWith("/(tabs)/") -> null
+        RN_TAB_INDEX.containsKey(route) -> BACK_TO_TAB
+        RN_ALIAS.containsKey(route) -> RN_ALIAS[route]
         else -> route.substringBefore("?")
     }
 
     /** المدخل بيودّي لشاشة حقيقية (مش Placeholder) — ولا إجراء حقيقي زي إشعار التجربة. */
     fun works(route: String?, label: String): Boolean {
         val t = target(route)
-        if (t != null) return t == BACK_TO_TAB || Routes.ALL.contains(t)
-        return label == TEST_PUSH_LABEL
+        if (t == null) return label == TEST_PUSH_LABEL
+        if (t == BACK_TO_TAB) return true
+        if (t.startsWith("tab:")) return t.removePrefix("tab:").toIntOrNull() in 0..4
+        return Routes.ALL.contains(t)
     }
 
     const val TEST_PUSH_LABEL = "ابعتلي إشعار تجربة"
@@ -186,7 +207,11 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
                 IndexRow(entry) {
                     val t = SettingsRoutes.target(entry.route)
                     when {
-                        t == SettingsRoutes.BACK_TO_TAB -> onBack()
+                        t == SettingsRoutes.BACK_TO_TAB -> {
+                            val idx = SettingsRoutes.tabIndex(entry.route)
+                            if (idx != null && idx != 4) Nav.toTab(idx) else onBack()
+                        }
+                        t != null && t.startsWith("tab:") -> Nav.toTab(t.removePrefix("tab:").toInt())
                         t != null -> {
                             android.util.Log.i("WanasSettings", "INDEX_OPEN label=${entry.label} route=$t")
                             Nav.to(t)

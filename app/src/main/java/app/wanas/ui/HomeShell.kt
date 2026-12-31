@@ -117,6 +117,8 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var showSettings by remember { mutableStateOf(false) }
     var deepTarget by remember { mutableStateOf(app.wanas.data.DebugRoutes.target.also { app.wanas.data.DebugRoutes.target = null }) }
     androidx.compose.runtime.SideEffect { Nav.open = { deepTarget = it } }
+    // RN: `/(tabs)/councils` … بتتنقل بالتاب مش براوت — بنفس ترتيب TABS
+    androidx.compose.runtime.SideEffect { Nav.tab = { i -> if (i in TABS.indices) selected = i } }
     var pendingUploads by remember { mutableIntStateOf(0) }
     var unread by remember { mutableIntStateOf(0) }
     var unreadChats by remember { mutableIntStateOf(0) }

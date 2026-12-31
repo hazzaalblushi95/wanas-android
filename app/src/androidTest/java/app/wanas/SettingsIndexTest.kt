@@ -41,6 +41,7 @@ class SettingsIndexTest {
     @After
     fun clearNav() {
         Nav.open = null
+        Nav.tab = null
     }
 
     private fun rn(): JSONObject =
@@ -79,14 +80,16 @@ class SettingsIndexTest {
         assertEquals("عدد المداخل زي RN", rn.getInt("entryCount"), entries)
         Log.i(tag, "SETTINGS_INDEX sections=${sections.length()} entries=$entries working=$working dead=$dead")
         assertTrue("الفهرس مش فاضي", entries >= 40)
-        assertTrue("أغلب المداخل بتفتح شاشات حقيقية ($working/$entries) dead=$dead", working >= entries - 4)
+        assertEquals("كل مداخل RN بتفتح حاجة حقيقية ($working/$entries) dead=$dead", entries, working)
         Log.i(tag, "SETTINGS_INDEX ok=true sections=${sections.length()} entries=$entries working=$working")
     }
 
     @Test
     fun aRowInTheScreenOpensItsRoute() {
         val opened = mutableListOf<String>()
+        val tabs = mutableListOf<Int>()
         Nav.open = { opened.add(it) }
+        Nav.tab = { tabs.add(it) }
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val client = SupabaseClient(ctx)
         rule.setContent {
@@ -110,6 +113,12 @@ class SettingsIndexTest {
         rule.waitForIdle()
         Log.i(tag, "SETTINGS_UI opened=${opened.firstOrNull()}")
         assertEquals("المدخل بيفتح شاشته", "/muted-words", opened.firstOrNull())
-        Log.i(tag, "SETTINGS_UI ok=true rows=$shown open=1")
+
+        // «مجالس» في RN راوت تاب — عندنا بيبدّل التاب (٢ = المجالس)
+        rule.onAllNodes(hasContentDescription("مدخل مجالس"))[0].performScrollTo().performClick()
+        rule.waitForIdle()
+        Log.i(tag, "SETTINGS_UI tab=${tabs.firstOrNull()}")
+        assertEquals("«مجالس» بتبدّل على تاب المجالس", 2, tabs.firstOrNull())
+        Log.i(tag, "SETTINGS_UI ok=true rows=$shown open=1 tab=1")
     }
 }
