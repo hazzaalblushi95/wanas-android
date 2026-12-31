@@ -853,7 +853,7 @@ fun TabBadgeDot(count: Int, modifier: Modifier = Modifier) {
             .background(TabBadgeStyle.Purple)
             .border(TabBadgeStyle.BorderDp.dp, TabBadgeStyle.borderColor(c), shape)
             .padding(horizontal = 3.dp)
-            .semantics { contentDescription = "شارة $count" },
+            .semantics(mergeDescendants = true) { contentDescription = "شارة $count" },
         contentAlignment = Alignment.Center,
     ) {
         Text(
