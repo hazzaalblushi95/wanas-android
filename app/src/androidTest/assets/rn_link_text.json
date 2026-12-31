@@ -1,0 +1,36 @@
+{
+  "source": "rn/components/link-text.tsx + rn/components/see-more-text.tsx",
+  "url_regex": "((?:https?:\\/\\/|wanas:\\/\\/|www\\.)[^\\s<>\"'()،؛]+[^\\s<>\"'()،؛.,!?:;])",
+  "url_regex_kotlin": "((?:https?://|wanas://|www\\.)[^\\s<>\"'()،؛]+[^\\s<>\"'()،؛.,!?:;])",
+  "flags": "gi",
+  "samples": [
+    {
+      "text": "شوف اللينك ده https://wanas.surge.sh/post/abc ورأيك؟",
+      "links": [
+        "https://wanas.surge.sh/post/abc"
+      ]
+    },
+    {
+      "text": "افتح wanas://post/abc",
+      "links": [
+        "wanas://post/abc"
+      ]
+    },
+    {
+      "text": "زور www.wanas.app/x. وكمان http://example.com/a?b=1",
+      "links": [
+        "www.wanas.app/x",
+        "http://example.com/a?b=1"
+      ]
+    },
+    {
+      "text": "كلام عادي مفيش لينكات خالص",
+      "links": []
+    }
+  ],
+  "see_more": {
+    "lines": 5,
+    "guess_chars": 220,
+    "label": "عرض المزيد"
+  }
+}

@@ -155,7 +155,8 @@ fun PostCard(
 
         if (post.body.isNotBlank()) {
             Spacer(Modifier.height(10.dp))
-            Text(
+            // بند ٥٤ + ٩٧: نص المنشور بروابط بتتفتح، وأول ٥ سطور + «عرض المزيد» زي RN
+            SeeMoreText(
                 text = post.body,
                 style = MaterialTheme.typography.bodyLarge,
                 color = c.text,

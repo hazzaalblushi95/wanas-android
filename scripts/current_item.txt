@@ -1,2 +1,2 @@
-ITEM=258
-CLASSES=app.wanas.TabBadgesTest
+ITEM=54
+CLASSES=app.wanas.LinkTextTest
