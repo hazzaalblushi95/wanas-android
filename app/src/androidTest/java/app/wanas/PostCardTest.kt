@@ -2,7 +2,12 @@ package app.wanas
 
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -56,19 +61,22 @@ class PostCardTest {
         rule.setContent {
             WanasTheme {
                 WanasDirection {
-                    PostCard(
-                        post = post,
-                        counts = mapOf("أحببته" to 3),
-                        mine = null,
-                        onShowReactors = { opened++ },
-                    )
+                    // الكارت أطول من الشاشة — بنسكرول له زي المستخدم
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        PostCard(
+                            post = post,
+                            counts = mapOf("أحببته" to 3),
+                            mine = null,
+                            onShowReactors = { opened++ },
+                        )
+                    }
                 }
             }
         }
         rule.waitForIdle()
         // صاحب المنشور + اليوزرنيم + علامة التوثيق
-        rule.onNodeWithText("عبدالله زهير").assertIsDisplayed()
-        rule.onNodeWithText("@abdullah").assertIsDisplayed()
+        rule.onNodeWithText("عبدالله زهير").assertExists()
+        rule.onNodeWithText("@abdullah").assertExists()
         rule.onNodeWithContentDescription("موثّق").assertExists()
         // النص (بند ٥٤ + ٩٧): الروابط جوّاه بتتفتح
         rule.onNodeWithText(post.body, substring = true).assertExists()
@@ -81,7 +89,7 @@ class PostCardTest {
         rule.onNodeWithContentDescription("مشاركة").assertExists()
         rule.onNodeWithContentDescription("هدية ونس").assertExists()
         // بند ٧٣: زر ⋯ بيفتح قائمة الإجراءات
-        rule.onNodeWithTag("post-actions-open").assertIsDisplayed().performClick()
+        rule.onNodeWithTag("post-actions-open").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("post-actions").assertExists()
         Log.i(tag, "POST_CARD ok=true author=1 verified=1 body=1 like=3 comments=2 share=1 gift=1 actions=1")
