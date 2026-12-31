@@ -162,17 +162,23 @@ class ReactionPickerTest {
         val barH = node.size.height.toFloat()
         val pad = with(rule.density) { PICKER_PAD_DP.dp.toPx() }
         val itemW = (barW - pad * 2f) / 9f
+        // الانفجار بيعيش ٨٠٠ms، فبنقفل تقدّم الساعة عشان نقيسه قبل ما يختفي
+        rule.mainClock.autoAdvance = false
         rule.onNodeWithTag("reaction-picker").performTouchInput {
             click(Offset(pad + 4 * itemW + itemW / 2f, barH / 2f))
         }
-        rule.waitForIdle()
-        assertEquals("الاختيار من الكبسولة بيوصل للكارت", listOf<String?>("أحببته"), picked)
+        rule.mainClock.advanceTimeBy(120)
         // RN: الكبسولة بتفضل ظاهرة والانفجار بيشتغل ٨٠٠ms وبعدها بتقفل
         val burstNodes = rule.onAllNodesWithTag("reaction-burst").fetchSemanticsNodes().size
         val burstType = rule.onAllNodesWithContentDescription("انفجار تفاعل أحببته").fetchSemanticsNodes().size
-        Log.i(tag, "BURST_WIRED burst=$burstNodes type=$burstType")
+        val capsuleDuringBurst = rule.onAllNodesWithTag("reaction-picker").fetchSemanticsNodes().size
+        Log.i(tag, "BURST_WIRED burst=$burstNodes type=$burstType capsule=$capsuleDuringBurst")
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals("الاختيار من الكبسولة بيوصل للكارت", listOf<String?>("أحببته"), picked)
         assertEquals("انفجار التفاعل ظهر على الكارت", 1, burstNodes)
         assertEquals("الانفجار بنوع التفاعل اللي اتختار", 1, burstType)
+        assertEquals("الكبسولة بتفضل ظاهرة والانفجار شغال (زي RN)", 1, capsuleDuringBurst)
         val closed = runCatching {
             rule.waitUntil(3_000) { rule.onAllNodesWithTag("reaction-picker").fetchSemanticsNodes().isEmpty() }
             true
