@@ -741,7 +741,7 @@ private fun PlaceholderTab(title: String) {
 }
 
 @Composable
-private fun WanasBottomBar(selected: Int, onSelect: (Int) -> Unit, badges: Map<Int, Int> = emptyMap()) {
+fun WanasBottomBar(selected: Int, onSelect: (Int) -> Unit, badges: Map<Int, Int> = emptyMap()) {
     val c = LocalWanasColors.current
     Column(modifier = Modifier.fillMaxWidth().background(c.background)) {
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.border))

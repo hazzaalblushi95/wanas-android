@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -18,6 +19,7 @@ import app.wanas.ui.LightWanas
 import app.wanas.ui.TabBadgeDot
 import app.wanas.ui.TabBadgeStyle
 import app.wanas.ui.WanasDirection
+import app.wanas.ui.WanasBottomBar
 import app.wanas.ui.WanasTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -92,5 +94,25 @@ class TabBadgesTest {
         }
         rule.onNodeWithContentDescription("شارة 12").assertIsDisplayed().assert(hasText("9+"))
         Log.i(tag, "TAB_BADGES_STYLE ok=true color=9B6DE8 size=18 border=2 nine_plus=1")
+    }
+
+    /** الشارة موصولة في الشريط نفسه، مش كومبوننت لوحده: ١٢ رسالة → «9+»، ٣ مجالس → «3»، وصفر = مفيش شارة. */
+    @Test
+    fun theBarShowsTheBadges() {
+        rule.setContent {
+            WanasTheme {
+                WanasDirection {
+                    WanasBottomBar(selected = 3, onSelect = {}, badges = mapOf(1 to 3, 2 to 0, 3 to 12))
+                }
+            }
+        }
+        rule.onNodeWithContentDescription("شارة 12").assertIsDisplayed().assert(hasText("9+"))
+        rule.onNodeWithContentDescription("شارة 3").assertIsDisplayed()
+        assertEquals(
+            "صفر = مفيش شارة مرسومة",
+            0,
+            rule.onAllNodesWithContentDescription("شارة 0").fetchSemanticsNodes().size,
+        )
+        Log.i(tag, "TAB_BADGES_BAR ok=true video=3 messages=9+ hidden=2")
     }
 }
