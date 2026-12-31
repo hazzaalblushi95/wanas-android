@@ -1102,6 +1102,18 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    /** شارات التابات — غرف مجالس جديدة بعد آخر فتح (نفس شرط RN: مش منتهية ومش بتاعتي). */
+    fun newCouncilsSince(seenIso: String): Int {
+        val uid = myUserId() ?: return 0
+        return countRows(BadgeQueries.councils(uid, seenIso))
+    }
+
+    /** شارات التابات — فيديوهات + قصص جديدة بعد آخر فتح، مجموعهم زي RN. */
+    fun newVideosSince(seenIso: String, nowIso: String): Int {
+        val uid = myUserId() ?: return 0
+        return countRows(BadgeQueries.videoPosts(uid, seenIso)) + countRows(BadgeQueries.videoStories(uid, seenIso, nowIso))
+    }
+
     /** لوحة المنشئ — نفس أرقام شاشة creator.tsx بالحرف، كلها من الداتا بيز. */
     fun creatorStats(): CreatorStats? {
         val uid = prefs.getString(KEY_USER, null) ?: return null

@@ -2,6 +2,7 @@ package app.wanas.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
@@ -14,7 +15,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -40,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -122,6 +127,8 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
     var pendingUploads by remember { mutableIntStateOf(0) }
     var unread by remember { mutableIntStateOf(0) }
     var unreadChats by remember { mutableIntStateOf(0) }
+    var badgeCouncils by remember { mutableIntStateOf(0) }
+    var badgeVideo by remember { mutableIntStateOf(0) }
 
     // الرسائل المجدولة بتتبعت والتطبيق شغال — من أي شاشة، مش من المحادثة بس
     LaunchedEffect(Unit) {
@@ -176,8 +183,28 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
         profile = withContext(Dispatchers.IO) { client.profile() }
         loadingProfile = false
         unread = withContext(Dispatchers.IO) { client.unreadNotifications() }
-        unreadChats = withContext(Dispatchers.IO) { client.conversations().sumOf { it.unread } }
+        unreadChats = withContext(Dispatchers.IO) { client.conversations().count { it.unread > 0 } }
         android.util.Log.i("WanasNotifs", "unread=$unread unreadChats=$unreadChats")
+    }
+
+    // شارات التابات (بند ٢٥٨) — نفس `useTabBadges` في RN: كل ٣٠ ثانية، وأول فتح بيبدأ من «دلوقتي».
+    LaunchedEffect(Unit) {
+        while (true) {
+            val uid = client.myUserId()
+            if (uid != null) {
+                val now = java.time.Instant.now().toString()
+                val cSeen = app.wanas.data.TabBadges.seenAt(context, uid, "councils", now)
+                val vSeen = app.wanas.data.TabBadges.seenAt(context, uid, "video", now)
+                val peers = withContext(Dispatchers.IO) { client.conversations().count { it.unread > 0 } }
+                val rooms = withContext(Dispatchers.IO) { client.newCouncilsSince(cSeen) }
+                val vids = withContext(Dispatchers.IO) { client.newVideosSince(vSeen, now) }
+                unreadChats = peers
+                badgeCouncils = rooms
+                badgeVideo = vids
+                android.util.Log.i("WanasBadges", "messages=$peers councils=$rooms video=$vids")
+            }
+            kotlinx.coroutines.delay(30_000)
+        }
     }
 
     Column(
@@ -346,7 +373,21 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
                 PlaceholderTab(TABS[selected].label)
             }
         }
-        WanasBottomBar(selected = selected, onSelect = { selected = it }, badges = mapOf(3 to unreadChats))
+        WanasBottomBar(
+            selected = selected,
+            onSelect = { i ->
+                // نفس RN: فتح تاب فيديو/المجالس بيصفّر شارته
+                if (i == 1 || i == 2) {
+                    val tab = if (i == 1) "video" else "councils"
+                    client.myUserId()?.let { uid ->
+                        app.wanas.data.TabBadges.markSeen(context, uid, tab, java.time.Instant.now().toString())
+                    }
+                    if (i == 1) badgeVideo = 0 else badgeCouncils = 0
+                }
+                selected = i
+            },
+            badges = mapOf(1 to badgeVideo, 2 to badgeCouncils, 3 to unreadChats),
+        )
     }
 }
 
@@ -764,21 +805,10 @@ private fun BottomTab(item: TabItem, selected: Boolean, modifier: Modifier, badg
                     contentDescription = item.label,
                 )
                 if (badge > 0) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .size(15.dp)
-                            .clip(CircleShape)
-                            .background(c.red),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            if (badge > 9) "9+" else badge.toString(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = c.text,
-                            fontSize = 8.sp,
-                        )
-                    }
+                    TabBadgeDot(
+                        count = badge,
+                        modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp),
+                    )
                 }
             }
             Text(
@@ -792,5 +822,46 @@ private fun BottomTab(item: TabItem, selected: Boolean, modifier: Modifier, badg
                 textAlign = TextAlign.Center,
             )
         }
+    }
+}
+
+/**
+ * شكل شارة التاب — نفس ستايل `badge` في `app/(tabs)/_layout.tsx`:
+ * بنفسجي #9B6DE8، ١٨dp، إطار ٢dp أبيض في الفاتح وأسود في الغامق، و«9+» بعد ٩.
+ */
+object TabBadgeStyle {
+    val Purple = Color(0xFF9B6DE8)
+    val SizeDp = 18
+    val RadiusDp = 9
+    val BorderDp = 2
+
+    fun label(n: Int): String = if (n > 9) "9+" else n.toString()
+
+    fun borderColor(c: WanasColors): Color =
+        if (c.background.luminance() < 0.5f) Color(0xFF000000) else Color(0xFFFFFFFF)
+}
+
+@Composable
+fun TabBadgeDot(count: Int, modifier: Modifier = Modifier) {
+    val c = LocalWanasColors.current
+    val shape = RoundedCornerShape(TabBadgeStyle.RadiusDp.dp)
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = TabBadgeStyle.SizeDp.dp)
+            .height(TabBadgeStyle.SizeDp.dp)
+            .clip(shape)
+            .background(TabBadgeStyle.Purple)
+            .border(TabBadgeStyle.BorderDp.dp, TabBadgeStyle.borderColor(c), shape)
+            .padding(horizontal = 3.dp)
+            .semantics { contentDescription = "شارة $count" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = TabBadgeStyle.label(count),
+            color = Color.White,
+            fontSize = 10.sp,
+            fontFamily = Cairo,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }

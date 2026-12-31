@@ -1,2 +1,2 @@
-ITEM=277
-CLASSES=app.wanas.SettingsIndexTest
+ITEM=258
+CLASSES=app.wanas.TabBadgesTest
