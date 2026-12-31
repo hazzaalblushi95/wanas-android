@@ -214,14 +214,8 @@ fun VideoTab(client: SupabaseClient) {
                     )
                 }
                 Spacer(Modifier.height(6.dp))
-                // تصنيفات الفيديو
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                // تصنيفات الفيديو — بند ٤٣: شريط أفقي مشترك (HStrip) بدل سكرول مكتوب هنا
+                HStrip(gap = 8.dp) {
                     CategoryChip("الكل", category == null, "video-cat-all") { category = null }
                     app.wanas.data.VideoFilter.CATEGORIES.forEach { (key, label) ->
                         CategoryChip(label, category == key, "video-cat-" + key) { category = key }

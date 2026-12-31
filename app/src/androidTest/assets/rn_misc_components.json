@@ -1,0 +1,14 @@
+{
+  "source": "rn/components/hidden-notice.tsx · h-strip.tsx",
+  "hidden_notice": {
+    "text": "المحتوى ده اتخبّى لحد مراجعة الإشراف",
+    "sub": "الفحص التلقائي بيشمل المحتوى العام بس. اعرف القواعد.",
+    "icon": "shield",
+    "route": "/community-rules",
+    "radius": 14
+  },
+  "h_strip": {
+    "gap": 10,
+    "padding": 4
+  }
+}

@@ -1,2 +1,2 @@
-ITEM=44
-CLASSES=app.wanas.SmallComponentsTest
+ITEM=46
+CLASSES=app.wanas.MiscComponentsTest

@@ -153,7 +153,11 @@ fun PostCard(
             }
         }
 
-        if (post.body.isNotBlank()) {
+        // بند ٤٦: محتوى اتخبّى بالإشراف -> إشعار «اتخبّى لحد المراجعة» مكان النص
+        if (isHiddenBody(post.body)) {
+            Spacer(Modifier.height(10.dp))
+            HiddenNotice(onOpenRules = { Nav.to("/community-rules") })
+        } else if (post.body.isNotBlank()) {
             Spacer(Modifier.height(10.dp))
             // بند ٥٤ + ٩٧: نص المنشور بروابط بتتفتح، وأول ٥ سطور + «عرض المزيد» زي RN
             SeeMoreText(
