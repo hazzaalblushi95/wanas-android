@@ -202,7 +202,7 @@ fun PostCard(
             // بند ٧٤: زر ⋯ بيفتح قائمة إجراءات المنشور
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .clickable { actionsOpen = true }
                     .semantics { contentDescription = "خيارات المنشور" }

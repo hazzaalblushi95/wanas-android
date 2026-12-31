@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -154,6 +155,7 @@ fun PostActionsContent(
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 modifier = Modifier
+                    .defaultMinSize(minHeight = 44.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(c.goldSoft)
                     .clickable { if (reason.isNotBlank()) onReport(reason.trim()) }
@@ -181,6 +183,7 @@ private fun ActionRow(item: PostActionItem, c: WanasColors) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 44.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable { item.onClick() }
             .padding(horizontal = 10.dp, vertical = 11.dp)
