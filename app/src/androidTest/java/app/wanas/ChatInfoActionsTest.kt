@@ -197,10 +197,11 @@ class ChatInfoActionsTest {
     @Test
     fun thePinnedChipOpensThePinnedList() {
         open()
-        rule.onNode(hasContentDescription("الرسائل المثبتة")).performScrollTo().performClick()
+        // «الرسائل المثبتة» موجودة مرتين: شريحة سريعة وصف — الشريحة بس هي اللي نصّها «المثبتة»
+        rule.onNode(hasContentDescription("الرسائل المثبتة") and hasText("المثبتة")).performScrollTo().performClick()
         rule.waitForIdle()
         val pinned = rule.onAllNodes(hasContentDescription("قايمة الرسائل المثبتة")).fetchSemanticsNodes().size
-        Log.i(tag, "CHAT_INFO_LOCK pinned_section=$pinned")
+        Log.i(tag, "CHAT_INFO_PINNED section=$pinned")
         assertTrue("شريحة «المثبتة» بتفتح قايمة المثبتة", pinned == 1)
         Log.i(tag, "CHAT_INFO_PINNED ok=true pinned=1")
     }
