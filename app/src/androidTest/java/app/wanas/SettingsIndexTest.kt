@@ -51,37 +51,40 @@ class SettingsIndexTest {
         )
 
     @Test
-    fun theIndexIsTheRnOneAndMostOfItOpensRealScreens() {
+    fun theIndexIsTheRnOneAndEveryEntryOpensSomethingReal() {
         val rn = rn()
-        val sections = rn.getJSONArray("sections")
-        assertEquals("عدد الأقسام زي RN", rn.getInt("sectionCount"), SettingsIndex.sections.size)
-        var entries = 0
+        val list = rn.getJSONArray("entries")
+        assertEquals("عدد مداخل RN", rn.getInt("entryCount"), SettingsIndex.entries.size)
+        assertEquals("٢١ مدخل زي RN", 21, SettingsIndex.entries.size)
         var working = 0
         val dead = mutableListOf<String>()
-        for (i in 0 until sections.length()) {
-            val s = sections.getJSONObject(i)
-            val mine = SettingsIndex.sections[i]
-            assertEquals("عنوان القسم $i", s.getString("title"), mine.title)
-            val list = s.getJSONArray("entries")
-            assertEquals("عدد مداخل القسم $i", list.length(), mine.entries.size)
-            for (j in 0 until list.length()) {
-                val e = list.getJSONObject(j)
-                val m = mine.entries[j]
-                assertEquals("عنوان $i/$j", e.getString("label"), m.label)
-                assertEquals("أيقونة $i/$j", e.getString("icon"), m.icon)
-                assertEquals("راوت $i/$j", if (e.isNull("route")) null else e.getString("route"), m.route)
-                assertEquals("شرح $i/$j", if (e.isNull("sub")) null else e.getString("sub"), m.sub)
-                assertEquals("نوع $i/$j", e.getString("kind"), m.kind)
-                assertEquals("متغيّر $i/$j", e.getBoolean("dynamic"), m.dynamic)
-                entries++
-                if (SettingsRoutes.works(m.route, m.label)) working++ else dead.add(m.label)
-            }
+        for (i in 0 until list.length()) {
+            val e = list.getJSONObject(i)
+            val m = SettingsIndex.entries[i]
+            assertEquals("عنوان $i", e.getString("title"), m.title)
+            assertEquals("شرح $i", e.getString("sub"), m.sub)
+            assertEquals("أيقونة $i", e.getString("icon"), m.icon)
+            assertEquals("مسار $i", e.getString("route"), m.route)
+            assertEquals("كلمات بحث $i", e.getString("keys"), m.keys)
+            if (SettingsRoutes.works(m.route, m.title)) working++ else dead.add(m.title)
         }
-        assertEquals("عدد المداخل زي RN", rn.getInt("entryCount"), entries)
-        Log.i(tag, "SETTINGS_INDEX sections=${sections.length()} entries=$entries working=$working dead=$dead")
-        assertTrue("الفهرس مش فاضي", entries >= 40)
-        assertEquals("كل مداخل RN بتفتح حاجة حقيقية ($working/$entries) dead=$dead", entries, working)
-        Log.i(tag, "SETTINGS_INDEX ok=true sections=${sections.length()} entries=$entries working=$working")
+        assertEquals("كل مداخل RN بتفتح شاشة/تاب حقيقي ($working/${list.length()}) dead=$dead", list.length(), working)
+        Log.i(tag, "SETTINGS_INDEX ok=true entries=${list.length()} working=$working")
+    }
+
+    /** البحث: نفس تطبيع RN — «حظر» يلاقي المحظورين، و«privacy» يلاقي الخصوصية والقفل. */
+    @Test
+    fun theSearchFindsByArabicAndEnglishKeys() {
+        val blocked = SettingsIndex.search("حظر").map { it.title }
+        val privacy = SettingsIndex.search("privacy").map { it.title }
+        val none = SettingsIndex.search("xyzzy")
+        Log.i(tag, "SETTINGS_SEARCH ar=$blocked en=$privacy none=${none.size}")
+        assertTrue("«حظر» بيلاقي المحظورين", blocked.contains("المحظورين"))
+        assertTrue("«privacy» بيلاقي الخصوصية والقفل", privacy.contains("الخصوصية والقفل"))
+        assertTrue("كلمة مش موجودة = مفيش نتيجة", none.isEmpty())
+        // التطبيع: «الخصوصيه» بالهاء بدل التاء المربوطة لازم تلاقيها كمان
+        assertTrue("التطبيع بيلقط الهاء", SettingsIndex.search("الخصوصيه").isNotEmpty())
+        Log.i(tag, "SETTINGS_SEARCH ok=true ar=1 en=1 norm=1")
     }
 
     @Test
@@ -97,28 +100,23 @@ class SettingsIndexTest {
         }
         rule.waitForIdle()
 
-        // كل مدخل من الفهرس لازم يكون على الشاشة بنفس نصه
         var shown = 0
-        SettingsIndex.sections.forEach { section ->
-            section.entries.forEach { e ->
-                val n = rule.onAllNodes(hasContentDescription("مدخل " + e.label)).fetchSemanticsNodes().size
-                if (n >= 1) shown++
-            }
+        SettingsIndex.entries.forEach { e ->
+            if (rule.onAllNodes(hasContentDescription("مدخل " + e.title)).fetchSemanticsNodes().size >= 1) shown++
         }
         Log.i(tag, "SETTINGS_UI shown=$shown")
-        assertEquals("كل مداخل RN مرسومة على الشاشة", 48, shown)
+        assertEquals("كل ال٢١ مدخل مرسومين على الشاشة", 21, shown)
 
-        // ضغطة على «كلمات مكتومة» لازم تودّي لراوت الشاشة
         rule.onAllNodes(hasContentDescription("مدخل كلمات مكتومة"))[0].performScrollTo().performClick()
         rule.waitForIdle()
         Log.i(tag, "SETTINGS_UI opened=${opened.firstOrNull()}")
         assertEquals("المدخل بيفتح شاشته", "/muted-words", opened.firstOrNull())
 
-        // «مجالس» في RN راوت تاب — عندنا بيبدّل التاب (٢ = المجالس)
-        rule.onAllNodes(hasContentDescription("مدخل مجالس"))[0].performScrollTo().performClick()
+        // «المحظورين» في RN راوت تاب رسائل — عندنا بيبدّل التاب (٣ = الرسائل)
+        rule.onAllNodes(hasContentDescription("مدخل المحظورين"))[0].performScrollTo().performClick()
         rule.waitForIdle()
         Log.i(tag, "SETTINGS_UI tab=${tabs.firstOrNull()}")
-        assertEquals("«مجالس» بتبدّل على تاب المجالس", 2, tabs.firstOrNull())
+        assertEquals("«المحظورين» بتبدّل على تاب الرسائل", 3, tabs.firstOrNull())
         Log.i(tag, "SETTINGS_UI ok=true rows=$shown open=1 tab=1")
     }
 }

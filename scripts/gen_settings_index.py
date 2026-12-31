@@ -1,112 +1,47 @@
 #!/usr/bin/env python3
-"""بند ٢٧٧: فهرس الإعدادات — مولّد من `rn/app/guide.tsx` بالحرف.
+"""بند ٢٧٧: فهرس شاشات الإعدادات — مولّد من `rn/lib/settings-index.ts` بالحرف.
 
-بيقرا من ملف RN بالترتيب:
-  * عناوين الأقسام   `<Text style={styles.sectionLabel}>…</Text>`
-  * تعليقات الأقسام  `{/* … */}` (RN بيستخدمها لعنوان القسم اللي بعده)
-  * أزرار المفاتيح    `<KeyItem label="…" icon="…" onPress={() => router.push("…")} />`
-  * صفوف القائمة      `<MenuItem icon="…" label="…" onPress={…} />` (بما فيها متعدّد الأسطر)
-  * صفوف المميزات     `{ icon: "…", label: "…", sub: "…", route: "…" }`
-وبيكتب:
+RN عنده `SETTINGS_INDEX` (٢١ مدخل: عنوان · شرح · أيقونة · مسار) + `settings-keys.json`
+(كلمات بحث لكل مسار). الملف ده بيقراهم ويكتب:
   * فيكستشر للاختبار  app/src/androidTest/assets/settings_index_rn.json
   * مصدر كوتلن        app/src/main/java/app/wanas/data/SettingsIndex.kt
-
-الأرقام المتغيّرة في النصوص (`${counts.friends}` …) بتتشال من العنوان وبيتسجّل `dynamic=true`.
 """
 import json
 import pathlib
 import re
 import sys
 
-SRC = pathlib.Path("/workspace/rn/app/guide.tsx")
-rn = SRC.read_text(encoding="utf-8")
+RN = pathlib.Path("/workspace/rn")
+src = (RN / "lib/settings-index.ts").read_text(encoding="utf-8")
+keys = json.loads((RN / "lib/settings-keys.json").read_text(encoding="utf-8"))
 
-EVENT = re.compile(
-    r'<Text style=\{styles\.sectionLabel\}>(?P<sec>[^<]+)</Text>'
-    r'|\{/\*\s*(?P<comment>[^*]+?)\s*\*/\}'
-    r'|<(?P<comp>KeyItem|MenuItem)\b(?P<attrs>[\s\S]*?)/>'
-    r'|\{\s*icon:\s*"(?P<eicon>[^"]*)",\s*label:\s*"(?P<elabel>[^"]*)",\s*sub:\s*"(?P<esub>[^"]*)",\s*route:\s*"(?P<eroute>[^"]*)"\s*\}'
-)
+body = re.search(r"SETTINGS_INDEX: SettingsEntry\[\] = \[([\s\S]*?)\n\];", src)
+if not body:
+    sys.exit("missing SETTINGS_INDEX in RN")
+block = body.group(1)
 
-
-def strip_dynamic(label):
-    dyn = "${" in label
-    plain = re.sub(r"\s*\(\$\{[^}]*\}\)", "", label)
-    plain = re.sub(r"\$\{[^}]*\}", "", plain).strip()
-    return plain, dyn
+ENTRY = re.compile(r'\{\s*title:\s*"((?:[^"\\]|\\.)*)",\s*sub:\s*"((?:[^"\\]|\\.)*)",\s*icon:\s*"([^"]*)",\s*to:\s*"([^"]*)"')
 
 
-def attr(attrs, name):
-    m = re.search(name + r'="([^"]*)"', attrs)
-    if m:
-        return m.group(1)
-    m = re.search(name + r"=\{`([^`]*)`\}", attrs)
-    if m:
-        return m.group(1)
-    m = re.search(name + r'=\{"([^"]*)"\}', attrs)
-    if m:
-        return m.group(1)
-    return None
+def unescape(s):
+    return json.loads('"' + s + '"')
 
 
-sections = []
-current = None
-pending = None
-for m in EVENT.finditer(rn):
-    if m.group("sec"):
-        current = [m.group("sec").strip(), []]
-        sections.append(current)
-        pending = None
-        continue
-    if m.group("comment"):
-        pending = m.group("comment").strip()
-        continue
-    if m.group("comp"):
-        comp, attrs = m.group("comp"), m.group("attrs")
-        label = attr(attrs, "label")
-        if label is None:
-            continue
-        label, dyn = strip_dynamic(label)
-        press = attrs
-        route_m = re.search(r'router\.push\("([^"]*)"\)', press)
-        entry = {
-            "label": label,
-            "icon": attr(attrs, "icon") or "",
-            "route": route_m.group(1) if route_m else None,
-            "sub": None,
-            "kind": "key" if comp == "KeyItem" else "menu",
-            "dynamic": dyn,
-        }
-    elif m.group("elabel") is not None:
-        entry = {
-            "label": m.group("elabel"),
-            "icon": m.group("eicon"),
-            "route": m.group("eroute"),
-            "sub": m.group("esub"),
-            "kind": "extra",
-            "dynamic": False,
-        }
-    else:
-        continue
+entries = []
+for m in ENTRY.finditer(block):
+    title, sub, icon, to = m.group(1), m.group(2), m.group(3), m.group(4)
+    entries.append({
+        "title": unescape(title),
+        "sub": unescape(sub),
+        "icon": icon,
+        "route": to,
+        "keys": keys.get(to, ""),
+    })
 
-    if pending is not None:
-        current = [pending, []]
-        sections.append(current)
-        pending = None
-    if current is None:
-        sys.exit("entry before any section: " + entry["label"])
-    current[1].append(entry)
+if len(entries) != len(keys) and len(entries) < 20:
+    sys.exit("expected ~21 entries, got %d" % len(entries))
 
-if not sections:
-    sys.exit("no sections parsed")
-
-total = sum(len(s[1]) for s in sections)
-out = {
-    "sections": [{"title": t, "entries": e} for t, e in sections],
-    "sectionCount": len(sections),
-    "entryCount": total,
-}
-
+out = {"entries": entries, "entryCount": len(entries), "keyCount": len(keys)}
 dest = pathlib.Path("app/src/androidTest/assets/settings_index_rn.json")
 dest.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
@@ -119,47 +54,64 @@ lines = [
     "package app.wanas.data",
     "",
     "/**",
-    " * فهرس الإعدادات — **ملف مولّد** من `rn/app/guide.tsx` بـ`scripts/gen_settings_index.py`.",
-    " * متعدّلش بالإيد: عدّل المولّد وشغّله تاني، والاختبار بيقارن الناتج بالفيكستشر.",
+    " * فهرس شاشات الإعدادات — **ملف مولّد** من `rn/lib/settings-index.ts` و`rn/lib/settings-keys.json`",
+    " * بـ`scripts/gen_settings_index.py`. متعدّلش بالإيد.",
     " */",
     "data class SettingsEntry(",
-    "    val label: String,",
+    "    val title: String,",
+    "    val sub: String,",
     "    val icon: String,",
-    "    val route: String?,",
-    "    val sub: String?,",
-    "    /** key · menu · extra */",
-    "    val kind: String,",
-    "    /** النص في RN فيه رقم متغيّر (عدد الأصدقاء/المحفوظات…) */",
-    "    val dynamic: Boolean,",
+    "    val route: String,",
+    "    /** كلمات البحث العربية/الإنجليزية من `settings-keys.json` */",
+    "    val keys: String,",
     ")",
     "",
-    "data class SettingsSection(val title: String, val entries: List<SettingsEntry>)",
-    "",
     "object SettingsIndex {",
-    "    val sections: List<SettingsSection> = listOf(",
+    "    val entries: List<SettingsEntry> = listOf(",
 ]
-for title, entries in sections:
-    lines.append("        SettingsSection(")
-    lines.append("            title = " + kq(title) + ",")
-    lines.append("            entries = listOf(")
-    for e in entries:
-        lines.append(
-            "                SettingsEntry("
-            + "label = " + kq(e["label"]) + ", "
-            + "icon = " + kq(e["icon"]) + ", "
-            + "route = " + (kq(e["route"]) if e["route"] else "null") + ", "
-            + "sub = " + (kq(e["sub"]) if e["sub"] else "null") + ", "
-            + "kind = " + kq(e["kind"]) + ", "
-            + "dynamic = " + ("true" if e["dynamic"] else "false")
-            + "),"
-        )
-    lines.append("            ),")
-    lines.append("        ),")
-lines += ["    )", "}", ""]
-
+for e in entries:
+    lines.append(
+        "        SettingsEntry("
+        + "title = " + kq(e["title"]) + ", "
+        + "sub = " + kq(e["sub"]) + ", "
+        + "icon = " + kq(e["icon"]) + ", "
+        + "route = " + kq(e["route"]) + ", "
+        + "keys = " + kq(e["keys"])
+        + "),"
+    )
+lines += [
+    "    )",
+    "",
+    "    /** يشيل التشكيل ويوحّد الألف والياء والتاء المربوطة — نفس `normSearch` في RN. */",
+    "    fun normSearch(input: String): String {",
+    "        val noTashkeel = Regex(\"[\\\\u064B-\\\\u065F\\\\u0670\\\\u0640]\").replace(input.lowercase(), \"\")",
+    "        return noTashkeel",
+    "            .replace(Regex(\"[\\\\u0623\\\\u0625\\\\u0622]\"), \"\\\\u0627\")",
+    "            .replace(Regex(\"\\\\u0649\"), \"\\\\u064A\")",
+    "            .replace(Regex(\"\\\\u0629\"), \"\\\\u0647\")",
+    "            .replace(Regex(\"\\\\s+\"), \" \")",
+    "            .trim()",
+    "    }",
+    "",
+    "    /**",
+    "     * نتيجة البحث: كل كلمة في الاستعلام لازم تكون موجودة في (العنوان · الشرح · الكلمات المفتاحية)،",
+    "     * وبترجع ٨ نتائج بالكتير — نفس `searchSettings` في RN.",
+    "     */",
+    "    fun search(query: String, extra: List<SettingsEntry> = emptyList(), limit: Int = 8): List<SettingsEntry> {",
+    "        val n = normSearch(query)",
+    "        if (n.isEmpty()) return emptyList()",
+    "        val words = n.split(\" \").filter { it.isNotEmpty() }",
+    "        return (extra + entries).filter { e ->",
+    "            val hay = normSearch(e.title + \" \" + e.sub + \" \" + e.keys)",
+    "            words.all { hay.contains(it) }",
+    "        }.take(limit)",
+    "    }",
+    "}",
+    "",
+]
 kot = pathlib.Path("app/src/main/java/app/wanas/data/SettingsIndex.kt")
 kot.write_text("\n".join(lines), encoding="utf-8")
 
-print("sections", len(sections), "entries", total, "→", kot)
-for t, e in sections:
-    print(" ", t, len(e), "|", ", ".join(x["label"] for x in e[:5]))
+print("entries", len(entries), "keys", len(keys), "→", kot)
+for e in entries:
+    print("  ", e["route"], "|", e["title"])

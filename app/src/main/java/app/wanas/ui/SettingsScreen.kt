@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,13 +91,16 @@ object SettingsRoutes {
         "/clips" to "tab:1",
     )
 
-    fun tabIndex(route: String?): Int? = RN_TAB_INDEX[route]
+    fun tabIndex(route: String?): Int? = route?.substringBefore("?")?.let { RN_TAB_INDEX[it] }
 
-    fun target(route: String?): String? = when {
-        route == null -> null
-        RN_TAB_INDEX.containsKey(route) -> BACK_TO_TAB
-        RN_ALIAS.containsKey(route) -> RN_ALIAS[route]
-        else -> route.substringBefore("?")
+    fun target(route: String?): String? {
+        if (route == null) return null
+        val clean = route.substringBefore("?")
+        return when {
+            RN_TAB_INDEX.containsKey(clean) -> BACK_TO_TAB
+            RN_ALIAS.containsKey(clean) -> RN_ALIAS[clean]
+            else -> clean
+        }
     }
 
     /** المدخل بيودّي لشاشة حقيقية (مش Placeholder) — ولا إجراء حقيقي زي إشعار التجربة. */
@@ -112,7 +116,7 @@ object SettingsRoutes {
 }
 
 
-/** صف واحد من فهرس RN: أيقونة (أو إيموجي للمميزات) + العنوان + سهم. */
+/** صف واحد من فهرس RN: أيقونة + العنوان + الشرح + سهم. */
 @Composable
 private fun IndexRow(entry: SettingsEntry, onClick: () -> Unit) {
     val c = LocalWanasColors.current
@@ -123,20 +127,14 @@ private fun IndexRow(entry: SettingsEntry, onClick: () -> Unit) {
             .background(c.surface, RoundedCornerShape(14.dp))
             .clickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 11.dp)
-            .semantics { contentDescription = "مدخل " + entry.label },
+            .semantics { contentDescription = "مدخل " + entry.title },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (entry.kind == "extra") {
-            Text(entry.icon, style = MaterialTheme.typography.bodyMedium)
-        } else {
-            IonIcon(name = entry.icon, size = 18.dp, tint = c.goldText)
-        }
+        IonIcon(name = entry.icon, size = 18.dp, tint = c.goldText)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(entry.label, style = MaterialTheme.typography.bodyMedium, color = c.text)
-            entry.sub?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted)
-            }
+            Text(entry.title, style = MaterialTheme.typography.bodyMedium, color = c.text)
+            Text(entry.sub, style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
         Text("‹", style = MaterialTheme.typography.bodyMedium, color = c.muted)
     }
@@ -198,38 +196,44 @@ fun SettingsScreen(client: SupabaseClient, onBack: () -> Unit) {
             color = c.muted,
         )
         Spacer(Modifier.height(12.dp))
-        // ── فهرس RN كامل (بند ٢٧٧) — نفس الأقسام والترتيب والنصوص ──
-        SettingsIndex.sections.forEach { section ->
-            Spacer(Modifier.height(10.dp))
-            Text(section.title, style = MaterialTheme.typography.labelLarge, color = c.muted)
-            Spacer(Modifier.height(4.dp))
-            section.entries.forEach { entry ->
-                IndexRow(entry) {
-                    val t = SettingsRoutes.target(entry.route)
-                    when {
-                        t == SettingsRoutes.BACK_TO_TAB -> {
-                            val idx = SettingsRoutes.tabIndex(entry.route)
-                            if (idx != null && idx != 4) Nav.toTab(idx) else onBack()
-                        }
-                        t != null && t.startsWith("tab:") -> Nav.toTab(t.removePrefix("tab:").toInt())
-                        t != null -> {
-                            android.util.Log.i("WanasSettings", "INDEX_OPEN label=${entry.label} route=$t")
-                            Nav.to(t)
-                        }
-                        entry.label == SettingsRoutes.TEST_PUSH_LABEL -> scope.launch {
-                            note = ""
-                            val st = withContext(Dispatchers.IO) { client.pushDispatchStatus(8) }
-                            note = if (st == "sent") "اتبعت، هيوصلك في دقيقة تقريبًا" else "حالة إشعار التجربة: $st"
-                            android.util.Log.i("WanasSettings", "TEST_PUSH status=$st")
-                        }
-                        else -> android.util.Log.i(
-                            "WanasSettings",
-                            "INDEX_NO_ROUTE label=${entry.label} route=${entry.route}",
-                        )
-                    }
+        // ── فهرس شاشات الإعدادات (بند ٢٧٧) — ٢١ مدخل من `rn/lib/settings-index.ts` ──
+        var query by remember { mutableStateOf("") }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            singleLine = true,
+            placeholder = { Text("ابحث في الإعدادات", color = c.muted) },
+            textStyle = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = "ابحث في الإعدادات" },
+        )
+        val hits = SettingsIndex.search(query)
+        fun open(route: String) {
+            val t = SettingsRoutes.target(route)
+            when {
+                t == SettingsRoutes.BACK_TO_TAB -> {
+                    val idx = SettingsRoutes.tabIndex(route)
+                    if (idx != null && idx != 4) Nav.toTab(idx) else onBack()
+                }
+                t != null && t.startsWith("tab:") -> Nav.toTab(t.removePrefix("tab:").toInt())
+                t != null -> {
+                    android.util.Log.i("WanasSettings", "INDEX_OPEN route=$t")
+                    Nav.to(t)
                 }
             }
         }
+        if (query.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            if (hits.isEmpty()) {
+                Text("مفيش نتيجة", style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+            hits.forEach { e -> IndexRow(e) { query = ""; open(e.route) } }
+            Spacer(Modifier.height(10.dp))
+        }
+        Text("الإعدادات", style = MaterialTheme.typography.labelLarge, color = c.muted)
+        Spacer(Modifier.height(4.dp))
+        SettingsIndex.entries.forEach { entry -> IndexRow(entry) { open(entry.route) } }
         Spacer(Modifier.height(14.dp))
         Text("الخصوصية والأمان", style = MaterialTheme.typography.labelLarge, color = c.muted)
         Spacer(Modifier.height(6.dp))
