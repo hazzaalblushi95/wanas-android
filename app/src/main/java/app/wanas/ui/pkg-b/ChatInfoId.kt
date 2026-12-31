@@ -79,6 +79,8 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
     var receipts by remember(peerId) { mutableStateOf(chatPrefs.readReceipts(prefsPeer) ?: true) }
     var restricted by remember(peerId) { mutableStateOf(chatPrefs.restricted(prefsPeer)) }
     var autoSave by remember(peerId) { mutableStateOf(chatPrefs.autoSaveMedia(prefsPeer)) }
+    val lockStore = remember { app.wanas.data.ChatLockStore(ctx.applicationContext) }
+    var locked by remember(peerId) { mutableStateOf(lockStore.isLocked(prefsPeer)) }
     var sharedType by remember { mutableStateOf<String?>(null) }
     var nickname by remember(peerId) { mutableStateOf(chatPrefs.nickname(prefsPeer)) }
     var nickDraft by remember(peerId) { mutableStateOf(chatPrefs.nickname(prefsPeer) ?: "") }
@@ -223,6 +225,7 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                         Nav.to("/call/" + prefsPeer)
                         android.util.Log.i("WanasChatB", "CHAT_INFO_ACTION video peer=" + peerId)
                     }
+                    QuickChip("المثبتة", "الرسائل المثبتة") { sharedType = "pinned" }
                     QuickChip(if (muted) "مكتوم" else "كتم", if (muted) "إلغاء كتم المحادثة" else "كتم المحادثة") {
                         val target = !muted
                         muted = target
@@ -351,6 +354,15 @@ fun ChatInfoIdScreen(client: SupabaseClient, onBack: () -> Unit, arg: String? = 
                     autoSave = !autoSave
                     chatPrefs.setAutoSaveMedia(prefsPeer, autoSave)
                     android.util.Log.i("WanasChatB", "CHAT_INFO_AUTOSAVE on=" + autoSave)
+                }
+                ToggleRow(
+                    "قفل المحادثة بالبصمة",
+                    "بتحتاج تحقق الجهاز قبل فتح الرسائل",
+                    locked,
+                ) {
+                    locked = !locked
+                    lockStore.setLocked(prefsPeer, locked)
+                    android.util.Log.i("WanasChatB", "CHAT_INFO_LOCK locked=" + locked)
                 }
                 ToggleRow(
                     "تقييد",

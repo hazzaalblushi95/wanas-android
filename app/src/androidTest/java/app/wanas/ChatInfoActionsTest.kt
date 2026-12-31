@@ -193,6 +193,28 @@ class ChatInfoActionsTest {
 
     /** «تلوين»: بيتحفظ على المحادثة، والخلفية بقت بتقرا منه بنفس شفافية RN. */
     /** الخصوصية: المفاتيح بتتحفظ، و«تقييد» بيطبّق الباقة زي RN، والقرار اللي المحادثة بتقراه صح. */
+    /** «المثبتة» و«قفل المحادثة بالبصمة» — آخر صفين من الشاشة زي RN. */
+    @Test
+    fun thePinnedChipAndTheLockToggleWork() {
+        open()
+        rule.onNode(hasContentDescription("الرسائل المثبتة")).performScrollTo().performClick()
+        rule.waitForIdle()
+        val pinned = rule.onAllNodes(hasContentDescription("قايمة الرسائل المثبتة")).fetchSemanticsNodes().size
+        rule.onNode(hasContentDescription("إغلاق القايمة")).performScrollTo().performClick()
+        rule.waitForIdle()
+
+        val lockStore = app.wanas.data.ChatLockStore(ctx.applicationContext)
+        val before = lockStore.isLocked(peer)
+        rule.onNode(hasContentDescription("قفل المحادثة بالبصمة")).performScrollTo().performClick()
+        rule.waitForIdle()
+        val after = lockStore.isLocked(peer)
+        lockStore.setLocked(peer, false)
+        Log.i(tag, "CHAT_INFO_LOCK pinned_section=$pinned before=$before after=$after")
+        assertTrue("شريحة «المثبتة» بتفتح قايمة المثبتة", pinned == 1)
+        assertTrue("مفتاح القفل بيقلب الحالة", after != before)
+        Log.i(tag, "CHAT_INFO_LOCK ok=true pinned=1 toggled=1")
+    }
+
     @Test
     fun thePrivacyTogglesAndTheRestrictedPreset() {
         open()
