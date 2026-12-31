@@ -71,7 +71,8 @@ class LanguageListTest {
             rule.onAllNodesWithTag("language-en").fetchSemanticsNodes().size +
             rule.onAllNodesWithTag("language-fr").fetchSemanticsNodes().size +
             rule.onAllNodesWithTag("language-de").fetchSemanticsNodes().size)
-        rule.onNodeWithTag("language-check-ar").assertExists()
+        // الصف clickable بيدمج الأولاد، فعلامة ✓ بتتلقى في الشجرة غير المدمجة
+        rule.onNodeWithTag("language-check-ar", useUnmergedTree = true).assertExists()
         rule.onNodeWithTag("language-en").assertIsDisplayed()
         rule.onNodeWithTag("language-en").performClick()
         assertEquals("الضغط بيرجّع الكود", "en", picked)
