@@ -114,7 +114,7 @@ fun LinkifyText(
         style = style,
         color = color ?: c.text,
         maxLines = maxLines,
-        onTextLayout = onTextLayout,
+        onTextLayout = { r -> onTextLayout?.invoke(r) },
     )
 }
 
