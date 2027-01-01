@@ -97,12 +97,13 @@ class LaunchScreenTest {
         val root = rule.onAllNodesWithTag("launch-screen").fetchSemanticsNodes().size
         val logo = rule.onAllNodesWithTag("launch-logo").fetchSemanticsNodes().size
         val nodes = rule.onAllNodesWithTag("launch-logo").fetchSemanticsNodes()
-        val w = if (nodes.isEmpty()) 0f else nodes[0].size.width
-        val h = if (nodes.isEmpty()) 0f else nodes[0].size.height
+        val wPx = if (nodes.isEmpty()) 0 else nodes[0].size.width
+        val hPx = if (nodes.isEmpty()) 0 else nodes[0].size.height
         val density = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
             .targetContext.resources.displayMetrics.density
-        val side = w / density
-        val ok = root == 1 && logo == 1 && Math.abs(side - 108f) < 1.5f && Math.abs(h / density - 108f) < 1.5f
+        val side = wPx / density
+        val sideH = hPx / density
+        val ok = root == 1 && logo == 1 && Math.abs(side - 108f) < 1.5f && Math.abs(sideH - 108f) < 1.5f
         Log.i(tag, "LAUNCH_LOGO ok=$ok root=$root logo=$logo side=${"%.1f".format(side)}")
         assertEquals(1, root)
         assertEquals(1, logo)
