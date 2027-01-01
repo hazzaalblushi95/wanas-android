@@ -215,6 +215,11 @@ private fun LiveRoom(
     var draft by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
+    // بند ٥٥: ضيوف اللايف — صفوف + أسماء + مشاهدين + مفاتيح
+    var guestRows by remember { mutableStateOf<List<GuestRow>>(emptyList()) }
+    var guestNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var guestViewers by remember { mutableStateOf<List<String>>(emptyList()) }
+    var guestFlags by remember { mutableStateOf(GuestFlags()) }
 
     val isHost = (session?.hostId != null && session?.hostId == me) || isHostFresh
     val askCam = rememberMediaPermission(camera = isHost) { granted ->
@@ -268,6 +273,33 @@ private fun LiveRoom(
             path.isNullOrBlank() -> null
             path.startsWith("http") -> path
             else -> withContext(Dispatchers.IO) { client.signedMedia(listOf(path))[path] }
+        }
+    }
+
+    // الضيوف كل ٥ ثواني زي RN (والمشاهدين للمضيف بس، بحد ٤٥ ثانية)
+    LaunchedEffect(sessionId, isHost) {
+        while (true) {
+            val r = withContext(Dispatchers.IO) { api.guests(sessionId) }
+            guestRows = r
+            if (isHost) {
+                val v = withContext(Dispatchers.IO) { api.viewers(sessionId) }
+                guestViewers = v
+                guestNames = withContext(Dispatchers.IO) { api.names(v + r.map { it.userId }) }
+            }
+            delay(LiveGuestsRules.POLL_MS)
+        }
+    }
+
+    fun guestAction(fn: String, extra: org.json.JSONObject = org.json.JSONObject(), syncTarget: String? = null) {
+        scope.launch {
+            val (ok, msg) = withContext(Dispatchers.IO) { api.guestCall(fn, sessionId, extra) }
+            if (!ok) {
+                note = msg
+            } else {
+                if (syncTarget != null) withContext(Dispatchers.IO) { api.voiceSync(sessionId, syncTarget) }
+                guestRows = withContext(Dispatchers.IO) { api.guests(sessionId) }
+                android.util.Log.i("WanasLive", "LIVE_GUEST fn=" + fn + " ok=true rows=" + guestRows.size)
+            }
         }
     }
 
@@ -362,6 +394,33 @@ private fun LiveRoom(
                 )
             }
         }
+
+        // شريط الضيوف (بند ٥٥) فوق الفيديو
+        LiveGuestsBar(
+            rows = guestRows,
+            names = guestNames,
+            viewers = guestViewers,
+            me = me,
+            host = isHost,
+            flags = guestFlags,
+            onRequest = { guestAction("live_guest_request") },
+            onCancelMine = { guestAction("live_guest_end") },
+            onInvite = { u -> guestAction("live_guest_invite", org.json.JSONObject().put("p_user", u)) },
+            onEndGuest = { u ->
+                guestAction("live_guest_end", org.json.JSONObject().put("p_user", u), syncTarget = u)
+            },
+            onMuteGuest = { u, m ->
+                guestAction("live_guest_mute", org.json.JSONObject().put("p_user", u).put("p_muted", m), syncTarget = u)
+            },
+            onRespond = { accept ->
+                guestAction("live_guest_respond", org.json.JSONObject().put("p_accept", accept))
+            },
+            onToggleGuests = {
+                val next = !guestFlags.guests
+                guestFlags = guestFlags.copy(guests = next)
+                scope.launch { withContext(Dispatchers.IO) { api.setGuestsFlag(sessionId, next) } }
+            },
+        )
 
         // الفيديو
         Box(

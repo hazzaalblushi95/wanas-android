@@ -221,6 +221,79 @@ internal class LiveApi(private val ctx: Context) {
         return if (code in 200..299) true to null else false to err(code, text)
     }
 
+    // ---------------------------------------------------------------- ضيوف اللايف (بند ٥٥)
+
+    /** صفوف live_guests للحالات الشغالة بس — نفس استعلام RN بالحرف. */
+    fun guests(sessionId: String): List<GuestRow> {
+        val (code, text) = req(
+            "GET",
+            "/rest/v1/live_guests?select=user_id,status,muted_by_host&session_id=eq.$sessionId" +
+                "&status=in.(requested,invited,live)&limit=50",
+        )
+        if (code != 200) return emptyList()
+        val a = try { JSONArray(text) } catch (e: Exception) { JSONArray() }
+        val out = ArrayList<GuestRow>()
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            val uid = o.optString("user_id")
+            if (uid.isEmpty()) continue
+            out.add(GuestRow(uid, o.optString("status"), o.optBoolean("muted_by_host", false)))
+        }
+        return out
+    }
+
+    /** المشاهدين اللي لسه موجودين — RN بياخد آخر ٤٥ ثانية بس. */
+    fun viewers(sessionId: String): List<String> {
+        val (code, text) = req(
+            "GET",
+            "/rest/v1/live_viewers?select=user_id,last_seen&session_id=eq.$sessionId&left_at=is.null&limit=200",
+        )
+        if (code != 200) return emptyList()
+        val a = try { JSONArray(text) } catch (e: Exception) { JSONArray() }
+        val out = ArrayList<String>()
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            val uid = o.optString("user_id")
+            val seen = o.optString("last_seen")
+            if (uid.isNotEmpty() && LiveGuestsRules.viewerAlive(seen)) out.add(uid)
+        }
+        return out
+    }
+
+    /** أسماء الضيوف/المشاهدين من profiles. */
+    fun names(ids: List<String>): Map<String, String> = profiles(ids).mapValues { it.value.first }
+
+    fun guestCall(fn: String, sessionId: String, extra: JSONObject = JSONObject()): Pair<Boolean, String?> {
+        val body = JSONObject().put("p_id", sessionId)
+        val keys = extra.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            body.put(k, extra.get(k))
+        }
+        val (code, text) = rpc(fn, body)
+        if (code in 200..299) return true to null
+        val msg = try { JSONObject(text).optString("message") } catch (e: Exception) { "" }
+        return false to LiveGuestsRules.guestError(msg)
+    }
+
+    /**
+     * كتم الضيف على سيرفر LiveKit — نفس `voice-token action=sync` في RN.
+     * بنستدعي الدالة الموجودة زي ما هي، من غير أي تعديل عليها، والخطأ بيتبلع زي RN.
+     */
+    fun voiceSync(sessionId: String, target: String) {
+        val body = JSONObject()
+            .put("kind", "live")
+            .put("id", sessionId)
+            .put("action", "sync")
+            .put("target", target)
+        runCatching { req("POST", "/functions/v1/voice-token", body) }
+    }
+
+    fun setGuestsFlag(sessionId: String, guests: Boolean): Boolean {
+        val (code, _) = rpc("live_settings", JSONObject().put("p_id", sessionId).put("p_guests", guests))
+        return code in 200..299
+    }
+
     /** بند ٥٧: إنهاء البث — نفس `end_live` في RN (المضيف بس). */
     fun endLive(sessionId: String): Pair<Boolean, String?> {
         val (code, body) = rpc("end_live", JSONObject().put("p_id", sessionId))
