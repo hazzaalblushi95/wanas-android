@@ -79,16 +79,18 @@ class ModNoticeTest {
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        val dated = ModNoticeRules.banLine(ModBan(until = null, permanent = false), cal.timeInMillis)
+        val iso = "2027-01-05T14:30:00Z"
+        val dated = ModNoticeRules.banLine(ModBan(until = iso, permanent = false))
         val formatted = ModNoticeRules.formatArDate(cal.timeInMillis)
+        val expectedDated = ModNoticeRules.BAN_UNTIL + ModNoticeRules.formatArDate(ModNoticeRules.parseIso(iso)!!)
         val ok = permanent == ModNoticeRules.BAN_PERMANENT &&
             noDate == ModNoticeRules.BAN_PERMANENT &&
             formatted == "5 يناير، 14:30" &&
-            dated == ModNoticeRules.BAN_UNTIL + "5 يناير، 14:30"
+            dated == expectedDated
         Log.i(tag, "MODNOTICE_BAN ok=$ok permanent=$permanent formatted=$formatted dated=$dated")
         assertEquals(ModNoticeRules.BAN_PERMANENT, permanent)
         assertEquals("5 يناير، 14:30", formatted)
-        assertEquals(ModNoticeRules.BAN_UNTIL + "5 يناير، 14:30", dated)
+        assertEquals(expectedDated, dated)
     }
 
     @Test
@@ -141,8 +143,8 @@ class ModNoticeTest {
         }
         rule.waitForIdle()
         val banner = rule.onAllNodesWithTag("modnotice-banner").fetchSemanticsNodes().size
-        val title = rule.onAllNodesWithTag("modnotice-banner-title").fetchSemanticsNodes().size
-        val sub = rule.onAllNodesWithTag("modnotice-banner-sub").fetchSemanticsNodes().size
+        val title = rule.onAllNodesWithTag("modnotice-banner-title", useUnmergedTree = true).fetchSemanticsNodes().size
+        val sub = rule.onAllNodesWithTag("modnotice-banner-sub", useUnmergedTree = true).fetchSemanticsNodes().size
         val ok = banner == 1 && title == 1 && sub == 1
         Log.i(tag, "MODNOTICE_BANNER ok=$ok banner=$banner title=$title sub=$sub")
         assertEquals(1, banner)
