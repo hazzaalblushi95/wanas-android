@@ -2913,7 +2913,23 @@ class SupabaseClient(context: Context) {
             out[path] = "${WanasConfig.SUPABASE_URL}/functions/v1/media-sign?r=" +
                 java.net.URLEncoder.encode(ref, "UTF-8").replace("%2F", "/")
         }
-        dm.filter { !moved.containsKey(it) }.forEach { ref ->
+        // الأول: نجرب توقيع الـdm-media **بدفعات** عبر media-sign (نداء واحد لكل دفعة).
+        // لو الدالة مش بتعرف توقّع الـbucket ده، بنرجع لنداء لكل صورة — نفس السلوك القديم بالظبط.
+        val dmPending = dm.filter { !moved.containsKey(it) }
+        if (dmPending.isNotEmpty()) {
+            val batched = try {
+                signMedia(token, dmPending)
+            } catch (e: Exception) {
+                emptyMap()
+            }
+            batched.forEach { (path, url) -> out[path] = url }
+            val got = dmPending.count { out.containsKey(it) }
+            android.util.Log.i(
+                "WanasMedia",
+                "dm_batch want=" + dmPending.size + " got=" + got + " calls=" + signCalls,
+            )
+        }
+        dmPending.filter { !out.containsKey(it) }.forEach { ref ->
             val path = ref.removePrefix("dm-media/")
             try {
                 val request = Request.Builder()
@@ -2923,6 +2939,7 @@ class SupabaseClient(context: Context) {
                     .addHeader("Content-Type", "application/json")
                     .post(JSONObject().put("expiresIn", 21600).toString().toRequestBody(JSON))
                     .build()
+                signCalls++
                 http.newCall(request).execute().use { r ->
                     val body = r.body?.string().orEmpty()
                     if (r.isSuccessful) {
@@ -2982,6 +2999,7 @@ class SupabaseClient(context: Context) {
                 .addHeader("Content-Type", "application/json")
                 .post(payload.toRequestBody(JSON))
                 .build()
+            signCalls++
             http.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 netLog("signMedia", "http ${response.code}")
@@ -3002,6 +3020,7 @@ class SupabaseClient(context: Context) {
         val list = paths.joinToString(",") {
             java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20")
         }
+        signCalls++
         val body = authedGet("/rest/v1/media_map?select=old_path,b2_ref&old_path=in.($list)") ?: return emptyMap()
         return try {
             val arr = JSONArray(body)
@@ -3020,6 +3039,15 @@ class SupabaseClient(context: Context) {
         }
     }
 
+
+    /** عدّاد نداءات التوقيع الفعلية — الاختبار بيقيس عليه «كام نداء» مش «كام صورة». */
+    @Volatile
+    var signCalls: Int = 0
+        private set
+
+    fun resetSignCalls() {
+        signCalls = 0
+    }
 
     val userId: String? get() = prefs.getString(KEY_USER, null)
 

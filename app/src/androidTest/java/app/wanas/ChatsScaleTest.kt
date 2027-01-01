@@ -94,6 +94,44 @@ class ChatsScaleTest {
         }
     }
 
+    /**
+     * السيناريو الوحش: الصفوف الظاهرة كلها `dm-media/` — كام نداء توقيع فعلي وكام مللي؟
+     * قبل التجميع كان نداء لكل صورة. المسارات حقيقية ومقروءة من رسايل QA (قراءة بس).
+     */
+    @Test
+    fun theDmMediaSigningIsMeasured() {
+        val client = client()
+        val token = client.accessToken ?: ""
+        val (code, body) = get(
+            token,
+            "/rest/v1/direct_messages?select=media_url&media_url=like.dm-media/*&limit=40",
+        )
+        val paths = runCatching {
+            val arr = JSONArray(body)
+            (0 until arr.length()).mapNotNull {
+                arr.optJSONObject(it)?.optString("media_url")?.ifEmpty { null }
+            }.filter { it.startsWith("dm-media/") }.distinct()
+        }.getOrDefault(emptyList())
+        Log.i(tag, "DM_PATHS code=$code n=${paths.size}")
+        if (paths.isEmpty()) {
+            Log.i(tag, "DM_SIGN skip=no_dm_media_paths")
+            return
+        }
+        TabCache.clear()
+        client.resetSignCalls()
+        val t0 = now()
+        val signed = client.signCached(paths)
+        val ms = msSince(t0)
+        val calls = client.signCalls
+        Log.i(tag, "DM_SIGN ok=true n=${paths.size} signed=${signed.size} calls=$calls ms=$ms")
+
+        client.resetSignCalls()
+        val t1 = now()
+        client.signCached(paths)
+        val warmMs = msSince(t1)
+        Log.i(tag, "DM_SIGN_WARM ok=true calls=${client.signCalls} ms=$warmMs")
+    }
+
     @Test
     fun theChatsListAtRealSizeIsMeasured() {
         val client = client()
