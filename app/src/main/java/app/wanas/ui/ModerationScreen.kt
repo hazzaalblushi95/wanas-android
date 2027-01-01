@@ -209,26 +209,24 @@ fun ModerationScreen(client: SupabaseClient, onBack: () -> Unit) {
                             if (auto.isEmpty()) {
                                 Text("مفيش حالات إشراف تلقائي مفتوحة.", style = MaterialTheme.typography.bodySmall, color = c.muted)
                             }
+                            // بند ٦٣: كارت الحالة الكامل (معاينة مموّهة + قرار) بدل السطر المختصر
+                            var busyCase by remember { mutableStateOf<String?>(null) }
                             auto.forEach { m ->
-                                Column(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .background(c.surface, RoundedCornerShape(16.dp))
-                                        .padding(12.dp),
-                                ) {
-                                    Text(
-                                        (m.category ?: m.kind ?: "حالة") + " · " + (m.state ?: "—"),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = c.text,
-                                    )
-                                    if (m.appealState == "pending") {
-                                        Text(
-                                            "فيه اعتراض: " + (m.appealText ?: ""),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = c.goldText,
-                                        )
-                                    }
-                                }
+                                ModCaseCardWithMedia(
+                                    c = m,
+                                    name = (m.authorId ?: "—").take(8),
+                                    load = { withContext(Dispatchers.IO) { client.modCasePreview(m.id) } },
+                                    busy = busyCase == m.id,
+                                    onDecide = { action ->
+                                        busyCase = m.id
+                                        scope.launch {
+                                            val ok = withContext(Dispatchers.IO) { client.modDecide(m.id, action) }
+                                            busyCase = null
+                                            note = if (ok) "تم القرار: " + action else "مش تم، جرّب تاني."
+                                            if (ok) load()
+                                        }
+                                    },
+                                )
                             }
                         }
                         "verify" -> {

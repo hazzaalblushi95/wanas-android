@@ -46,6 +46,12 @@ data class ModCase(
     val createdAt: String?,
 )
 
+/** ميديا معاينة حالة الإشراف. */
+data class ModCaseMedia(val url: String, val type: String)
+
+/** معاينة الحالة: نص + ميديا (بند ٦٣). */
+data class ModCasePreview(val text: String?, val media: List<ModCaseMedia>)
+
 /** طلب توثيق — verification_requests. */
 data class VerificationRequest(
     val id: String,

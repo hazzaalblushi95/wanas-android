@@ -1,2 +1,2 @@
-ITEM=62
-CLASSES=app.wanas.MfaGateTest
+ITEM=63
+CLASSES=app.wanas.ModCaseCardTest

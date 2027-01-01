@@ -1592,6 +1592,40 @@ class SupabaseClient(context: Context) {
         return out
     }
 
+    /** معاينة مموّهة لحالة إشراف تلقائي — RPC mod_case_preview (بند ٦٣). */
+    fun modCasePreview(caseId: String): ModCasePreview? {
+        val payload = JSONObject().put("p_case", caseId).toString()
+        val (code, body) = authedSend("POST", "/rest/v1/rpc/mod_case_preview", payload)
+        if (code !in 200..299) {
+            android.util.Log.i("WanasMod", "MOD_CASE_PREVIEW err=$code")
+            return null
+        }
+        return try {
+            val o = JSONObject(body)
+            val media = ArrayList<ModCaseMedia>()
+            val arr = o.optJSONArray("media")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val m = arr.optJSONObject(i) ?: continue
+                    val url = m.optString("url")
+                    if (url.isEmpty()) continue
+                    media += ModCaseMedia(url = url, type = m.optString("type").ifEmpty { "image" })
+                }
+            }
+            ModCasePreview(text = o.optString("text").takeIf { it.isNotEmpty() && it != "null" }, media = media)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** قرار إشراف على الحالة — RPC mod_decide (restore / uphold / unban). */
+    fun modDecide(caseId: String, action: String): Boolean {
+        val payload = JSONObject().put("p_case", caseId).put("p_action", action).toString()
+        val (code, body) = authedSend("POST", "/rest/v1/rpc/mod_decide", payload)
+        android.util.Log.i("WanasMod", "MOD_DECIDE action=$action code=$code")
+        return code in 200..299 && !body.contains("error")
+    }
+
     fun verificationRequests(): List<VerificationRequest> {
         val body = authedGet(
             "/rest/v1/verification_requests?select=id,user_id,reason,link_url,created_at&status=eq.pending" +
