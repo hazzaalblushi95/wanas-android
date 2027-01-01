@@ -171,6 +171,7 @@ private fun mediaUrl(path: String): String =
     else app.wanas.data.WanasConfig.SUPABASE_URL + "/storage/v1/object/public/" + path.trimStart('/')
 
 /** نسخة تتنده من الشاشة لما الميديا بتتجاب من السيرفر. */
+@Composable
 fun ModCaseCardWithMedia(
     c: ModCase,
     name: String,
