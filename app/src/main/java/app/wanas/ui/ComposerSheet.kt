@@ -32,11 +32,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import app.wanas.data.StoryEffects
 import app.wanas.data.toMusicJson
 import app.wanas.ui.icons.IonIcon
 import androidx.compose.ui.Modifier
@@ -81,6 +83,9 @@ fun ComposerSheet(
     // «بيحس إنه …» — نفس feelings-sheet في RN
     var feeling by remember { mutableStateOf<String?>(null) }
     var feelingsOpen by remember { mutableStateOf(false) }
+    // فلتر الميديا — نفس media-filters في RN (المعاينة بـfx-canvas)
+    var mediaFilter by remember { mutableStateOf("") }
+    var filterStrength by remember { mutableFloatStateOf(1f) }
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
@@ -275,6 +280,8 @@ fun ComposerSheet(
                                         itemId,
                                         remix = remixOf?.let { app.wanas.data.Remix.music(it, remixHandle) },
                                         track = music?.toMusicJson(),
+                                        filter = mediaFilter.ifEmpty { null },
+                                        strength = filterStrength,
                                     )
                                     // الرفع في الخلفية بياخد الطابور لو المستخدم قفل التطبيق
                                     app.wanas.data.UploadScheduler.schedule(context)
@@ -311,6 +318,26 @@ fun ComposerSheet(
                         color = c.background,
                     )
                 }
+            }
+            // فلتر الميديا لصورة واحدة — معاينة حقيقية بالمؤثّر
+            val firstImage = picked.firstOrNull()
+                ?.takeIf { (context.contentResolver.getType(it) ?: "").startsWith("image") }
+            if (firstImage != null && picked.size == 1) {
+                val bmp = remember(firstImage) {
+                    runCatching {
+                        context.contentResolver.openInputStream(firstImage)?.use {
+                            android.graphics.BitmapFactory.decodeStream(it)
+                        }
+                    }.getOrNull()
+                }
+                Spacer(Modifier.height(10.dp))
+                MediaFilterStrip(
+                    bitmap = bmp,
+                    selected = mediaFilter.ifEmpty { StoryEffects.EFFECTS.first().key },
+                    strength = filterStrength,
+                    onSelect = { mediaFilter = it },
+                    onStrength = { filterStrength = it },
+                )
             }
             Spacer(Modifier.height(10.dp))
             // الموسيقى: زر «موسيقى» + الشريط المختار (زي RN)

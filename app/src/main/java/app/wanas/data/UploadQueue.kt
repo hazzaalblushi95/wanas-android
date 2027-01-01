@@ -114,6 +114,9 @@ object UploadQueue {
         remix: JSONObject? = null,
         /** المقطع الموسيقي المختار (id,title,artist,preview,artwork) — نفس posts.music في RN. */
         track: JSONObject? = null,
+        /** فلتر الميديا وقوته — نفس `filter`/`strength` في posts.music عند RN. */
+        filter: String? = null,
+        strength: Float = 1f,
         /** بند ٢٣: ناس معيّنين + وقت الاختفاء — بيتنفذوا وقت النشر. */
         audience: List<String> = emptyList(),
         expiresAt: String? = null,
@@ -159,6 +162,8 @@ object UploadQueue {
                     .put("media", mediaArr)
                     .put("remix", remix ?: JSONObject.NULL)
                     .put("track", track ?: JSONObject.NULL)
+                    .put("filter", filter ?: JSONObject.NULL)
+                    .put("strength", strength)
                     .put("audience", if (audience.isEmpty()) JSONObject.NULL else JSONArray(audience))
                     .put("expires_at", expiresAt ?: JSONObject.NULL)
                     .put("created_at", System.currentTimeMillis())
@@ -350,11 +355,19 @@ object UploadQueue {
             // الريميكس بيروح في posts.music زي RN — من غير عمود جديد ومن غير لمس الأصل
             val remixRef = item.optJSONObject("remix")
             val trackRef = item.optJSONObject("track")
+            val filterRef = item.optString("filter").takeIf { it.isNotEmpty() && it != "null" }
+            val strengthRef = item.optDouble("strength", 1.0).toFloat()
             val finalMusic = run {
                 var base = music
                 if (trackRef != null) {
                     base = (base ?: JSONObject()).apply {
                         trackRef.keys().asSequence().forEach { k -> put(k, trackRef.opt(k)) }
+                    }
+                }
+                if (filterRef != null) {
+                    base = (base ?: JSONObject()).apply {
+                        put("filter", filterRef)
+                        put("strength", strengthRef.toDouble())
                     }
                 }
                 if (remixRef == null) base else {
