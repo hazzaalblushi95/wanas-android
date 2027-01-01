@@ -169,11 +169,25 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
         }
     }
 
+    // بند ٤٨: الصورة بتتقص الأول (محرّر القص) وبعدها بتترفع
+    var cropping by remember { mutableStateOf<Pair<String, app.wanas.data.PickedMedia>?>(null) }
     val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) upload("cover", uri)
+        if (uri != null) {
+            cropping = "cover" to app.wanas.data.PickedMedia(
+                uri = uri.toString(),
+                name = "cover",
+                mime = context.contentResolver.getType(uri) ?: "image/jpeg",
+            )
+        }
     }
     val pickAvatar = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) upload("avatar", uri)
+        if (uri != null) {
+            cropping = "avatar" to app.wanas.data.PickedMedia(
+                uri = uri.toString(),
+                name = "avatar",
+                mime = context.contentResolver.getType(uri) ?: "image/jpeg",
+            )
+        }
     }
 
     val name = me?.displayName?.takeIf { it.isNotBlank() }
@@ -199,6 +213,19 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                 modifier = Modifier
                     .clickable { editOpen = true }
                     .semantics { contentDescription = "افتح تعديل الركن" },
+            )
+        }
+        val crop = cropping
+        if (crop != null) {
+            ImageCropper(
+                source = crop.second,
+                shape = if (crop.first == "cover") "cover" else "circle",
+                onCancel = { cropping = null },
+                onDone = { picked ->
+                    cropping = null
+                    android.util.Log.i("WanasCrop", "CROP_DONE kind=" + crop.first + " uri=" + picked.uri.takeLast(24))
+                    upload(crop.first, android.net.Uri.parse(picked.uri))
+                },
             )
         }
         LazyColumn(

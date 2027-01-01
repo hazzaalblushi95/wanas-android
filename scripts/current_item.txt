@@ -1,2 +1,2 @@
-ITEM=47
-CLASSES=app.wanas.HighlightsStripTest
+ITEM=48
+CLASSES=app.wanas.ImageCropperTest
