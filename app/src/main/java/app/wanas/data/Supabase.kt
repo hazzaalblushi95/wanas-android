@@ -1592,6 +1592,36 @@ class SupabaseClient(context: Context) {
         return out
     }
 
+    /** استطلاع المنشور — RPC get_poll (بند ٧٢). null يعني مفيش استطلاع. */
+    fun getPoll(postId: String): PostPoll? {
+        val payload = JSONObject().put("p_post", postId).toString()
+        val (code, body) = authedSend("POST", "/rest/v1/rpc/get_poll", payload)
+        if (code !in 200..299) return null
+        if (body.isBlank() || body.trim() == "null") return null
+        return try {
+            val o = JSONObject(body)
+            val optArr = o.optJSONArray("options") ?: return null
+            val cntArr = o.optJSONArray("counts")
+            val options = ArrayList<String>()
+            for (i in 0 until optArr.length()) options += optArr.optString(i)
+            val counts = ArrayList<Int>()
+            if (cntArr != null) for (i in 0 until cntArr.length()) counts += cntArr.optInt(i)
+            val mine = if (o.isNull("mine")) null else o.optInt("mine", -1).takeIf { it >= 0 }
+            android.util.Log.i("WanasPoll", "POLL_LOAD options=" + options.size + " votes=" + counts.sum())
+            PostPoll(options = options, counts = counts, mine = mine)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** تصويت في استطلاع — RPC vote_poll (بند ٧٢). */
+    fun votePoll(postId: String, option: Int): Boolean {
+        val payload = JSONObject().put("p_post", postId).put("p_option", option).toString()
+        val (code, _) = authedSend("POST", "/rest/v1/rpc/vote_poll", payload)
+        android.util.Log.i("WanasPoll", "POLL_VOTE option=" + option + " code=" + code)
+        return code in 200..299
+    }
+
     /** حالة الإشراف الخاصة بالمستخدم — RPC mod_my_status (بند ٦٤). */
     fun modMyStatus(): ModStatus? {
         val (code, body) = authedSend("POST", "/rest/v1/rpc/mod_my_status", "{}")

@@ -234,6 +234,9 @@ fun PostCard(
             MusicChip(it)
         }
 
+        // بند ٧٢: استطلاع الرأي تحت المنشور (بيظهر بس لو المنشور فيه استطلاع)
+        app.wanas.ui.PollBoxHost(postId = post.id, client = client)
+
         when {
             post.media.size > 1 -> {
                 Spacer(Modifier.height(10.dp))
