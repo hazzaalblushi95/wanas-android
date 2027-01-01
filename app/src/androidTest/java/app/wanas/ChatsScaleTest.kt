@@ -72,6 +72,7 @@ class ChatsScaleTest {
         for (i in 0 until count) {
             rows.put(
                 JSONObject()
+                    .put("id", UUID.randomUUID().toString())
                     .put("sender_id", uid)
                     .put("recipient_id", UUID.randomUUID().toString())
                     .put("body", "قياس سرعة " + i)
@@ -87,7 +88,8 @@ class ChatsScaleTest {
             .build()
         http.newCall(req).execute().use { r ->
             val body = r.body?.string().orEmpty()
-            Log.i(tag, "SEED_INSERT code=${r.code} bytes=${body.length}")
+            Log.i(tag, "SEED_INSERT code=${r.code} bytes=${body.length} body=" +
+                body.replace("\n", " ").take(300))
             if (!r.isSuccessful) return emptyList()
             val arr = JSONArray(body)
             return (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("id") }
@@ -167,7 +169,33 @@ class ChatsScaleTest {
         }
 
         // ١) تجربة صغيرة الأول: نتأكد إن الإدخال والمسح شغالين قبل ما نزرع ٣٥٠
-        val probeIds = insert(token, uid, 2)
+        var probeIds = insert(token, uid, 2)
+        if (probeIds.isEmpty()) {
+            // محاولة تانية بأقل حقول ممكنة — لو دي كمان اترفضت يبقى القيد من الجدول نفسه
+            val rows = JSONArray()
+            for (i in 0 until 2) {
+                rows.put(
+                    JSONObject()
+                        .put("sender_id", uid)
+                        .put("recipient_id", UUID.randomUUID().toString())
+                        .put("body", "قياس سرعة " + i),
+                )
+            }
+            val req = Request.Builder()
+                .url(WanasConfig.SUPABASE_URL + "/rest/v1/direct_messages")
+                .apply { headers(token).forEach { (k, v) -> addHeader(k, v) } }
+                .addHeader("Prefer", "return=representation")
+                .post(rows.toString().toRequestBody(json))
+                .build()
+            http.newCall(req).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                Log.i(tag, "SEED_INSERT_MIN code=${r.code} body=" + body.replace("\n", " ").take(300))
+                if (r.isSuccessful) {
+                    val arr = JSONArray(body)
+                    probeIds = (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("id") }
+                }
+            }
+        }
         val probeRemoved = delete(token, probeIds)
         val afterProbe = client.conversations().size
         Log.i(tag, "SEED_PROBE ok=${probeIds.size == 2 && probeRemoved == 2} inserted=${probeIds.size} deleted=$probeRemoved before=$before after=$afterProbe")
