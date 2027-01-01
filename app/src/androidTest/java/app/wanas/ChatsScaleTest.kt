@@ -100,12 +100,16 @@ class ChatsScaleTest {
         assertTrue("محتاج جلسة QA", token.isNotEmpty())
 
         // ١) الطرف الحقيقي: نداء البروفايلات على ٣٥٠ id (نفس اللي conversations() بيعمله)
-        val peers = realPeers(token, 350)
-        Log.i(tag, "SCALE_PEERS_COUNT peers=${peers.size}")
-        if (peers.size < 50) {
-            Log.i(tag, "SCALE_ABORT reason=few_peers n=${peers.size}")
-            return
+        val real = realPeers(token, 350)
+        Log.i(tag, "SCALE_PEERS_COUNT peers=${real.size}")
+        // RLS بيحدّ البروفايلات المرئية لحساب QA (٣ بس). لو مش كفاية، بنكمّل صفوف صناعية
+        // بنفس الشكل — قياس الرسم والسكرول مش محتاج ٣٥٠ حساب حقيقي.
+        val synthetic = real.size < 50
+        val peers = if (!synthetic) real else (0 until 350).map { i ->
+            val r = real[i % real.size.coerceAtLeast(1)]
+            Triple("qa-peer-" + i, r.second + " " + i, r.third)
         }
+        Log.i(tag, "SCALE_PEERS_MODE synthetic=$synthetic rows=${peers.size}")
         val ids = peers.map { it.first }.joinToString(",")
         val t0 = now()
         val (code, body) = get(
