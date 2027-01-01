@@ -220,6 +220,27 @@ private fun LiveRoom(
     var guestNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var guestViewers by remember { mutableStateOf<List<String>>(emptyList()) }
     var guestFlags by remember { mutableStateOf(GuestFlags()) }
+    // بند ٥٦: عدّادات الطبقة + تجميع التفاعلات
+    var viewersCount by remember { mutableStateOf(0) }
+    var likesCount by remember { mutableStateOf(0) }
+    val reactBatch = remember { app.wanas.data.LiveReactions.Batch() }
+
+    fun react(kind: String) {
+        app.wanas.ui.LiveReactionBus.push()
+        val now = System.currentTimeMillis()
+        if (reactBatch.add(kind, now)) {
+            scope.launch {
+                delay(app.wanas.data.LiveReactions.BATCH_MS)
+                val batch = reactBatch.flush()
+                batch.forEach { (k, n) ->
+                    withContext(Dispatchers.IO) {
+                        api.guestCall("live_react", sessionId, org.json.JSONObject().put("p_kind", k).put("p_n", n))
+                    }
+                }
+                android.util.Log.i("WanasLive", "LIVE_REACT sent=" + batch.joinToString(",") { it.first + ":" + it.second })
+            }
+        }
+    }
 
     val isHost = (session?.hostId != null && session?.hostId == me) || isHostFresh
     val askCam = rememberMediaPermission(camera = isHost) { granted ->
@@ -287,6 +308,30 @@ private fun LiveRoom(
                 guestNames = withContext(Dispatchers.IO) { api.names(v + r.map { it.userId }) }
             }
             delay(LiveGuestsRules.POLL_MS)
+        }
+    }
+
+    // نبضة الطبقة كل ١٢ ثانية: مشاهدين · قلوب · مفاتيح · ونهاية البث
+    LaunchedEffect(sessionId) {
+        while (true) {
+            val p = withContext(Dispatchers.IO) { api.ping(sessionId) }
+            if (p != null) {
+                p.viewers?.let { viewersCount = it }
+                p.likes?.let { likesCount = it }
+                if (p.comments != null || p.reactions != null || p.guests != null) {
+                    guestFlags = guestFlags.copy(
+                        comments = p.comments ?: guestFlags.comments,
+                        reactions = p.reactions ?: guestFlags.reactions,
+                        guests = p.guests ?: guestFlags.guests,
+                    )
+                }
+                if (LiveOverlayRules.ended(p)) {
+                    session = session?.copy(live = false)
+                    android.util.Log.i("WanasLive", "LIVE_ENDED_BY_PING")
+                    break
+                }
+            }
+            delay(LiveOverlayRules.PING_MS)
         }
     }
 
@@ -394,6 +439,29 @@ private fun LiveRoom(
                 )
             }
         }
+
+        // طبقة التفاعل (بند ٥٦): عدّادات + مفاتيح المضيف + أزرار التفاعل
+        LiveOverlayBar(
+            viewers = viewersCount,
+            likes = likesCount,
+            host = isHost,
+            flags = guestFlags,
+            onToggleComments = {
+                val next = !guestFlags.comments
+                guestFlags = guestFlags.copy(comments = next)
+                scope.launch {
+                    withContext(Dispatchers.IO) { api.setSettings(sessionId, next, guestFlags.reactions) }
+                }
+            },
+            onToggleReactions = {
+                val next = !guestFlags.reactions
+                guestFlags = guestFlags.copy(reactions = next)
+                scope.launch {
+                    withContext(Dispatchers.IO) { api.setSettings(sessionId, guestFlags.comments, next) }
+                }
+            },
+            onReact = { kind -> react(kind) },
+        )
 
         // شريط الضيوف (بند ٥٥) فوق الفيديو
         LiveGuestsBar(

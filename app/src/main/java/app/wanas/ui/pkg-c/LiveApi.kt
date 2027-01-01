@@ -289,6 +289,22 @@ internal class LiveApi(private val ctx: Context) {
         runCatching { req("POST", "/functions/v1/voice-token", body) }
     }
 
+    /** بند ٥٦: نبضة المشاهدين/القلوب/المفاتيح — نفس live_ping في RN. */
+    fun ping(sessionId: String): LivePing? {
+        val (code, text) = rpc("live_ping", JSONObject().put("p_id", sessionId))
+        if (code !in 200..299) return null
+        return LiveOverlayRules.parsePing(text)
+    }
+
+    /** بند ٥٦: مفاتيح المضيف (التعليقات/التفاعلات) — نفس live_settings. */
+    fun setSettings(sessionId: String, comments: Boolean, reactions: Boolean): Boolean {
+        val (code, _) = rpc(
+            "live_settings",
+            JSONObject().put("p_id", sessionId).put("p_comments", comments).put("p_reactions", reactions),
+        )
+        return code in 200..299
+    }
+
     fun setGuestsFlag(sessionId: String, guests: Boolean): Boolean {
         val (code, _) = rpc("live_settings", JSONObject().put("p_id", sessionId).put("p_guests", guests))
         return code in 200..299
