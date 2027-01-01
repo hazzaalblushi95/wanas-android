@@ -1,2 +1,2 @@
-ITEM=52
-CLASSES=app.wanas.LaunchScreenTest
+ITEM=53
+CLASSES=app.wanas.LaunchSplashTest

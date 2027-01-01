@@ -137,6 +137,8 @@ fun WanasApp() {
     WanasTheme(darkTheme = dark) {
         WanasDirection(code = langCode) {
             Surface(modifier = Modifier.fillMaxSize(), color = LocalWanasColors.current.background) {
+                // بند ٥٣: شاشة البداية المتحركة فوق كل حاجة (١٫٨ث على الأقل ثم Fade)
+                var splashGone by remember { mutableStateOf(false) }
                 UpdateGate(client = client) {
                 MaintenanceGate(client = client) {
                 when {
@@ -161,6 +163,14 @@ fun WanasApp() {
                     }
                 }
                 }
+                }
+                // بند ٥٣: الشاشة المتحركة آخر حاجة عشان تترسم فوق التطبيق كله
+                if (!splashGone) {
+                    LaunchSplash(
+                        fontsReady = true,
+                        dark = dark,
+                        onGone = { splashGone = true },
+                    )
                 }
             }
         }
