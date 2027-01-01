@@ -83,11 +83,17 @@ fun NotificationsScreen(client: SupabaseClient, onBack: () -> Unit) {
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        // ختم التنبيه على صورة صاحب الحدث (أسفل اليمين) — زي RN
                         Box(
                             modifier = Modifier.size(34.dp).clip(CircleShape).background(c.surface2),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(labelFor(n.kind), fontSize = 15.sp)
+                            Box(
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(1.dp),
+                            ) {
+                                NotifStamp(kind = n.kind, size = 18.dp)
+                            }
                         }
                         Spacer(Modifier.size(10.dp))
                         Column(Modifier.fillMaxWidth()) {
