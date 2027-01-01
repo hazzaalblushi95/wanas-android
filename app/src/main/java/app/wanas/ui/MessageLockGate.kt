@@ -118,7 +118,7 @@ fun MessageLockGate(
                     .clip(RoundedCornerShape(14.dp))
                     .background(c.surface)
                     .padding(horizontal = 14.dp, vertical = 12.dp)
-                    .testTag("message-lock-pin"),
+                    .testTag("message-lock-pin-box"),
             ) {
                 if (pin.isEmpty()) {
                     Text("رمز PIN", color = c.muted, fontSize = 13.sp)
@@ -135,6 +135,7 @@ fun MessageLockGate(
                         .fillMaxWidth()
                         .focusRequester(pinFocus)
                         .focusable()
+                        .testTag("message-lock-pin")
                         .semantics { contentDescription = "رمز قفل الونسة" },
                 )
             }
