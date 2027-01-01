@@ -117,7 +117,7 @@ class ChatsScaleTest {
             "/rest/v1/profiles?select=id,display_name,username,avatar_url&id=in.($ids)",
         )
         val profilesMs = msSince(t0)
-        Log.i(tag, "SCALE_PROFILES ok=${code == 200} ms=$profilesMs ids=${peers.size} bytes=${body.length}")
+        Log.i(tag, "SCALE_PROFILES code=$code ms=$profilesMs ids=${peers.size} bytes=${body.length}")
 
         // ٢) توقيع ٣٥٠ صورة في نداء واحد + الكاش من تاني نداء
         val paths = peers.mapNotNull { it.third }
