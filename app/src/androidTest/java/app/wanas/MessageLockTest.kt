@@ -210,20 +210,9 @@ class MessageLockTest {
         assertEquals("المحادثات ظاهرة ورا القفل", 0, chatsOn)
     }
 
-    @Test
-    fun theFingerprintPathUnlocksAndCancellingIsNotAnError() {
+    private fun bioHost(succeed: Boolean, seen: MutableList<Int>) {
         val ctx = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val pin = app.wanas.data.PinStore(ctx)
-        val device = app.wanas.data.Biometrics.canUse(ctx)
-        val decision = listOf(
-            app.wanas.data.Biometrics.path(34, true, true),
-            app.wanas.data.Biometrics.path(34, true, false),
-            app.wanas.data.Biometrics.path(34, false, true),
-            app.wanas.data.Biometrics.path(26, true, true),
-        )
-        val paths = decision == listOf("bio", "pin", "pin", "pin")
-        var succeed = true
-        val seen = mutableListOf<String>()
         rule.setContent {
             WanasTheme {
                 WanasDirection {
@@ -232,7 +221,10 @@ class MessageLockTest {
                             enabled = true,
                             pin = pin,
                             bioAvailable = { true },
-                            onBioRequest = { cb -> cb(succeed, false) },
+                            onBioRequest = { cb ->
+                                seen[0] = seen[0] + 1
+                                cb(succeed, !succeed)
+                            },
                         ) {
                             androidx.compose.material3.Text(
                                 "شاشة المحادثات",
@@ -244,19 +236,44 @@ class MessageLockTest {
             }
         }
         rule.waitForIdle()
-        val bioBtn = rule.onAllNodesWithTag("message-lock-bio").fetchSemanticsNodes().size
-        seen.add("bio_btn=$bioBtn")
-        rule.onAllNodesWithTag("message-lock-bio")[0].performClick()
-        rule.waitForIdle()
-        val opened = rule.onAllNodesWithTag("chats-content").fetchSemanticsNodes().size
-        val gateGone = rule.onAllNodesWithTag("message-lock").fetchSemanticsNodes().size
-        seen.add("after_bio_content=$opened gate=$gateGone")
-        val ok = paths && bioBtn == 1 && opened == 1 && gateGone == 0
-        Log.i(tag, "LOCK_BIO ok=$ok paths=$paths device=$device ${seen.joinToString(" ")}")
+    }
+
+    @Test
+    fun theFingerprintOpensTheLockOnItsOwn() {
+        val seen = mutableListOf(0)
+        bioHost(succeed = true, seen = seen)
+        val content = rule.onAllNodesWithTag("chats-content").fetchSemanticsNodes().size
+        val gate = rule.onAllNodesWithTag("message-lock").fetchSemanticsNodes().size
+        val decision = listOf(
+            app.wanas.data.Biometrics.path(34, true, true),
+            app.wanas.data.Biometrics.path(34, true, false),
+            app.wanas.data.Biometrics.path(34, false, true),
+            app.wanas.data.Biometrics.path(26, true, true),
+        )
+        val paths = decision == listOf("bio", "pin", "pin", "pin")
+        val device = app.wanas.data.Biometrics.canUse(
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext,
+        )
+        val ok = paths && content == 1 && gate == 0 && seen[0] >= 1
+        Log.i(tag, "LOCK_BIO ok=$ok paths=$paths asked=${seen[0]} content=$content gate=$gate")
         Log.i(tag, "LOCK_BIO_DEVICE available=$device sdk=${android.os.Build.VERSION.SDK_INT}")
         assertEquals("اختيار المسار", listOf("bio", "pin", "pin", "pin"), decision)
-        assertEquals("زرار البصمة", 1, bioBtn)
-        assertEquals("البصمة الناجحة بتفتح", 1, opened)
-        assertEquals("القفل بيتشال بعد البصمة", 0, gateGone)
+        assertEquals("البصمة بتتطلب لوحدها", 1, seen[0])
+        assertEquals("البصمة الناجحة بتفتح", 1, content)
+        assertEquals("القفل بيتشال بعد البصمة", 0, gate)
+    }
+
+    @Test
+    fun cancellingTheFingerprintKeepsTheGateAndShowsPin() {
+        val seen = mutableListOf(0)
+        bioHost(succeed = false, seen = seen)
+        val gate = rule.onAllNodesWithTag("message-lock").fetchSemanticsNodes().size
+        val pinField = rule.onAllNodesWithTag("message-lock-pin").fetchSemanticsNodes().size
+        val content = rule.onAllNodesWithTag("chats-content").fetchSemanticsNodes().size
+        val ok = gate == 1 && pinField == 1 && content == 0 && seen[0] >= 1
+        Log.i(tag, "LOCK_BIO_CANCEL ok=$ok asked=${seen[0]} gate=$gate pin=$pinField content=$content")
+        assertEquals("الإلغاء مش فتح", 1, gate)
+        assertEquals("رمز PIN بديل", 1, pinField)
+        assertEquals("المحتوى لسه مستور", 0, content)
     }
 }
