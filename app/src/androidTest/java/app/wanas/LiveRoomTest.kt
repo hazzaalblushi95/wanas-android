@@ -15,6 +15,7 @@ import app.wanas.ui.WanasDirection
 import app.wanas.ui.WanasTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,6 +31,11 @@ class LiveRoomTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun resetBus() {
+        LiveReactionBus.reset()
+    }
 
     @Test
     fun theReactionBatchFollowsTheReactNativeWindow() {

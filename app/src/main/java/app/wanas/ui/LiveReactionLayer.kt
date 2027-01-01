@@ -36,6 +36,11 @@ object LiveReactionBus {
     fun push() {
         counter.value = counter.value + 1
     }
+
+    /** للاختبارات: يرجّع العدّاد لصفر عشان الضغطات متتسرّبش بين الاختبارات. */
+    fun reset() {
+        counter.value = 0
+    }
 }
 
 private data class Bubble(val id: Int, val glyph: String, val x: Int, val drift: Int)
@@ -50,8 +55,12 @@ fun LiveReactionLayer(
     var bubbles by remember(sessionId) { mutableStateOf<List<Bubble>>(emptyList()) }
     var seq by remember(sessionId) { mutableStateOf(0) }
     val tick = LiveReactionBus.tick
+    // عدّاد قديم من غرفة فاتت ميعملش فقاعة أول ما الغرفة تفتح
+    var seen by remember(sessionId) { mutableStateOf(tick) }
 
     LaunchedEffect(tick) {
+        if (tick == seen) return@LaunchedEffect
+        seen = tick
         if (tick == 0) return@LaunchedEffect
         seq += 1
         val kind = LiveReactions.KINDS[(tick - 1) % LiveReactions.KINDS.size]
