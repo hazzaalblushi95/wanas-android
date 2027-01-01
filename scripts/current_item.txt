@@ -1,2 +1,2 @@
-ITEM=69
-CLASSES=app.wanas.OnThisDayCardTest
+ITEM=70
+CLASSES=app.wanas.ParallaxScrollViewTest
