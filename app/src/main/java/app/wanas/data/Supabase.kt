@@ -1,7 +1,9 @@
 package app.wanas.data
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
 import android.content.Context
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -618,15 +620,15 @@ class SupabaseClient(context: Context) {
         val base = "${WanasConfig.SUPABASE_URL}/rest/v1"
         return try {
             // بند السرعة: التلات عدّادات بالتوازي بدل التتالي (كانوا ~٧١٠ مللي متتاليين)
-            val counts: Triple<Int, Int, Int> = kotlinx.coroutines.runBlocking {
-                kotlinx.coroutines.coroutineScope {
-                    val a = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+            val counts: Triple<Int, Int, Int> = runBlocking {
+                coroutineScope {
+                    val a = async(Dispatchers.IO) {
                         count("$base/posts?select=id&author_id=eq.$uid&deleted_at=is.null")
                     }
-                    val b = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+                    val b = async(Dispatchers.IO) {
                         count("$base/follows?select=follower_id&followed_id=eq.$uid")
                     }
-                    val c = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+                    val c = async(Dispatchers.IO) {
                         count("$base/follows?select=followed_id&follower_id=eq.$uid")
                     }
                     Triple(a.await(), b.await(), c.await())
