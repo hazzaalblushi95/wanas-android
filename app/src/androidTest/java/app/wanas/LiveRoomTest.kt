@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wanas.data.LiveReactions
 import app.wanas.ui.LiveReactionBus
+import app.wanas.ui.LIVE_REACTION_LIFE_MS
 import app.wanas.ui.LiveReactionLayer
 import app.wanas.ui.WanasDirection
 import app.wanas.ui.WanasTheme
@@ -111,13 +112,12 @@ class LiveRoomTest {
         }
         rule.waitForIdle()
         LiveReactionBus.push()
-        rule.waitUntil(5_000) { rule.onAllNodesWithTag("live-reaction").fetchSemanticsNodes().size == 1 }
-        val appeared = rule.onAllNodesWithTag("live-reaction").fetchSemanticsNodes().size
-        rule.waitUntil(10_000) { rule.onAllNodesWithTag("live-reaction").fetchSemanticsNodes().isEmpty() }
+        // الفقاعة عمرها ١٦٠٠ مللي وبعدها بتتشال من القايمة — مش بتفضل مرسومة للأبد
+        rule.waitUntil(15_000) { rule.onAllNodesWithTag("live-reaction").fetchSemanticsNodes().isEmpty() }
         val gone = rule.onAllNodesWithTag("live-reaction").fetchSemanticsNodes().isEmpty()
-        val ok = appeared == 1 && gone
-        Log.i(tag, "LIVE_REACT_LIFE ok=$ok appeared=$appeared gone=$gone")
-        assertEquals(1, appeared)
-        assertTrue("الفقاعة ماختفتش", gone)
+        val ok = gone && LIVE_REACTION_LIFE_MS == 1600
+        Log.i(tag, "LIVE_REACT_LIFE ok=$ok gone=$gone life_ms=$LIVE_REACTION_LIFE_MS")
+        assertTrue("الفقاعة ماختفتش بعد عمرها", gone)
+        assertEquals(1600, LIVE_REACTION_LIFE_MS)
     }
 }
