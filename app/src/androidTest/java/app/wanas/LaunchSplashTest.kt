@@ -4,6 +4,7 @@ import android.graphics.Color as AndroidColor
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wanas.ui.LAUNCH_AUTHOR
@@ -123,15 +124,21 @@ class LaunchSplashTest {
             .targetContext.resources.displayMetrics.density
         val logoPx = if (logo.isEmpty()) 0 else logo[0].size.width
         val logoDp = logoPx / density
-        val authorText = author.firstOrNull()
-            ?.config?.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
-            ?.joinToString("") { it.text }
+        val authorOk = runCatching {
+            rule.onAllNodesWithTag("splash-author")[0].assertTextEquals(LAUNCH_AUTHOR)
+            true
+        }.getOrDefault(false)
+        val wordmarkOk = runCatching {
+            rule.onAllNodesWithTag("splash-wordmark")[0].assertTextEquals(LAUNCH_WORDMARK)
+            true
+        }.getOrDefault(false)
         val ok = root == 1 && author.size == 1 && wordmark.size == 1 && logo.size == 1 &&
-            Math.abs(logoDp - 120f) < 2f && authorText == LAUNCH_AUTHOR && !gone
-        Log.i(tag, "SPLASH_IDENTITY ok=$ok root=$root author='$authorText' logo_dp=${"%.1f".format(logoDp)}")
+            Math.abs(logoDp - 120f) < 2f && authorOk && wordmarkOk && !gone
+        Log.i(tag, "SPLASH_IDENTITY ok=$ok root=$root author_ok=$authorOk wordmark_ok=$wordmarkOk logo_dp=${"%.1f".format(logoDp)}")
         assertEquals(1, root)
         assertEquals(1, logo.size)
-        assertEquals(LAUNCH_AUTHOR, authorText)
+        assertEquals(true, authorOk)
+        assertEquals(true, wordmarkOk)
         assertEquals(LAUNCH_WORDMARK, "WANAS")
     }
 
