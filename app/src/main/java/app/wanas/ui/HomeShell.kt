@@ -612,6 +612,36 @@ private fun HomeTab(
                 }
             }
         }
+        // بند ٦٤: شريط إشعار الإشراف — بيظهر بس لو فيه حظر أو محتوى اتخبّى
+        item {
+            val modStatus = remember { androidx.compose.runtime.mutableStateOf<app.wanas.data.ModStatus?>(null) }
+            var modOpen by remember { mutableStateOf(false) }
+            var modBusy by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                modStatus.value = withContext(Dispatchers.IO) { client.modMyStatus() }
+            }
+            Column {
+                app.wanas.ui.ModNoticeBanner(st = modStatus.value, onOpen = { modOpen = !modOpen })
+                if (modOpen) {
+                    app.wanas.ui.ModNoticePanel(
+                        st = modStatus.value,
+                        busy = modBusy,
+                        onAppeal = { caseId, text ->
+                            modBusy = true
+                            scope.launch {
+                                val (ok, msg) = withContext(Dispatchers.IO) { client.modAppeal(caseId, text) }
+                                modBusy = false
+                                android.util.Log.i(
+                                    "WanasModNotice",
+                                    "MODNOTICE_APPEAL ok=" + ok + " msg=" + (msg ?: ""),
+                                )
+                                if (ok) modStatus.value = withContext(Dispatchers.IO) { client.modMyStatus() }
+                            }
+                        },
+                    )
+                }
+            }
+        }
         item { Text(Lang.t("home.feed"), style = MaterialTheme.typography.titleLarge, color = c.text) }
         when {
             // بند ١٠١: هياكل تحميل زي `FeedSkeleton` في RN بدل سطر «بيحمّل»

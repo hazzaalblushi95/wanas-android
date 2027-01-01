@@ -1592,6 +1592,52 @@ class SupabaseClient(context: Context) {
         return out
     }
 
+    /** حالة الإشراف الخاصة بالمستخدم — RPC mod_my_status (بند ٦٤). */
+    fun modMyStatus(): ModStatus? {
+        val (code, body) = authedSend("POST", "/rest/v1/rpc/mod_my_status", "{}")
+        if (code !in 200..299) {
+            android.util.Log.i("WanasModNotice", "MOD_MY_STATUS err=$code")
+            return null
+        }
+        return try {
+            val o = JSONObject(body)
+            val banObj = o.optJSONObject("ban")
+            val ban = if (banObj == null) null else ModBan(
+                until = banObj.optString("until").takeIf { it.isNotEmpty() && it != "null" },
+                permanent = banObj.optBoolean("permanent", false),
+            )
+            val cases = ArrayList<ModCaseNotice>()
+            val arr = o.optJSONArray("cases")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val c = arr.optJSONObject(i) ?: continue
+                    cases += ModCaseNotice(
+                        id = c.optString("id"),
+                        kind = c.optString("kind").takeIf { it.isNotEmpty() && it != "null" },
+                        state = c.optString("state").takeIf { it.isNotEmpty() && it != "null" },
+                        level = c.optString("level").takeIf { it.isNotEmpty() && it != "null" },
+                        category = c.optString("category").takeIf { it.isNotEmpty() && it != "null" },
+                        appeal = c.optString("appeal").takeIf { it.isNotEmpty() && it != "null" },
+                        at = c.optString("at").takeIf { it.isNotEmpty() && it != "null" },
+                    )
+                }
+            }
+            android.util.Log.i("WanasModNotice", "MOD_MY_STATUS ban=" + (ban != null) + " cases=" + cases.size)
+            ModStatus(ban = ban, cases = cases)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** اعتراض على حالة — RPC mod_appeal (بند ٦٤). */
+    fun modAppeal(caseId: String, text: String): Pair<Boolean, String?> {
+        val payload = JSONObject().put("p_case", caseId).put("p_text", text.trim()).toString()
+        val (code, body) = authedSend("POST", "/rest/v1/rpc/mod_appeal", payload)
+        val ok = code in 200..299
+        android.util.Log.i("WanasModNotice", "MOD_APPEAL ok=$ok code=$code")
+        return ok to (if (ok) null else body.take(200))
+    }
+
     /** معاينة مموّهة لحالة إشراف تلقائي — RPC mod_case_preview (بند ٦٣). */
     fun modCasePreview(caseId: String): ModCasePreview? {
         val payload = JSONObject().put("p_case", caseId).toString()
