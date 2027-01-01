@@ -1,2 +1,2 @@
-ITEM=40
-CLASSES=app.wanas.FxOverlaysTest
+ITEM=41
+CLASSES=app.wanas.GifPickerTest

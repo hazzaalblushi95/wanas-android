@@ -20,6 +20,12 @@ android {
         // (-PapiBaseUrl=https://127.0.0.1:1/) عشان الفشل يبقى من جوه التطبيق مش من إعداد نظام.
         val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "https://jsahypfghttityckdkpu.supabase.co"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        // بند ٤١: مفتاح Giphy — زي RN (EXPO_PUBLIC_GIPHY_API_KEY) بيتقرأ من نسخة البناء، مش من الكود.
+        // لو مش مضبوط المنتقي بيقول للمستخدم كده بدل ما يعرض صور وهمية.
+        val giphyKey = (project.findProperty("giphyApiKey") as? String)
+            ?: System.getenv("GIPHY_API_KEY")
+            ?: ""
+        buildConfigField("String", "GIPHY_API_KEY", "\"$giphyKey\"")
     }
     signingConfigs {
         create("release") {
