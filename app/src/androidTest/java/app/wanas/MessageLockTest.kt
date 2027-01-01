@@ -266,6 +266,8 @@ class MessageLockTest {
     @Test
     fun cancellingTheFingerprintKeepsTheGateAndShowsPin() {
         val seen = mutableListOf(0)
+        val ctx0 = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        app.wanas.data.PinStore(ctx0).setPin("1234")
         bioHost(succeed = false, seen = seen)
         val gate = rule.onAllNodesWithTag("message-lock").fetchSemanticsNodes().size
         val pinField = rule.onAllNodesWithTag("message-lock-pin").fetchSemanticsNodes().size
