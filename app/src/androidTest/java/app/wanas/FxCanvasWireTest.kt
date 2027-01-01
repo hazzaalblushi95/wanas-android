@@ -57,6 +57,7 @@ class FxCanvasWireTest {
                         strength = strength,
                         onSelect = { picked = it },
                         onStrength = { strength = it },
+                        animated = false,
                     )
                 }
             }

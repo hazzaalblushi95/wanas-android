@@ -57,6 +57,8 @@ fun MediaFilterStrip(
     strength: Float,
     onSelect: (String) -> Unit,
     onStrength: (Float) -> Unit,
+    /** الاختبار بيقفلها عشان الشيدر المتحرك بيسيب Compose مش فاضي (مشكلة قياس مش منتج). */
+    animated: Boolean = true,
 ) {
     val c = LocalWanasColors.current
     var group by remember { mutableStateOf("all") }
@@ -79,6 +81,7 @@ fun MediaFilterStrip(
                 bitmap = bitmap,
                 filter = selected,
                 strength = strength,
+                animated = animated,
                 modifier = Modifier.fillMaxWidth().height(180.dp),
             )
         }
