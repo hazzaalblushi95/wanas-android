@@ -75,6 +75,7 @@ class MajlisRoomTest {
             live = true,
             listeners = 3,
             visibility = "public",
+            kind = "council",
         )
         val members = listOf(
             CouncilPerson("host", "المضيف", "host", null, "host"),
@@ -122,6 +123,7 @@ class MajlisRoomTest {
             live = true,
             listeners = 1,
             visibility = "public",
+            kind = "council",
         )
         val members = listOf(
             CouncilPerson("host", "المضيف", null, null, "host"),
