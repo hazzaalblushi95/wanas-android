@@ -3,6 +3,9 @@ name: Focused screenshots
 on:
   push:
     branches: [cc18]
+  # السويت الكامل كل يوم ١٢:٠٠ UTC = ٢:٠٠ م القاهرة (٣:٠٠ م في التوقيت الصيفي)
+  schedule:
+    - cron: "0 12 * * *"
   workflow_dispatch:
     inputs:
       shots_all:
@@ -18,12 +21,19 @@ on:
         type: string
         default: "reject"
 
+# ران البند وران السويت اليومي ميتشغلوش مع بعض: اللي بيوصل والتاني شغال بيستنى، مش بيتلغي.
+concurrency:
+  group: focus-cc18
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: cc18
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -59,6 +69,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: cc18
       - uses: actions/download-artifact@v4
         with:
           name: apk
@@ -279,6 +291,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: cc18
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -320,6 +334,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: cc18
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -377,7 +393,7 @@ jobs:
           QA3_EMAIL: ${{ secrets.QA3_EMAIL }}
           QA3_PASSWORD: ${{ secrets.QA3_PASSWORD }}
           REQ_PHASE: ${{ inputs.req_phase }}
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
       - name: Clean the extra screen rows (always)
         if: always()
         env:
@@ -576,7 +592,7 @@ jobs:
       - name: Check the 44dp touch targets (item 7)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.TouchTargetTest; then
@@ -593,7 +609,7 @@ jobs:
       - name: Check the sound guard (item 280)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           grep -a "ITEM_SCOPE" instrumentation-suite.log 2>/dev/null | tail -1 || true
@@ -612,7 +628,7 @@ jobs:
       - name: Check the motion durations (item 8)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.MotionTest; then
@@ -629,7 +645,7 @@ jobs:
       - name: Check the player options reach the real player (item 241)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.VideoPlayerTest; then
@@ -645,7 +661,7 @@ jobs:
       - name: Check the video tab categories and search (item 241)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.VideoFilterTest; then
@@ -661,7 +677,7 @@ jobs:
       - name: Check remix and the original-only download (item 241)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.VideoActionsTest; then
@@ -677,7 +693,7 @@ jobs:
       - name: Check the 15 verification badges render (items 512-526)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.BadgesTest; then
@@ -700,7 +716,7 @@ jobs:
       - name: Check the PIN lock waits after three wrong tries (row 72)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.PinLockTest; then
@@ -729,7 +745,7 @@ jobs:
       - name: Check the notification sound respects the 900ms gap (row 69)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.NotificationSoundTest; then
@@ -752,7 +768,7 @@ jobs:
       - name: Check the six missing video options work (row 123)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.VideoOptionsTest; then
@@ -769,7 +785,7 @@ jobs:
       - name: Check the remix sheet steps and states (row 91)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.RemixSheetTest; then
@@ -787,7 +803,7 @@ jobs:
       - name: Check the remix credit publish path (row 604)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.RemixComposerTest; then
@@ -805,7 +821,7 @@ jobs:
       - name: Check the 51 RN sounds open and load (rows 543-593)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.SoundAssetsTest; then
@@ -822,7 +838,7 @@ jobs:
       - name: Check the 15 RN images open at their size and render (rows 527-541)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.ImageAssetsTest; then
@@ -839,7 +855,7 @@ jobs:
       - name: Check the six Cairo weights load and render (row 594)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.FontAssetsTest; then
@@ -857,7 +873,7 @@ jobs:
       - name: Check the remix stack composes on device (row 605)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.RemixComposeTest; then
@@ -874,7 +890,7 @@ jobs:
       - name: Check the reaction burst moves (row 596)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.ReactionBurstTest; then
@@ -892,7 +908,7 @@ jobs:
       - name: Check the zoom and parallax ports (row 596)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.ReanimatedPortTest; then
@@ -910,7 +926,7 @@ jobs:
       - name: Check the story effect matrices match RN (row 596)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.StoryEffectsTest; then
@@ -928,7 +944,7 @@ jobs:
       - name: Check the fx shader runs on device (row 596)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.FxShaderTest; then
@@ -946,7 +962,7 @@ jobs:
       - name: Check the reaction picker picks what is under the finger (item 16)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.ReactionPickerTest; then
@@ -964,7 +980,7 @@ jobs:
       - name: Check the caption writer (item 19)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.AiCaptionTest; then
@@ -982,7 +998,7 @@ jobs:
       - name: Check the alert seals (item 20)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.AlertSealTest; then
@@ -1000,7 +1016,7 @@ jobs:
       - name: Check the attachment bag (item 21)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.AttachmentBagTest; then
@@ -1018,7 +1034,7 @@ jobs:
       - name: Check the audience picker (item 23)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.AudiencePickerTest; then
@@ -1036,7 +1052,7 @@ jobs:
       - name: Check the call host (item 24)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.CallHostTest; then
@@ -1054,7 +1070,7 @@ jobs:
       - name: Check the call room (item 26)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.CallRoomTest; then
@@ -1072,7 +1088,7 @@ jobs:
       - name: Check the chat backdrop (item 27)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.ChatBackdropTest; then
@@ -1094,7 +1110,7 @@ jobs:
       - name: Check the screen integrity batch (screens 1)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.ScreenIntegrityTest; then
@@ -1132,7 +1148,7 @@ jobs:
       - name: Check the comment media (item 31)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.CommentMediaTest; then
@@ -1150,7 +1166,7 @@ jobs:
       - name: Check the clip player (item 30)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.ClipPlayerTest; then
@@ -1168,7 +1184,7 @@ jobs:
       - name: Check the chat video player (item 29)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.ChatVideoTest; then
@@ -1186,7 +1202,7 @@ jobs:
       - name: Check the chat unlock (item 28)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.ChatUnlockTest; then
@@ -1210,7 +1226,7 @@ jobs:
       - name: Check the layout direction follows the app language (item 602)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.RtlDirectionTest; then
@@ -1227,7 +1243,7 @@ jobs:
       - name: Check the profile cover upload and the post filters (item 261)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.ProfileExtrasTest; then
@@ -1255,7 +1271,7 @@ jobs:
       - name: Check the FCM device token and the receiving service (item 256)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.PushTokenTest; then
@@ -1275,7 +1291,7 @@ jobs:
       - name: Check the chat attachment upload from the picker (item 249)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.ChatAttachTest; then
@@ -1296,7 +1312,7 @@ jobs:
       - name: Check the incoming call screen and the live ring (item 248)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.IncomingCallTest; then
@@ -1321,7 +1337,7 @@ jobs:
       - name: Check the council stage guests and speakers (item 245)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.CouncilStageTest; then
@@ -1342,7 +1358,7 @@ jobs:
       - name: Check the video seek controls and preload (item 241)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.VideoSeekTest; then
@@ -1364,7 +1380,7 @@ jobs:
       - name: Check the video pull-to-refresh gesture (item 241)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.VideoPullRefreshTest; then
@@ -1381,7 +1397,7 @@ jobs:
       - name: Check the who-reacted sheet (item 132)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
         run: |
           source scripts/item_scope.sh
           if ! in_scope app.wanas.WhoReactedTest; then
@@ -1397,7 +1413,7 @@ jobs:
       - name: Check the thank card the UI sent (database, not the screen)
         if: always()
         env:
-          INSTR_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_suite) && '1' || '0' }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
           QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
@@ -1433,6 +1449,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: cc18
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -1474,6 +1492,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: cc18
       - uses: actions/download-artifact@v4
         with:
           name: release-apk
