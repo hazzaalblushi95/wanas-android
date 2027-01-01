@@ -1,2 +1,2 @@
-ITEM=77
-CLASSES=app.wanas.PostMediaTest
+ITEM=SPEED
+CLASSES=app.wanas.TabSpeedTest
