@@ -115,7 +115,11 @@ private fun DrawScope.drawFlare(t: Float) {
 }
 
 private fun DrawScope.drawBokeh(warm: Boolean, t: Float, seed: Int) {
-    val cols = if (warm) listOf(0xFFFFD27A, 0xFFFFB347, 0xFFFFE9B8) else listOf(0xFFFFFFFF.toInt(), 0xFFCFE8FF.toInt(), 0xFFFFD6F0.toInt())
+    val cols = if (warm) {
+        listOf(0xFFFFD27A.toInt(), 0xFFFFB347.toInt(), 0xFFFFE9B8.toInt())
+    } else {
+        listOf(0xFFFFFFFF.toInt(), 0xFFCFE8FF.toInt(), 0xFFFFD6F0.toInt())
+    }
     for (i in 0 until 14) {
         val x = rnd(seed + i) * size.width
         val y = rnd(seed + i * 3) * size.height
