@@ -1,2 +1,2 @@
-ITEM=39
-CLASSES=app.wanas.FxCanvasWireTest
+ITEM=40
+CLASSES=app.wanas.FxOverlaysTest

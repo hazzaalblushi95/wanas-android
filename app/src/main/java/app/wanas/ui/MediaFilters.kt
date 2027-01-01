@@ -84,6 +84,12 @@ fun MediaFilterStrip(
                 animated = animated,
                 modifier = Modifier.fillMaxWidth().height(180.dp),
             )
+            // طبقات الجسيمات فوق الصورة — نفس ترتيب RN في media-filters
+            FxOverlays(
+                filter = selected,
+                modifier = Modifier.fillMaxWidth().height(180.dp),
+                animated = animated,
+            )
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(StoryEffects.GROUPS) { (key, label) ->
