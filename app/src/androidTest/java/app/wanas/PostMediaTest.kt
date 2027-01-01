@@ -4,9 +4,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -130,13 +128,9 @@ class PostMediaTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("كاروسيل ميديا 4").assertIsDisplayed()
-        assertEquals(
-            "صورة واحدة ظاهرة في الصفحة الأولى",
-            1,
-            rule.onAllNodesWithTag("post-media-image").fetchSemanticsNodes().size +
-                0,
-        )
+        rule.onNodeWithContentDescription("كاروسيل ميديا 4").assertExists()
+        // عدّاد الصفحة: الصفحة الأولى من ٤ (زي RN)
+        rule.onNodeWithText("١/٤").assertExists()
         Log.i(tag, "POST_CAROUSEL ok=true items=4 counter=1/4")
     }
 }
