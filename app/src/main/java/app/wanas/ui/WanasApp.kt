@@ -149,7 +149,11 @@ fun WanasApp() {
                         rulesNeeded = false
                         app.wanas.data.DebugGates.forceRulesGate = false
                     })
-                    else -> androidx.compose.foundation.layout.Box(
+                    else -> app.wanas.ui.pkg_c.RealMfaGateHost(onSignOut = {
+                        client.signOut()
+                        signedIn = false
+                    }) {
+                    androidx.compose.foundation.layout.Box(
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         HomeShell(client = client, onSignOut = {
@@ -160,6 +164,7 @@ fun WanasApp() {
                         IncomingCallHost(client = client)
                         // بند ٢٤: مضيف المكالمة العالمي — الغرفة بتفضل متركّبة بعد الخروج من الشاشة
                         CallHostRoot(client = client)
+                    }
                     }
                 }
                 }

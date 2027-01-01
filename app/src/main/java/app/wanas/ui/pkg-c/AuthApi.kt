@@ -42,6 +42,37 @@ internal class AuthApi(private val ctx: Context) {
 
     fun hasSession(): Boolean = !token().isNullOrBlank()
 
+    /** التوكن الحالي — للقراءة بس (بند ٦٢). */
+    fun accessToken(): String? = token()
+
+    /** مستوى الأمان من JWT (`aal` claim) — زي getAuthenticatorAssuranceLevel في Supabase. */
+    fun aalClaim(): String {
+        val t = token() ?: return "aal1"
+        val parts = t.split(".")
+        if (parts.size < 2) return "aal1"
+        return try {
+            val raw = android.util.Base64.decode(
+                parts[1],
+                android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
+            )
+            JSONObject(String(raw, Charsets.UTF_8)).optString("aal").ifEmpty { "aal1" }
+        } catch (e: Exception) {
+            "aal1"
+        }
+    }
+
+    /** أول عامل TOTP متحقَّق منه، أو null. */
+    fun verifiedTotpId(): String? =
+        factors().firstOrNull { it.status == "verified" && it.type == "totp" }?.id
+
+    /** هل الجلسة محتاجة كود التحقق بخطوتين قبل أي شاشة؟ (بند ٦٢) */
+    fun needsSecondFactor(): Boolean {
+        if (!hasSession()) return false
+        val current = aalClaim()
+        if (current == "aal2") return false
+        return verifiedTotpId() != null
+    }
+
     // ------------------------------------------------------------------ نقل
 
     private fun call(method: String, path: String, body: JSONObject?, auth: Boolean): Pair<Int, String> {
