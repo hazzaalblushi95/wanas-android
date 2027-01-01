@@ -14,7 +14,7 @@ import app.wanas.data.toMusicJson
 import app.wanas.ui.MUSIC_CATEGORIES
 import app.wanas.ui.MusicChip
 import app.wanas.ui.MusicLibrary
-import app.wanas.ui.MusicPicker
+import app.wanas.ui.MusicPickerSheet
 import app.wanas.ui.MusicPlayback
 import app.wanas.ui.MusicPreviewPlayer
 import app.wanas.ui.PostCard
@@ -107,7 +107,7 @@ class MusicComponentsTest {
         rule.setContent {
             WanasTheme {
                 WanasDirection {
-                    MusicPicker(visible = true, onClose = {}, onPick = { picked = it })
+                    MusicPickerSheet(onClose = {}, onPick = { picked = it })
                 }
             }
         }

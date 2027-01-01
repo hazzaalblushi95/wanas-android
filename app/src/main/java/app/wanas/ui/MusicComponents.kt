@@ -294,6 +294,19 @@ object MusicLibrary {
 @Composable
 fun MusicPicker(visible: Boolean, onClose: () -> Unit, onPick: (MusicMeta) -> Unit) {
     if (!visible) return
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        MusicPickerSheet(onClose = onClose, onPick = onPick)
+    }
+}
+
+/**
+ * جسم المنتقي (من غير نافذة) — عشان الاختبار يقدر يضغط عليه؛ النافذة بتحيطه في `MusicPicker`.
+ */
+@Composable
+fun MusicPickerSheet(onClose: () -> Unit, onPick: (MusicMeta) -> Unit) {
     val c = LocalWanasColors.current
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("arabic") }
@@ -311,7 +324,7 @@ fun MusicPicker(visible: Boolean, onClose: () -> Unit, onPick: (MusicMeta) -> Un
     }
 
     // بحث متأخر ٣٥٠ مللي — نفس RN
-    LaunchedEffect(query, category, visible) {
+    LaunchedEffect(query, category) {
         kotlinx.coroutines.delay(350)
         loading = true
         error = null
@@ -330,17 +343,13 @@ fun MusicPicker(visible: Boolean, onClose: () -> Unit, onPick: (MusicMeta) -> Un
         }
     }
 
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.background.copy(alpha = 0.55f))
+            .testTag("music-picker"),
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(c.background.copy(alpha = 0.55f))
-                .testTag("music-picker"),
-            contentAlignment = Alignment.BottomCenter,
-        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -504,6 +513,5 @@ fun MusicPicker(visible: Boolean, onClose: () -> Unit, onPick: (MusicMeta) -> Un
                 )
                 Spacer(Modifier.height(2.dp))
             }
-        }
     }
 }
