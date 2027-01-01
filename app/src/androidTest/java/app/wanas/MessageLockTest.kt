@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.platform.testTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wanas.data.LockState
 import app.wanas.data.MessageLockRules
@@ -167,5 +168,43 @@ class MessageLockTest {
         assertTrue(showButton)
         assertFalse(showPin)
         assertNull(null)
+    }
+
+    @Test
+    fun theHostShowsTheGateOnlyWhenTheLockIsOn() {
+        val ctx = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val pin = app.wanas.data.PinStore(ctx)
+        val enabled = androidx.compose.runtime.mutableStateOf(false)
+        rule.setContent {
+            WanasTheme {
+                WanasDirection {
+                    Box(Modifier.fillMaxSize()) {
+                        app.wanas.ui.MessageLockHost(
+                            enabled = enabled.value,
+                            pin = pin,
+                            bioAvailable = { false },
+                        ) {
+                            androidx.compose.material3.Text(
+                                "شاشة المحادثات",
+                                modifier = Modifier.testTag("chats-content"),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val gateOff = rule.onAllNodesWithTag("message-lock").fetchSemanticsNodes().size
+        val chatsOff = rule.onAllNodesWithTag("chats-content").fetchSemanticsNodes().size
+        rule.runOnUiThread { enabled.value = true }
+        rule.waitForIdle()
+        val gateOn = rule.onAllNodesWithTag("message-lock").fetchSemanticsNodes().size
+        val chatsOn = rule.onAllNodesWithTag("chats-content").fetchSemanticsNodes().size
+        val ok = gateOff == 0 && chatsOff == 1 && gateOn == 1 && chatsOn == 0
+        Log.i(tag, "LOCK_HOST ok=$ok gate_off=$gateOff chats_off=$chatsOff gate_on=$gateOn chats_on=$chatsOn")
+        assertEquals("القفل ظهر وهو مقفول", 0, gateOff)
+        assertEquals(1, chatsOff)
+        assertEquals(1, gateOn)
+        assertEquals("المحادثات ظاهرة ورا القفل", 0, chatsOn)
     }
 }

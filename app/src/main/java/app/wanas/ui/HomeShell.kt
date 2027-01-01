@@ -368,7 +368,17 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
             } else if (selected == 2) {
                 MajlisTab(client = client)
             } else if (selected == 3) {
-                ChatsTab(client = client)
+                // بند ٦١: قفل الونسة — تاب المحادثات بيتقفل لو «قفل الونسة» مفعّل
+                val lockCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                val lockPrefs = androidx.compose.runtime.remember(lockCtx) { app.wanas.data.GlobalChatSettings(lockCtx) }
+                val pinStore = androidx.compose.runtime.remember(lockCtx) { app.wanas.data.PinStore(lockCtx) }
+                MessageLockHost(
+                    enabled = lockPrefs.appLock(),
+                    pin = pinStore,
+                    bioAvailable = { false },
+                ) {
+                    ChatsTab(client = client)
+                }
             } else if (selected == 4) {
                 ProfileTab(client = client, profile = profile, onOpenCutout = { showCutout = true }, onOpenSquads = { showSquads = true }, onOpenPages = { showPages = true }, onOpenAdhkar = { showAdhkar = true }, onOpenHadith = { showHadith = true }, onOpenTasbih = { showTasbih = true }, onOpenPrayer = { showPrayer = true }, onOpenRamadan = { showRamadan = true }, onOpenStarred = { showStarred = true }, onOpenVisitors = { showVisitors = true }, onOpenMemories = { showMemories = true }, onOpenAsma = { showAsma = true }, onOpenQuranDuas = { showQuranDuas = true }, onOpenCapsule = { showCapsule = true }, onOpenThanks = { showThanks = true }, onOpenRemix = { showRemix = true }, onOpenCreator = { showCreator = true }, onOpenSubscription = { showSubscription = true }, onOpenMedals = { showMedals = true }, onOpenModeration = { showModeration = true }, onOpenMutedWords = { showMutedWords = true }, onOpenSearch = { showSearch = true }, onOpenSettings = { showSettings = true })
             } else {
