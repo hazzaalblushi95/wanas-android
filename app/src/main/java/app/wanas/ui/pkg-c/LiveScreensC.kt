@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.wanas.ui.icons.IonIcon
 import app.wanas.data.SupabaseClient
+import app.wanas.ui.LiveReactionLayer
 import app.wanas.ui.LocalWanasColors
 import app.wanas.ui.arNum
 import coil.compose.AsyncImage
