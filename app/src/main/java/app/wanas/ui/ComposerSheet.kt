@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import app.wanas.data.toMusicJson
 import app.wanas.ui.icons.IonIcon
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -269,7 +270,7 @@ fun ComposerSheet(
                                         prepared,
                                         itemId,
                                         remix = remixOf?.let { app.wanas.data.Remix.music(it, remixHandle) },
-                                        track = music?.let { app.wanas.data.toMusicJson(it) },
+                                        track = music?.toMusicJson(),
                                     )
                                     // الرفع في الخلفية بياخد الطابور لو المستخدم قفل التطبيق
                                     app.wanas.data.UploadScheduler.schedule(context)
