@@ -13,6 +13,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // بلاغات الأعطال (بند ٢٩١): هاندلر عام + تتبّع مرحلة الإقلاع
+        app.wanas.data.Perf.attach(this)
         app.wanas.data.CrashReporter.install(this)
         app.wanas.data.CrashReporter.reportPreviousBoot(this)
         app.wanas.data.CrashReporter.markBoot(this, "render")

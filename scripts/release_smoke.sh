@@ -119,7 +119,18 @@ fi
 
 # ٣ب) مراحل الفتح من جوه التطبيق (WanasPerf): كل ثانية جايه من فين
 say "PERF_STAGES_BEGIN"
-adb logcat -d 2>/dev/null | grep -a "WanasPerf" | tail -40 | sed -E 's/^.*WanasPerf *:? *//' | while IFS= read -r l; do say "PERF $l"; done
+# ١) ملف المراحل اللي التطبيق بيكتبه (release مش بيسجّل في logcat هنا)
+adb pull /sdcard/Android/data/app.wanas/files/perf.log perf.log >/dev/null 2>&1 || true
+if [ -s perf.log ]; then
+  while IFS= read -r l; do say "PERF $l"; done < perf.log
+  say "PERF_FILE_LINES=$(wc -l < perf.log | tr -d ' ')"
+else
+  say "PERF_FILE_LINES=0"
+fi
+# ٢) ولو فيه لوجكات، بنطبع عدد سطور WanasPerf عشان نعرف الفرق
+adb logcat -d -b all 2>/dev/null > logcat-release.txt || true
+say "PERF_LOGCAT_WANASPERF=$(grep -ac 'WanasPerf' logcat-release.txt 2>/dev/null || echo 0)"
+grep -a "WanasPerf" logcat-release.txt 2>/dev/null | tail -20 | sed -E 's/^.*WanasPerf *:? *//' | while IFS= read -r l; do say "PERF_LOG $l"; done
 say "PERF_STAGES_END"
 
 # ٤) كراش
