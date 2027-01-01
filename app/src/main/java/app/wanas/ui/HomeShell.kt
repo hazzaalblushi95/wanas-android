@@ -378,6 +378,7 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
         WanasBottomBar(
             selected = selected,
             onSelect = { i ->
+                app.wanas.data.Perf.log("TAB", "select_" + i)
                 // نفس RN: فتح تاب فيديو/المجالس بيصفّر شارته
                 if (i == 1 || i == 2) {
                     val tab = if (i == 1) "video" else "councils"

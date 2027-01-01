@@ -114,7 +114,10 @@ fun VideoTab(client: SupabaseClient) {
     }
 
     LaunchedEffect(Unit) {
+        val t0 = app.wanas.data.Perf.mark()
+        app.wanas.data.Perf.log("VIDEO", "effect_start")
         val loaded = withContext(Dispatchers.IO) { client.videos() }
+        app.wanas.data.Perf.log("VIDEO", "videos_done", t0)
         videos = loaded
         loadReactions(loaded.map { it.id })
     }

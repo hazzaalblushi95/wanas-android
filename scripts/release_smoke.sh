@@ -117,6 +117,11 @@ else
   if [ "$CHANGED" -lt 4 ]; then fail tabs "changed_$CHANGED"; fi
 fi
 
+# ٣ب) مراحل الفتح من جوه التطبيق (WanasPerf): كل ثانية جايه من فين
+say "PERF_STAGES_BEGIN"
+adb logcat -d 2>/dev/null | grep -a "WanasPerf" | tail -40 | sed -E 's/^.*WanasPerf *:? *//' | while IFS= read -r l; do say "PERF $l"; done
+say "PERF_STAGES_END"
+
 # ٤) كراش
 CRASH=$(adb logcat -d | grep -c 'FATAL EXCEPTION')
 say "RELEASE_CRASHES=$CRASH"

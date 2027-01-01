@@ -133,8 +133,12 @@ fun ChatsTab(client: SupabaseClient) {
     }
 
     LaunchedEffect(Unit) {
+        val t0 = app.wanas.data.Perf.mark()
+        app.wanas.data.Perf.log("CHATS", "effect_start")
         chats = withContext(Dispatchers.IO) { client.conversations() }
+        app.wanas.data.Perf.log("CHATS", "conversations_done", t0)
         held = withContext(Dispatchers.IO) { client.heldMessagePeers() }
+        app.wanas.data.Perf.log("CHATS", "held_done", t0)
         android.util.Log.i("WanasChatsTab", "CHATS_REQUESTS held=" + held.orEmpty().size +
             " pending=" + held.orEmpty().count { it.second == "pending" })
     }

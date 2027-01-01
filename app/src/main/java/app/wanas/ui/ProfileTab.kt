@@ -92,9 +92,15 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
     }
 
     LaunchedEffect(Unit) {
+        // قياس مراحل فتح التاب (بند السرعة): كل خطوة شبكة لوحدها بالمللي
+        val t0 = app.wanas.data.Perf.mark()
+        app.wanas.data.Perf.log("PROFILE", "effect_start")
         posts = withContext(Dispatchers.IO) { client.myPosts() }
+        app.wanas.data.Perf.log("PROFILE", "posts_done", t0)
         stats = withContext(Dispatchers.IO) { client.profileStats() }
+        app.wanas.data.Perf.log("PROFILE", "stats_done", t0)
         reload()
+        app.wanas.data.Perf.log("PROFILE", "reload_done", t0)
     }
 
     fun upload(kind: String, uri: android.net.Uri) {
