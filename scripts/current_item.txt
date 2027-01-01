@@ -1,2 +1,2 @@
-ITEM=67
-CLASSES=app.wanas.NotifStampTest
+ITEM=32
+CLASSES=app.wanas.DownloadBarTest

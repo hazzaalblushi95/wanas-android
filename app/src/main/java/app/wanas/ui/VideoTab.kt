@@ -526,6 +526,14 @@ fun VideoTab(client: SupabaseClient) {
                 mediaType = p.mediaType,
             )
             android.util.Log.i("WanasVideoTab", "VIDEO_DOWNLOAD ok=" + (id > 0) + " id=" + id + " original=true")
+            // الشريط العائم بيمسك التنزيل ده ويعرض نسبته الحقيقية (زي RN)
+            if (id > 0) {
+                app.wanas.data.DownloadProgress.track(
+                    context,
+                    id,
+                    app.wanas.data.VideoActions.fileName(p.id, p.mediaType),
+                )
+            }
         },
         onRemix = {
             val p = openPost ?: return@VideoOptionsSheet

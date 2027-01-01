@@ -375,6 +375,8 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
                 PlaceholderTab(TABS[selected].label)
             }
         }
+        // شريط التنزيل العائم فوق شريط التابات (زي RN: bottom 96)
+        DownloadBar()
         WanasBottomBar(
             selected = selected,
             onSelect = { i ->
