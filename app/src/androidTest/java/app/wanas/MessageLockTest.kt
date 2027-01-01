@@ -119,11 +119,11 @@ class MessageLockTest {
         val pinField = rule.onAllNodesWithTag("message-lock-pin").fetchSemanticsNodes().size
         rule.onAllNodesWithTag("message-lock-bio")[0].performClick()
         rule.waitForIdle()
-        val ok = gate == 1 && bioBtn == 1 && pinField == 0 && bio == 1
+        val ok = gate == 1 && bioBtn == 1 && pinField == 1 && bio == 1
         Log.i(tag, "LOCK_GATE ok=$ok gate=$gate bio=$bioBtn pin=$pinField tapped=$bio")
         assertEquals(1, gate)
         assertEquals(1, bioBtn)
-        assertEquals("خانة PIN ظهرت والبصمة متاحة", 0, pinField)
+        assertEquals("خانة PIN بديل دايم", 1, pinField)
         assertEquals(1, bio)
     }
 
@@ -165,10 +165,10 @@ class MessageLockTest {
     fun anUnknownBiometricStateStillOffersTheButton() {
         val showButton = MessageLockRules.showBioButton(null)
         val showPin = MessageLockRules.showPinEntry(pinSet = true, bioReady = null, error = null)
-        val ok = showButton && !showPin && MessageLockRules.visible(true, true) && !MessageLockRules.visible(true, false)
+        val ok = showButton && showPin && MessageLockRules.visible(true, true) && !MessageLockRules.visible(true, false)
         Log.i(tag, "LOCK_UNKNOWN ok=$ok bio_button=$showButton pin=$showPin")
         assertTrue(showButton)
-        assertFalse(showPin)
+        assertTrue(showPin)
         assertNull(null)
     }
 

@@ -53,9 +53,9 @@ object MessageLockRules {
     /** القفل بيظهر لما يكون مفعّل ومتقفل. */
     fun visible(enabled: Boolean, locked: Boolean): Boolean = enabled && locked
 
-    /** هل نعرض لوحة PIN؟ (فيه رمز، والبصمة مش متاحة أو فيه خطأ) */
-    fun showPinEntry(pinSet: Boolean, bioReady: Boolean?, error: String?): Boolean =
-        pinSet && (bioReady == false || error != null)
+    /** هل نعرض لوحة PIN؟ (فيه رمز — البديل دايم، زي RN) */
+    @Suppress("UNUSED_PARAMETER")
+    fun showPinEntry(pinSet: Boolean, bioReady: Boolean?, error: String?): Boolean = pinSet
 
     /** هل نعرض زرار البصمة؟ (مش متأكدين إنها مش متاحة) */
     fun showBioButton(bioReady: Boolean?): Boolean = bioReady != false
