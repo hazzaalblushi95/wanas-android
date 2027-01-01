@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -161,7 +162,13 @@ fun MentionSuggest(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text("@" + u.username, color = c.muted, fontSize = 11.sp)
+                // الهاندل لاتيني — لازم يعدي على LtrText (بوابة فحص الاتجاه)
+                LtrText(
+                    text = "@" + u.username,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                    fontSize = 11.sp,
+                )
             }
         }
     }
