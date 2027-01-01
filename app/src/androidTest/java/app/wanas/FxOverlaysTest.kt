@@ -55,20 +55,21 @@ class FxOverlaysTest {
         // التأثير اللي فيه ثلج من كتالوج RN
         val snowy = StoryEffects.EFFECTS.firstOrNull { StoryEffects.fx(it.key).contains("snow") }
         assertTrue("مفيش تأثير ثلج في الكتالوج", snowy != null)
+        val effect = requireNotNull(snowy)
         rule.setContent {
             WanasTheme {
                 WanasDirection {
-                    Box(Modifier.fillMaxSize().background(Color.Black)) {
-                        FxOverlays(filter = snowy!!.key, animated = false, modifier = Modifier.fillMaxSize())
+                    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                        FxOverlays(filter = effect.key, animated = false, modifier = Modifier.fillMaxSize())
                     }
                 }
             }
         }
         rule.waitForIdle()
         val px = painted()
-        val kinds = StoryEffects.fx(snowy.key)
+        val kinds = StoryEffects.fx(effect.key)
         val ok = px > 0 && kinds.isNotEmpty()
-        Log.i(tag, "FX_OVERLAYS ok=$ok filter=${snowy.key} kinds=${kinds.joinToString("+")} painted_px=$px")
+        Log.i(tag, "FX_OVERLAYS ok=$ok filter=${effect.key} kinds=${kinds.joinToString("+")} painted_px=$px")
         assertTrue("الطبقات مارسمتش ولا بكسل", px > 0)
     }
 
@@ -86,7 +87,7 @@ class FxOverlaysTest {
         rule.setContent {
             WanasTheme {
                 WanasDirection {
-                    Box(Modifier.fillMaxSize().background(Color.Black)) {
+                    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
                         FxOverlays(filter = null, animated = false, modifier = Modifier.fillMaxSize())
                     }
                 }
