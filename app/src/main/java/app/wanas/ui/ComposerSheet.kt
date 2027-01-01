@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
@@ -91,6 +92,27 @@ fun ComposerSheet(
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     Box(Modifier.fillMaxSize()) {
     var text by remember { mutableStateOf("") }
+    // بند ٦٠: اقتراحات المنشن — بتظهر بعد @ وتتفلتر بالكلمة
+    var mentionUsers by remember { mutableStateOf<List<app.wanas.data.MentionUser>>(emptyList()) }
+    var mentionLoading by remember { mutableStateOf(false) }
+    var mentionLetter by remember { mutableStateOf<String?>(null) }
+    val mentionQuery = app.wanas.data.Mentions.activeQuery(text)
+    val mentionVisible = mentionQuery != null
+    LaunchedEffect(mentionQuery, mentionLetter) {
+        if (mentionQuery == null) {
+            mentionUsers = emptyList()
+            return@LaunchedEffect
+        }
+        val needle = if (mentionQuery.isNotEmpty()) mentionQuery else (mentionLetter ?: "")
+        if (needle.isEmpty()) {
+            mentionUsers = emptyList()
+            return@LaunchedEffect
+        }
+        mentionLoading = true
+        kotlinx.coroutines.delay(app.wanas.data.Mentions.DEBOUNCE_MS)
+        mentionUsers = withContext(Dispatchers.IO) { client.searchMentions(needle) }
+        mentionLoading = false
+    }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var picked by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -153,6 +175,23 @@ fun ComposerSheet(
                 ),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "نص البوست" },
             )
+            // بند ٦٠: اقتراحات المنشن تحت خانة النص
+            if (mentionVisible) {
+                Spacer(Modifier.height(8.dp))
+                MentionSuggest(
+                    query = mentionQuery.orEmpty(),
+                    visible = true,
+                    users = mentionUsers,
+                    loading = mentionLoading,
+                    onLetter = { mentionLetter = it },
+                    onPick = { u ->
+                        text = app.wanas.data.Mentions.applyMention(text, u)
+                        mentionUsers = emptyList()
+                        mentionLetter = null
+                        android.util.Log.i("WanasMentions", "MENTION_PICK @" + u.username)
+                    },
+                )
+            }
             if (picked.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
                 LazyRow(

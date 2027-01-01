@@ -4022,6 +4022,34 @@ class SupabaseClient(context: Context) {
         return out
     }
 
+    /**
+     * بند ٦٠: بحث المنشن — بادئة (username% أو display_name%) مع نفس escaping RN،
+     * وبيرجّع اليوزر نيم والاسم الظاهر زي `MentionUser`.
+     */
+    fun searchMentions(needle: String, limit: Int = app.wanas.data.Mentions.LIMIT): List<app.wanas.data.MentionUser> {
+        val n = app.wanas.data.Mentions.escapeLike(needle.trim())
+        if (n.isEmpty()) return emptyList()
+        val enc = java.net.URLEncoder.encode(n, "UTF-8")
+        val raw = authedGet(
+            "/rest/v1/profiles?select=id,username,display_name" +
+                "&or=(username.ilike.$enc*,display_name.ilike.$enc*)&limit=$limit"
+        ) ?: return emptyList()
+        val out = ArrayList<app.wanas.data.MentionUser>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val username = o.optString("username").takeIf { it.isNotEmpty() && it != "null" } ?: continue
+                val display = o.optString("display_name").takeIf { it.isNotEmpty() && it != "null" }
+                out += app.wanas.data.MentionUser(o.optString("id"), username, display)
+            }
+        } catch (e: Exception) {
+            netLog("searchMentions", "parse ${e.message}")
+        }
+        android.util.Log.i("WanasMentions", "MENTION_SEARCH needle=$n n=" + out.size)
+        return out
+    }
+
     fun findPeople(q: String): List<Person> {
         if (q.trim().length < 2) return emptyList()
         val enc = java.net.URLEncoder.encode(q.trim(), "UTF-8")

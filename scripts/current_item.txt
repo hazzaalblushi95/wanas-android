@@ -1,2 +1,2 @@
-ITEM=59
-CLASSES=app.wanas.MediaFiltersTest
+ITEM=60
+CLASSES=app.wanas.MentionSuggestTest
