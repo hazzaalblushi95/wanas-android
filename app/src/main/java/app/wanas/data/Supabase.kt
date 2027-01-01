@@ -2929,36 +2929,80 @@ class SupabaseClient(context: Context) {
                 "dm_batch want=" + dmPending.size + " got=" + got + " calls=" + signCalls,
             )
         }
-        dmPending.filter { !out.containsKey(it) }.forEach { ref ->
-            val path = ref.removePrefix("dm-media/")
+        // dm-media بيتوقّع كائن واحد لكل نداء (مفيش API جماعي عند السيرفر)، فبنمشي
+        // **٦ نداءات متوازية كحد أقصى** بدل واحد ورا التاني — ٤٠ صورة كانت ١٦.٦ ثانية.
+        val pending = dmPending.filter { !out.containsKey(it) }
+        if (pending.isNotEmpty()) {
+            signInFlight.set(0)
+            signMaxInFlight = 0
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(SIGN_CONCURRENCY)
             try {
-                val request = Request.Builder()
-                    .url("${WanasConfig.SUPABASE_URL}/storage/v1/object/sign/dm-media/$path")
-                    .addHeader("apikey", WanasConfig.SUPABASE_ANON)
-                    .addHeader("Authorization", "Bearer $token")
-                    .addHeader("Content-Type", "application/json")
-                    .post(JSONObject().put("expiresIn", 21600).toString().toRequestBody(JSON))
-                    .build()
-                signCalls++
-                http.newCall(request).execute().use { r ->
-                    val body = r.body?.string().orEmpty()
-                    if (r.isSuccessful) {
-                        val signed = JSONObject(body).optString("signedURL")
-                        if (signed.isNotEmpty()) {
-                            // الرد بيرجّع "/object/sign/..." — الرابط الكامل بيبدأ بـ/storage/v1
-                            out[ref] = when {
-                                signed.startsWith("http") -> signed
-                                signed.startsWith("/storage/v1") -> WanasConfig.SUPABASE_URL + signed
-                                else -> WanasConfig.SUPABASE_URL + "/storage/v1" + signed
-                            }
-                        }
-                    }
+                val tasks = pending.map { ref ->
+                    pool.submit<Pair<String, String?>> { signDmOne(token, ref) }
+                }
+                tasks.forEach { task ->
+                    val (ref, url) = task.get(30, java.util.concurrent.TimeUnit.SECONDS)
+                    if (url != null) out[ref] = url
                 }
             } catch (e: Exception) {
-                // مسار مش متوقّع — بنسيب الصورة من غير رابط
+                netLog("signedMedia", "dm pool ${e.message}")
+            } finally {
+                pool.shutdown()
             }
+            android.util.Log.i(
+                "WanasMedia",
+                "dm_sign want=" + pending.size + " got=" +
+                    pending.count { out.containsKey(it) } + " calls=" + signCalls +
+                    " max_in_flight=" + signMaxInFlight + " errors=" + signErrors,
+            )
         }
         return out
+    }
+
+    /** أقصى عدد نداءات توقيع شغالة في نفس اللحظة — السيرفر بيرفض لما تزيد. */
+    private val SIGN_CONCURRENCY = 6
+    private val signInFlight = java.util.concurrent.atomic.AtomicInteger(0)
+    @Volatile private var signMaxInFlight: Int = 0
+    @Volatile private var signErrors: Int = 0
+
+    /** توقيع كائن dm-media واحد. بيرجّع (المسار، الرابط) والرابط null لو فشل. */
+    private fun signDmOne(token: String, ref: String): Pair<String, String?> {
+        val path = ref.removePrefix("dm-media/")
+        val live = signInFlight.incrementAndGet()
+        synchronized(this) { if (live > signMaxInFlight) signMaxInFlight = live }
+        try {
+            val request = Request.Builder()
+                .url("${WanasConfig.SUPABASE_URL}/storage/v1/object/sign/dm-media/$path")
+                .addHeader("apikey", WanasConfig.SUPABASE_ANON)
+                .addHeader("Authorization", "Bearer $token")
+                .addHeader("Content-Type", "application/json")
+                .post(JSONObject().put("expiresIn", 21600).toString().toRequestBody(JSON))
+                .build()
+            signCalls++
+            http.newCall(request).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                if (!r.isSuccessful) {
+                    signErrors++
+                    android.util.Log.i("WanasMedia", "dm_sign_err code=${r.code} path=$path")
+                    return ref to null
+                }
+                val signed = JSONObject(body).optString("signedURL")
+                if (signed.isEmpty()) return ref to null
+                // الرد بيرجّع "/object/sign/..." — الرابط الكامل بيبدأ بـ/storage/v1
+                val url = when {
+                    signed.startsWith("http") -> signed
+                    signed.startsWith("/storage/v1") -> WanasConfig.SUPABASE_URL + signed
+                    else -> WanasConfig.SUPABASE_URL + "/storage/v1" + signed
+                }
+                return ref to url
+            }
+        } catch (e: Exception) {
+            signErrors++
+            android.util.Log.i("WanasMedia", "dm_sign_err threw=${e.message}")
+            return ref to null
+        } finally {
+            signInFlight.decrementAndGet()
+        }
     }
 
     /** توقيع مسارات الميديا في نداء واحد عبر دالة media-sign (نفس اللي التطبيق الحالي بيعمله). */
@@ -3047,6 +3091,8 @@ class SupabaseClient(context: Context) {
 
     fun resetSignCalls() {
         signCalls = 0
+        signErrors = 0
+        signMaxInFlight = 0
     }
 
     val userId: String? get() = prefs.getString(KEY_USER, null)
