@@ -117,6 +117,12 @@ class MusicComponentsTest {
         val cats = MUSIC_CATEGORIES.count {
             rule.onAllNodesWithTag("music-cat-" + it.first).fetchSemanticsNodes().isNotEmpty()
         }
+        // نستنى الصف يظهر (البحث متأخر ٣٥٠ مللي + خيط IO) قبل الضغط
+        rule.waitUntil(timeoutMillis = 15_000) {
+            rule.onAllNodesWithTag("music-play-t1").fetchSemanticsNodes().isNotEmpty()
+        }
+        val bounds = rule.onAllNodesWithTag("music-play-t1").fetchSemanticsNodes().first().boundsInRoot
+        Log.i(tag, "MUSIC_PICKER_BOUNDS l=${bounds.left} t=${bounds.top} r=${bounds.right} b=${bounds.bottom}")
         rule.onNodeWithTag("music-play-t1").performClick()
         rule.onNodeWithTag("music-use-t1").performClick()
         rule.waitForIdle()
