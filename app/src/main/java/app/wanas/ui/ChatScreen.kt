@@ -88,6 +88,8 @@ fun ChatScreen(
     val scope = rememberCoroutineScope()
     var messages by remember(peerId) { mutableStateOf<List<ChatMessage>?>(null) }
     var draft by remember(peerId) { mutableStateOf("") }
+    // منتقي الإيموجي — زي RN: بيضيف على المسودة ويقفل
+    var emojiOpen by remember(peerId) { mutableStateOf(false) }
     var sending by remember(peerId) { mutableStateOf(false) }
     var theme by remember { mutableStateOf(ChatThemeStore.load(context)) }
     var themeSheet by remember { mutableStateOf(false) }
@@ -721,6 +723,19 @@ fun ChatScreen(
                         .size(38.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(theme.inputBg)
+                        .clickable(enabled = !sending) { emojiOpen = true }
+                        .semantics { contentDescription = "إيموجي" }
+                        .testTag("chat-emoji"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("\uD83D\uDE00", fontSize = 15.sp)
+                }
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(theme.inputBg)
                         .clickable(enabled = draft.isNotBlank()) { scheduleOpen = true }
                         .semantics { contentDescription = "جدولة الرسالة" },
                     contentAlignment = Alignment.Center,
@@ -754,6 +769,11 @@ fun ChatScreen(
                 ) {
                     Text("\uD83C\uDF92", fontSize = 16.sp)
                 }
+                EmojiPicker(
+                    visible = emojiOpen,
+                    onClose = { emojiOpen = false },
+                    onPick = { e -> draft = draft + e },
+                )
                 if (bagOpen) {
                     Dialog(
                         onDismissRequest = { bagOpen = false },

@@ -1,2 +1,2 @@
-ITEM=33
-CLASSES=app.wanas.DownloadPrivacyTest
+ITEM=34
+CLASSES=app.wanas.EmojiPickerTest
