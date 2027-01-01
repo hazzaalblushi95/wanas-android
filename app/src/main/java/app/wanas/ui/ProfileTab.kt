@@ -75,17 +75,21 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
     var peopleKind by remember { mutableStateOf<String?>(null) }
     var badgesOpen by remember { mutableStateOf(false) }
 
-    suspend fun sign(path: String?): String? {
-        if (path.isNullOrBlank()) return null
-        if (path.startsWith("http")) return path
-        return withContext(Dispatchers.IO) { client.signedMedia(listOf(path))[path] }
+    /**
+     * صور الركن: الغلاف والأفاتار في **نداء توقيع واحد** ومن الكاش بعد أول مرة
+     * (كانوا نداءين ورا بعض = ٢١٤٤ مللي مقاسين، والكاش بيخلّي الرجوع ٠).
+     */
+    suspend fun signImages() {
+        val paths = listOfNotNull(me?.avatarUrl, me?.coverUrl)
+        val signed = withContext(Dispatchers.IO) { client.signCached(paths) }
+        avatarUrl = me?.avatarUrl?.let { signed[it] }
+        coverUrl = me?.coverUrl?.let { signed[it] }
     }
 
     suspend fun reload() {
         val fresh = withContext(Dispatchers.IO) { client.profile() }
         if (fresh != null) me = fresh
-        avatarUrl = sign(me?.avatarUrl)
-        coverUrl = sign(me?.coverUrl)
+        signImages()
         android.util.Log.i(
             "WanasProfile",
             "me name=${me?.displayName} bio=${me?.bio?.length ?: 0} link=${me?.linkUrl} cover=${me?.coverUrl != null} avatar=${me?.avatarUrl != null}",
@@ -119,8 +123,7 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
             me = it
             app.wanas.data.TabCache.setProfile(it)
         }
-        avatarUrl = sign(me?.avatarUrl)
-        coverUrl = sign(me?.coverUrl)
+        signImages()
         app.wanas.data.Perf.log("PROFILE", "signed_done", t0)
         // الباقي في الخلفية — مش بيأخّر أول رسم
         val all = withContext(Dispatchers.IO) { client.myPosts(limit = 50) }

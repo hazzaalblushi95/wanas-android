@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import app.wanas.data.Conversation
 import app.wanas.data.SupabaseClient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -54,7 +55,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ChatsTab(client: SupabaseClient) {
     val c = LocalWanasColors.current
-    var chats by remember { mutableStateOf<List<Conversation>?>(null) }
+    // البذر من الكاش: الرجوع للتاب بيعرض اللي عندنا فورًا وبعدين يجدّد (stale-while-revalidate)
+    var chats by remember { mutableStateOf<List<Conversation>?>(app.wanas.data.TabCache.conversations) }
     var openPeer by remember { mutableStateOf<Conversation?>(null) }
     var search by remember { mutableStateOf("") }
     var lockTarget by remember { mutableStateOf<Conversation?>(null) }
@@ -93,12 +95,6 @@ fun ChatsTab(client: SupabaseClient) {
         onDispose { typingSignal.close() }
     }
 
-    LaunchedEffect(Unit) {
-        val server = withContext(Dispatchers.IO) { client.mutedPeers() }
-        serverMuted = server
-        android.util.Log.i("WanasChatsTab", "CHATS_MUTED_SYNC count=" + server.size)
-    }
-
     // الحضور: الـtrack بيتشغّل إلا لو «إخفاء حالة النشاط» العام مفعّل — زي RN
     DisposableEffect(Unit) {
         val uid = client.userId
@@ -135,10 +131,20 @@ fun ChatsTab(client: SupabaseClient) {
     LaunchedEffect(Unit) {
         val t0 = app.wanas.data.Perf.mark()
         app.wanas.data.Perf.log("CHATS", "effect_start")
-        chats = withContext(Dispatchers.IO) { client.conversations() }
+        // التلاتة مع بعض مش ورا بعض (كانوا ٨٣٦ مللي متتاليين)
+        val (conv, heldRows, mutedRows) = withContext(Dispatchers.IO) {
+            val a = async { client.conversations() }
+            val b = async { client.heldMessagePeers() }
+            val c = async { client.mutedPeers() }
+            Triple(a.await(), b.await(), c.await())
+        }
         app.wanas.data.Perf.log("CHATS", "conversations_done", t0)
-        held = withContext(Dispatchers.IO) { client.heldMessagePeers() }
+        chats = conv
+        app.wanas.data.TabCache.setConversations(conv)
+        held = heldRows
+        serverMuted = mutedRows
         app.wanas.data.Perf.log("CHATS", "held_done", t0)
+        android.util.Log.i("WanasChatsTab", "CHATS_MUTED_SYNC count=" + mutedRows.size)
         android.util.Log.i("WanasChatsTab", "CHATS_REQUESTS held=" + held.orEmpty().size +
             " pending=" + held.orEmpty().count { it.second == "pending" })
     }
@@ -641,7 +647,17 @@ private fun ChatRow(
                 modifier = Modifier.size(48.dp).clip(CircleShape).background(c.surface2),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(initial, style = MaterialTheme.typography.titleMedium, color = c.goldText)
+                // زي RN: صورة الطرف التاني (موقّعة مجمّعة)، والحرف الأول بديل لو مفيش صورة
+                if (chat.avatarUrl != null) {
+                    coil.compose.AsyncImage(
+                        model = chat.avatarUrl,
+                        contentDescription = "صورة " + chat.name,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Text(initial, style = MaterialTheme.typography.titleMedium, color = c.goldText)
+                }
             }
             // النقطة الخضرا — نفس RN (styles.onlineDot: تحت-شمال الصورة)
             if (online) {

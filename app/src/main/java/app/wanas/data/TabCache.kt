@@ -24,6 +24,13 @@ object TabCache {
     @Volatile var conversations: List<Conversation>? = null
         private set
 
+    /**
+     * الـURLs الموقّعة للميديا (غلاف/أفاتار/صور الصفوف). التوقيع نداء شبكة بثانية تقريبًا،
+     * فبنوقّع مرة واحدة وبنحتفظ بالنتيجة — والرجوع للتاب بيبقى ٠ مللي.
+     */
+    @Volatile
+    private var signedUrls: Map<String, String> = emptyMap()
+
     /** عدّاد كل تغيير — الاختبار بيقيس عليه إن الكاش بيتكتب فيه فعلًا. */
     @Volatile var writes: Int = 0
         private set
@@ -53,6 +60,14 @@ object TabCache {
         writes++
     }
 
+    fun signedUrl(path: String): String? = signedUrls[path]
+
+    fun putSigned(values: Map<String, String>) {
+        if (values.isEmpty()) return
+        signedUrls = signedUrls + values
+        writes++
+    }
+
     /** بعد حذف منشور أو تسجيل خروج: نفضّي الكاش كله. */
     fun clear() {
         feed = null
@@ -60,6 +75,7 @@ object TabCache {
         profileStats = null
         profile = null
         conversations = null
+        signedUrls = emptyMap()
         writes++
     }
 }

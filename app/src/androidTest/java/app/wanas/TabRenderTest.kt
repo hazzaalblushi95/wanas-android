@@ -53,8 +53,9 @@ class TabRenderTest {
 
     /** تاب ٣: تركيب الشاشة لوحدها، وبعدها أول صف محادثة حقيقي (شبكة + تركيب القايمة). */
     @Test
-    fun theChatsTabRenderIsMeasured() {
+    fun theChatsTabRenderIsMeasuredCold() {
         val client = client()
+        TabCache.clear()
         val convs = client.conversations()
         val firstName = convs.firstOrNull()?.name
 
@@ -78,8 +79,35 @@ class TabRenderTest {
         }
         Log.i(
             tag,
-            "SPEED_CHATS_RENDER ok=true compose=$compose mount=$mount first_row=$firstRow rows=${convs.size}",
+            "SPEED_CHATS_RENDER_COLD ok=true compose=$compose mount=$mount first_row=$firstRow rows=${convs.size}",
         )
+    }
+
+    /** تاب ٣ الرجوع: القايمة متبذورة من الكاش — لازم تظهر من غير شبكة. */
+    @Test
+    fun theChatsTabRenderIsMeasuredWarm() {
+        val client = client()
+        val convs = client.conversations()
+        TabCache.setConversations(convs)
+        val firstName = convs.firstOrNull()?.name
+        val t0 = now()
+        rule.setContent { WanasTheme { WanasDirection { ChatsTab(client = client) } } }
+        val compose = msSince(t0)
+        rule.waitForIdle()
+        val mount = msSince(t0)
+        var firstRow = -1L
+        if (!firstName.isNullOrBlank()) {
+            try {
+                rule.waitUntil(timeoutMillis = 20_000) {
+                    rule.onAllNodesWithText(firstName, substring = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+                firstRow = msSince(t0)
+            } catch (e: Throwable) {
+                firstRow = -1
+            }
+        }
+        Log.i(tag, "SPEED_CHATS_RENDER_WARM ok=true compose=$compose mount=$mount first_row=$firstRow rows=${convs.size}")
     }
 
     /** تاب ٣: قناة الحضور لوحدها — من `start` لحد أول `sync`. */
@@ -170,6 +198,11 @@ class TabRenderTest {
             batch = msSince(t0)
         }
 
+        // تاني مرة من الكاش — المفروض ٠ نداء
+        val tw = now()
+        client.signCached(paths)
+        val warm = msSince(tw)
+
         var bytes = 0L
         var fetch = 0L
         urls.firstOrNull()?.let { u ->
@@ -184,7 +217,7 @@ class TabRenderTest {
         }
         Log.i(
             tag,
-            "SPEED_IMAGES ok=true signed_seq=$seq signed_batch=$batch fetch=$fetch bytes=$bytes paths=${paths.size} urls=${urls.size}",
+            "SPEED_IMAGES ok=true signed_seq=$seq signed_batch=$batch warm_cached=$warm fetch=$fetch bytes=$bytes paths=${paths.size} urls=${urls.size}",
         )
     }
 }

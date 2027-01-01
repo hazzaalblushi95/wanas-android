@@ -68,6 +68,9 @@ else
     X=$(( W * (2 * i + 1) / 10 ))
     adb wait-for-device
     # قياس زمن أول محتوى للتاب (طلب main): من لحظة الضغط لحد أول تغيير على الشاشة
+    ATTEMPT=0
+    while : ; do
+    ATTEMPT=$((ATTEMPT + 1))
     T0=$(date +%s%3N)
     adb shell input tap "$X" $(( H - 70 ))
     # زمن أول محتوى: من لحظة الضغط لحد أول إطار مختلف فعليًا.
@@ -83,8 +86,20 @@ else
       ELAPSED=$(( $(date +%s%3N) - T0 ))
       if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then break; fi
     done
+    # الضغطة بتضيع أحيانًا على إيموليتور مشغول (٤٠ سكرين‑كاب ورا بعض) — بنتأكد من الـUI ونعيد مرة واحدة
+    if [ -z "$NOW" ] || [ "$NOW" = "$PREV" ]; then
+      adb shell uiautomator dump /sdcard/tabcheck.xml >/dev/null 2>&1 || true
+      adb shell cat /sdcard/tabcheck.xml > tabcheck.xml 2>/dev/null || true
+      CHECK=$(grep -o 'text="[^"]*"' tabcheck.xml 2>/dev/null | grep -v 'text=""' | wc -l | tr -d ' ')
+      say "RELEASE_TAB_$i no_change attempt=$ATTEMPT ui_texts=$CHECK"
+      if [ "$ATTEMPT" -lt 2 ]; then
+        say "RELEASE_TAB_$i retry reason=tap_dropped"
+        continue
+      fi
+    fi
+    done
     if [ -n "$NOW" ] && [ "$NOW" != "$PREV" ]; then
-      say "RELEASE_TAB_$i changed=1 after_ms=$ELAPSED"
+      say "RELEASE_TAB_$i changed=1 after_ms=$ELAPSED attempt=$ATTEMPT"
       say "TAB_${i}_TTF ms=$ELAPSED"
       if [ "$i" = "4" ]; then
         # إيه اللي ظهر فعلًا على الشاشة في اللحظة دي (مش بدل الـTTF — بعده بلحظة).

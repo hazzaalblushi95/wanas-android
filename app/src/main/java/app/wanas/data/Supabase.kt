@@ -85,6 +85,8 @@ data class Conversation(
     val mine: Boolean,
     /** نوع آخر رسالة (`media_type`) — منه بنطلع معاينة زي RN. */
     val lastType: String? = null,
+    /** صورة الطرف التاني موقّعة وجاهزة للعرض — زي `<Avatar userId>` في RN. */
+    val avatarUrl: String? = null,
 )
 
 data class Person(
@@ -2225,6 +2227,22 @@ class SupabaseClient(context: Context) {
     }
 
     /** الونسة: آخر رسالة لكل محادثة + عدد غير المقروء — من direct_messages. */
+    /**
+     * توقيع الميديا **بنداء واحد** مع كاش: اللي متوقّع قبل كده مبيتعملوش نداء،
+     * والباقي بيتوقّع مرة واحدة ويترجع للكاش. النداء الواحد ده هو اللي بيخلّي صور
+     * القايمة (٣٥٣ محادثة) ممكنة — صف‑بصف يبقى دقايق.
+     */
+    fun signCached(paths: List<String>): Map<String, String> {
+        val real = paths.filter { it.isNotBlank() }
+        val need = real.filter { !it.startsWith("http") && TabCache.signedUrl(it) == null }.distinct()
+        if (need.isNotEmpty()) {
+            TabCache.putSigned(signedMedia(need))
+        }
+        return real.associateWith { path ->
+            if (path.startsWith("http")) path else TabCache.signedUrl(path).orEmpty()
+        }.filterValues { it.isNotEmpty() }
+    }
+
     fun conversations(): List<Conversation> {
         if (!prefs.contains(KEY_TOKEN)) netLog("conversations", "no token in session")
         val token = prefs.getString(KEY_TOKEN, null) ?: return emptyList()
@@ -2264,11 +2282,11 @@ class SupabaseClient(context: Context) {
             }
         }
         if (latest.isEmpty()) return emptyList()
-        val people = mutableMapOf<String, Pair<String, String?>>()
+        val people = mutableMapOf<String, Triple<String, String?, String?>>()
         try {
             val ids = latest.keys.joinToString(",")
             val request = Request.Builder()
-                .url("${WanasConfig.SUPABASE_URL}/rest/v1/profiles?select=id,display_name,username&id=in.($ids)")
+                .url("${WanasConfig.SUPABASE_URL}/rest/v1/profiles?select=id,display_name,username,avatar_url&id=in.($ids)")
                 .addHeader("apikey", WanasConfig.SUPABASE_ANON)
                 .addHeader("Authorization", "Bearer $token")
                 .get()
@@ -2280,15 +2298,22 @@ class SupabaseClient(context: Context) {
                     for (i in 0 until array.length()) {
                         val o = array.optJSONObject(i) ?: continue
                         val username = o.optString("username").ifEmpty { null }
-                        people[o.optString("id")] = Pair(
+                        people[o.optString("id")] = Triple(
                             o.optString("display_name").ifEmpty { username.orEmpty() },
                             username,
+                            o.optString("avatar_url").ifEmpty { null },
                         )
                     }
                 }
             }
         } catch (e: Exception) {
             // الاسم مش شرط لعرض المحادثة
+        }
+        // صور كل الأطراف في **نداء توقيع واحد** (مش صف‑بصف) — وتترجع من الكاش بعد كده
+        val signedAvatars = try {
+            signCached(people.values.mapNotNull { it.third })
+        } catch (e: Exception) {
+            emptyMap()
         }
         return latest.map { (peer, m) ->
             val person = people[peer]
@@ -2315,6 +2340,7 @@ class SupabaseClient(context: Context) {
                 unread = unread[peer] ?: 0,
                 mine = m.optString("sender_id") == uid,
                 lastType = type.ifEmpty { null },
+                avatarUrl = person?.third?.let { signedAvatars[it] },
             )
         }
     }
