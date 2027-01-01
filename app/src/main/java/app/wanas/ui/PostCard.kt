@@ -242,14 +242,15 @@ fun PostCard(
                         .fillMaxWidth()
                         .aspectRatio(4f / 3f)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(c.surface2),
+                        .background(c.surface2)
+                        .testTag("post-media-image"),
                 )
             }
             post.mediaType == "video" -> {
                 Spacer(Modifier.height(10.dp))
                 VideoPost(
                     url = post.mediaUrl,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("post-media-video"),
                     renditions = post.renditionUrls,
                 )
             }
@@ -260,7 +261,8 @@ fun PostCard(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(c.surface2)
-                        .padding(12.dp),
+                        .padding(12.dp)
+                        .testTag("post-media-file"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IonIcon("image-outline", tint = c.muted, size = 18.dp)

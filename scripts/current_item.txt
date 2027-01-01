@@ -1,2 +1,2 @@
-ITEM=74
-CLASSES=app.wanas.PostCardTest
+ITEM=77
+CLASSES=app.wanas.PostMediaTest

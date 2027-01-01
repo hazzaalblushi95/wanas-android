@@ -1,0 +1,11 @@
+{
+  "source": "rn/components/post-media.tsx",
+  "types": [
+    "image",
+    "video",
+    "audio",
+    "file",
+    "pdf"
+  ],
+  "count": 5
+}
