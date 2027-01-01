@@ -262,7 +262,7 @@ fun ImageCropperBody(
                         .background(Color(0x33FFFFFF)),
                 ) {
                     val pct = ImageCrop.zoomPercent(scale, minScale)
-                    val fill = (minOf(100, ((pct - 100) / 700f) * 100f + 4f)).coerceIn(0f, 100f)
+                    val fill = (minOf(100f, ((pct - 100) / 700f) * 100f + 4f)).coerceIn(0f, 100f)
                     Box(
                         Modifier
                             .fillMaxWidth(fill / 100f)
@@ -307,7 +307,7 @@ fun ImageCropperBody(
                             contentScale = ContentScale.FillBounds,
                             modifier = Modifier
                                 .size((bmp.width * scale * pk).dp, (bmp.height * scale * pk).dp)
-                                .offset(offset.x * pk.dp, offset.y * pk.dp),
+                                .offset((offset.x * pk).dp, (offset.y * pk).dp),
                         )
                     }
                 }
