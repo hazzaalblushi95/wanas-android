@@ -1,2 +1,2 @@
-ITEM=65
-CLASSES=app.wanas.MusicComponentsTest
+ITEM=66
+CLASSES=app.wanas.MusicPostE2ETest
