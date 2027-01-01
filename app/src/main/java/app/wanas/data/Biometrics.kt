@@ -3,9 +3,7 @@ package app.wanas.data
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
-import android.hardware.fingerprint.FingerprintManager
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.Handler
@@ -29,14 +27,9 @@ object Biometrics {
             (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
                 pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_FACE))
         if (!hw) return false
-        val enrolled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            @Suppress("DEPRECATION")
-            BiometricManager.from(ctx).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
-                BiometricManager.BIOMETRIC_SUCCESS
-        } else {
-            @Suppress("DEPRECATION")
-            ctx.getSystemService(FingerprintManager::class.java)?.hasEnrolledFingerprints() == true
-        }
+        // بصمة مسجّلة على الجهاز؟ (FingerprintManagerCompat بيشتغل من API 23 لـ35)
+        val enrolled = androidx.core.hardware.fingerprint.FingerprintManagerCompat.from(ctx)
+            .hasEnrolledFingerprints()
         return path(Build.VERSION.SDK_INT, hw, enrolled) == "bio"
     }
 
