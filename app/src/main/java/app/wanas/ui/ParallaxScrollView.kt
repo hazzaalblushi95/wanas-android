@@ -26,8 +26,11 @@ import androidx.compose.ui.unit.dp
  */
 
 /** مسافة السكرول اللي بتتغذّى للهيدر: صفر في الأول، وسالبة بمقدار اللي اتسكرول. */
-fun parallaxOffsetFor(firstIndex: Int, firstOffsetPx: Int, headerPx: Float): Float =
-    if (firstIndex > 0) -headerPx else -firstOffsetPx.toFloat()
+fun parallaxOffsetFor(firstIndex: Int, firstOffsetPx: Int, headerPx: Float): Float = when {
+    firstIndex > 0 -> -headerPx
+    firstOffsetPx == 0 -> 0f
+    else -> -firstOffsetPx.toFloat()
+}
 
 /**
  * حاوية السكرول بالهيدر البارالاكس.
