@@ -1,2 +1,2 @@
-ITEM=48
-CLASSES=app.wanas.ImageCropperTest
+ITEM=52
+CLASSES=app.wanas.LaunchScreenTest

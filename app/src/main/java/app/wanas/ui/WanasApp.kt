@@ -140,7 +140,7 @@ fun WanasApp() {
                 UpdateGate(client = client) {
                 MaintenanceGate(client = client) {
                 when {
-                    !booted -> SplashScreen()
+                    !booted -> LaunchScreen()
                     !unlocked -> AppLockScreen(pin = pin, onUnlocked = { unlocked = true })
                     !signedIn -> LoginScreen(client = client, onSignedIn = { signedIn = true })
                     rulesNeeded -> FirstRunRulesGate(client = client, onAccepted = {
@@ -238,17 +238,4 @@ private fun CallHostRoot(client: SupabaseClient) {
 }
 
 @Composable
-private fun SplashScreen() {
-    val c = LocalWanasColors.current
-    Box(
-        modifier = Modifier.fillMaxSize().background(c.background),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = painterResource(R.drawable.wanas_logo),
-            contentDescription = "WANAS",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(132.dp),
-        )
-    }
-}
+
