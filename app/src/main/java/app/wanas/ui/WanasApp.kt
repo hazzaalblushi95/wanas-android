@@ -236,6 +236,3 @@ private fun CallHostRoot(client: SupabaseClient) {
         },
     )
 }
-
-@Composable
-
