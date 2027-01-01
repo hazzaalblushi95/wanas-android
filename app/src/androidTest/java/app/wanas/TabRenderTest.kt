@@ -6,6 +6,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
 import app.wanas.data.PresenceChannel
 import app.wanas.data.SupabaseClient
 import app.wanas.data.TabCache
@@ -110,6 +113,50 @@ class TabRenderTest {
         Log.i(tag, "SPEED_CHATS_RENDER_WARM ok=true compose=$compose mount=$mount first_row=$firstRow rows=${convs.size}")
     }
 
+    /**
+     * تاب ٣: هل التوازي بيسرّع فعلًا؟ نفس التلات نداءات متتاليين وبعدين متوازيين
+     * في نفس الران على نفس الاتصال — عشان نفصل تنافس الاتصال عن زحمة الشبكة.
+     */
+    @Test
+    fun theChatsCallsAreMeasuredSequentialAndParallel() {
+        val client = client()
+        // تسخين: أول نداء بيدفع تكلفة TLS/الاتصال
+        client.conversations()
+        client.heldMessagePeers()
+        client.mutedPeers()
+
+        val each = listOf<Pair<String, () -> Any?>>(
+            "conversations" to { client.conversations() },
+            "held" to { client.heldMessagePeers() },
+            "muted" to { client.mutedPeers() },
+        ).map { (name, f) ->
+            val t0 = now(); f(); name to msSince(t0)
+        }
+
+        val t1 = now()
+        client.conversations()
+        client.heldMessagePeers()
+        client.mutedPeers()
+        val seq = msSince(t1)
+
+        val t2 = now()
+        runBlocking {
+            coroutineScope {
+                val a = async { client.conversations() }
+                val b = async { client.heldMessagePeers() }
+                val c = async { client.mutedPeers() }
+                a.await(); b.await(); c.await()
+            }
+        }
+        val par = msSince(t2)
+
+        Log.i(
+            tag,
+            "SPEED_CHATS_PAR ok=true seq=$seq par=$par " +
+                each.joinToString(" ") { it.first + "=" + it.second },
+        )
+    }
+
     /** تاب ٣: قناة الحضور لوحدها — من `start` لحد أول `sync`. */
     @Test
     fun theChatsPresenceIsMeasured() {
@@ -198,7 +245,8 @@ class TabRenderTest {
             batch = msSince(t0)
         }
 
-        // تاني مرة من الكاش — المفروض ٠ نداء
+        // نضمن إنهم في الكاش، وبعدها نقيس النداء اللي جاي — المفروض ٠
+        client.signCached(paths)
         val tw = now()
         client.signCached(paths)
         val warm = msSince(tw)
