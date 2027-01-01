@@ -221,6 +221,13 @@ internal class LiveApi(private val ctx: Context) {
         return if (code in 200..299) true to null else false to err(code, text)
     }
 
+    /** بند ٥٧: إنهاء البث — نفس `end_live` في RN (المضيف بس). */
+    fun endLive(sessionId: String): Pair<Boolean, String?> {
+        val (code, body) = rpc("end_live", JSONObject().put("p_id", sessionId))
+        if (code in 200..299) return true to null
+        return false to err(code, body)
+    }
+
     fun leave(sessionId: String): Pair<Boolean, String?> {
         val (code, text) = rpc("live_leave", JSONObject().put("p_id", sessionId))
         return if (code in 200..299) true to null else false to err(code, text)

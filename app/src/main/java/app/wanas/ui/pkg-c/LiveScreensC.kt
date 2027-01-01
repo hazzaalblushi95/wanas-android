@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -337,6 +338,27 @@ private fun LiveRoom(
                     enabled = voice.status == "connected",
                     desc = "تشغيل أو إيقاف الكاميرا",
                 ) { voice.setCamera(!voice.camOn, scope) }
+                Spacer(Modifier.width(6.dp))
+                // بند ٥٧: إنهاء البث للمضيف — نفس end_live في RN
+                Text(
+                    StringsC.t("live.end"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.background,
+                    modifier = Modifier
+                        .background(c.red, RoundedCornerShape(999.dp))
+                        .clickable(enabled = !busy) {
+                            busy = true
+                            scope.launch {
+                                val (ok, msg) = withContext(Dispatchers.IO) { api.endLive(sessionId) }
+                                busy = false
+                                android.util.Log.i("WanasLive", "LIVE_END ok=" + ok + " session=" + sessionId.takeLast(6))
+                                if (ok) exit() else note = msg
+                            }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("live-end")
+                        .semantics { contentDescription = "إنهاء البث" },
+                )
             }
         }
 
@@ -376,9 +398,23 @@ private fun LiveRoom(
             }
             if (session?.live == false) {
                 Box(Modifier.fillMaxSize().background(c.background.copy(alpha = 0.75f)), contentAlignment = Alignment.Center) {
-                    Text(StringsC.t("live.ended"), style = MaterialTheme.typography.titleMedium, color = c.text)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(StringsC.t("live.ended"), style = MaterialTheme.typography.titleMedium, color = c.text)
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            StringsC.t("back"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.goldText,
+                            modifier = Modifier
+                                .clickable { exit() }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .semantics { contentDescription = "رجوع من بث خلص" },
+                        )
+                    }
                 }
             }
+            // بند ٥٧: فقاعات التفاعل فوق الفيديو (بند ٥٦ هو اللي بيبعت الضغطات)
+            LiveReactionLayer(sessionId = sessionId, host = isHost, modifier = Modifier.fillMaxSize())
         }
 
         // التعليقات
