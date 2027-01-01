@@ -268,19 +268,6 @@ fun ChatScreen(
     }
 
     var queuedNote by remember { mutableStateOf<String?>(null) }
-    // نفس sendGif في RN: الرسالة بتبقى صورة والرابط هو الـmedia_url
-    fun sendGif(url: String) {
-        if (sending) return
-        sending = true
-        val replyId = replyTo?.id
-        replyTo = null
-        scope.launch {
-            val ok = withContext(Dispatchers.IO) { client.sendMessage(peerId, "", replyId, "image", url) }
-            sendError = if (ok) null else (client.lastSendError ?: "الـGIF مش اتبعت")
-            sending = false
-            reload()
-        }
-    }
     suspend fun sendFromBag(p: BagPayload) {
         if (p.kind == BagKind.scheduled) {
             val at = p.scheduledAt?.let {
@@ -319,6 +306,19 @@ fun ChatScreen(
     var peerTyping by remember { mutableStateOf(false) }
     var lastTypingAt by remember { mutableStateOf(0L) }
     var sendError by remember { mutableStateOf<String?>(null) }
+    // نفس sendGif في RN: الرسالة بتبقى صورة والرابط هو الـmedia_url
+    fun sendGif(url: String) {
+        if (sending) return
+        sending = true
+        val replyId = replyTo?.id
+        replyTo = null
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { client.sendMessage(peerId, "", replyId, "image", url) }
+            sendError = if (ok) null else (client.lastSendError ?: "الـGIF مش اتبعت")
+            sending = false
+            reload()
+        }
+    }
     var scheduleOpen by remember { mutableStateOf(false) }
     val scheduled = remember { app.wanas.data.ScheduledStore(context.applicationContext) }
     var searchOpen by remember { mutableStateOf(false) }
