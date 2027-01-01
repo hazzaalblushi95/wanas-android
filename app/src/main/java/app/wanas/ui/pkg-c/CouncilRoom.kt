@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -232,6 +233,17 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
 
     val isMember = me != null && members.any { it.userId == me }
     val isHost = me != null && info?.hostId == me
+
+    // بند ٥٨: حضور الغرفة — المتكلمين من LiveKit، والمكتوم = أنا لما المايك مقفول
+    val presence = app.wanas.data.RoomPresence.current
+    LaunchedEffect(voice.speakers, voice.micOn, voice.status, me) {
+        val muted = if (me != null && voice.status == "connected" && !voice.micOn) listOf(me) else emptyList()
+        app.wanas.data.RoomPresence.set(voice.speakers.toList(), muted)
+        android.util.Log.i("WanasPresence", "ROOM_PRESENCE speaking=" + presence.speaking.size + " muted=" + presence.muted.size)
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { app.wanas.data.RoomPresence.clear() }
+    }
 
     fun applySnapshot(s: CouncilSnapshot) {
         info = s.info
@@ -431,7 +443,8 @@ private fun CouncilRoom(client: SupabaseClient, api: CouncilApi, roomId: String,
             members = members,
             me = me,
             picked = questions.firstOrNull { it.picked }?.body,
-            speakers = voice.speakers,
+            speakers = presence.speaking.toSet(),
+            muted = presence.muted.toSet(),
             avatarUrl = { avatarUrl(it) },
         )
 
@@ -830,6 +843,7 @@ internal fun Stage(
     picked: String?,
     speakers: Set<String>,
     avatarUrl: (String?) -> String?,
+    muted: Set<String> = emptySet(),
 ) {
     val c = LocalWanasColors.current
     // المسرح = المضيف + المشرفين + المتحدثين بس (زي RN) — المستمعين في المدرّج
@@ -880,13 +894,26 @@ internal fun Stage(
                     ) {
                         Avatar(name = p.name, url = avatarUrl(p.avatar), size = 44, ring = p.userId in speakers)
                         Spacer(Modifier.height(4.dp))
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = c.muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // بند ٥٨: ميكروفون مقفول — من حضور الغرفة
+                            if (p.userId in muted) {
+                                Text(
+                                    "\uD83D\uDD07",
+                                    fontSize = 9.sp,
+                                    modifier = Modifier
+                                        .testTag("council-muted-" + p.userId)
+                                        .semantics { contentDescription = "الميكروفون مقفول · " + label },
+                                )
+                                Spacer(Modifier.width(3.dp))
+                            }
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = c.muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
