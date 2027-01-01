@@ -615,9 +615,19 @@ class SupabaseClient(context: Context) {
         }
         val base = "${WanasConfig.SUPABASE_URL}/rest/v1"
         return try {
-            val posts = count("$base/posts?select=id&author_id=eq.$uid&deleted_at=is.null")
-            val followers = count("$base/follows?select=follower_id&followed_id=eq.$uid")
-            val following = count("$base/follows?select=followed_id&follower_id=eq.$uid")
+            // بند السرعة: التلات عدّادات بالتوازي بدل التتالي (كانوا ~٧١٠ مللي متتاليين)
+            val (posts, followers, following) = kotlinx.coroutines.runBlocking {
+                val a = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+                    count("$base/posts?select=id&author_id=eq.$uid&deleted_at=is.null")
+                }
+                val b = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+                    count("$base/follows?select=follower_id&followed_id=eq.$uid")
+                }
+                val c = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+                    count("$base/follows?select=followed_id&follower_id=eq.$uid")
+                }
+                Triple(a.await(), b.await(), c.await())
+            }
             android.util.Log.i("WanasProfile", "stats posts=$posts followers=$followers following=$following")
             Triple(posts, followers, following)
         } catch (e: Exception) {

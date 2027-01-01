@@ -491,7 +491,7 @@ private fun HomeTab(
     mutedWords: List<String> = emptyList(),
 ) {
     val c = LocalWanasColors.current
-    var posts by remember { mutableStateOf<List<FeedPost>?>(null) }
+    var posts by remember { mutableStateOf<List<FeedPost>?>(app.wanas.data.TabCache.feed) }
     var reactions by remember { mutableStateOf<Map<String, Map<String, Int>>>(emptyMap()) }
     var reactorSheetFor by remember { mutableStateOf<String?>(null) }
     var composerOpen by remember { mutableStateOf(false) }
@@ -526,8 +526,14 @@ private fun HomeTab(
     }
 
     LaunchedEffect(Unit) {
+        // كاش التاب (بند السرعة): الكاش بيترسم فورًا، والجديد بيوصل في الخلفية ويستبدله
+        if (posts == null) app.wanas.data.Perf.log("HOME", "cache_miss")
+        else app.wanas.data.Perf.log("HOME", "cache_hit posts=" + posts!!.size)
+        val t0 = app.wanas.data.Perf.mark()
         val loaded = withContext(Dispatchers.IO) { client.feed() }
+        app.wanas.data.Perf.log("HOME", "feed_done", t0)
         posts = loaded
+        app.wanas.data.TabCache.setFeed(loaded)
         reloadReactions(loaded.map { it.id })
     }
 

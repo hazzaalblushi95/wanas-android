@@ -53,6 +53,7 @@ import app.wanas.data.SupabaseClient
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 
 /** الملف الشخصي — الغلاف والصورة والبيانات الحقيقية من profiles + منشوراتك. */
@@ -62,9 +63,9 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var me by remember { mutableStateOf(profile) }
-    var posts by remember { mutableStateOf<List<FeedPost>?>(null) }
-    var stats by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
+    var me by remember { mutableStateOf(profile ?: app.wanas.data.TabCache.profile) }
+    var posts by remember { mutableStateOf<List<FeedPost>?>(app.wanas.data.TabCache.profilePosts) }
+    var stats by remember { mutableStateOf<Triple<Int, Int, Int>?>(app.wanas.data.TabCache.profileStats) }
     var avatarUrl by remember { mutableStateOf<String?>(null) }
     var coverUrl by remember { mutableStateOf<String?>(null) }
     var uploading by remember { mutableStateOf<String?>(null) }
@@ -92,15 +93,42 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
     }
 
     LaunchedEffect(Unit) {
-        // قياس مراحل فتح التاب (بند السرعة): كل خطوة شبكة لوحدها بالمللي
+        // بند السرعة (قرار main ١/١): النداءات بالتوازي بدل التتالي، وأول صفحة ١٢ منشور
+        // عشان أول رسم يبقى سريع، والباقي (لحد ٥٠) بيوصل بعده ويستبدل القايمة.
         val t0 = app.wanas.data.Perf.mark()
-        app.wanas.data.Perf.log("PROFILE", "effect_start")
-        posts = withContext(Dispatchers.IO) { client.myPosts() }
-        app.wanas.data.Perf.log("PROFILE", "posts_done", t0)
-        stats = withContext(Dispatchers.IO) { client.profileStats() }
-        app.wanas.data.Perf.log("PROFILE", "stats_done", t0)
-        reload()
-        app.wanas.data.Perf.log("PROFILE", "reload_done", t0)
+        app.wanas.data.Perf.log(
+            "PROFILE",
+            if (posts == null) "cache_miss" else "cache_hit posts=" + posts!!.size,
+        )
+        val first = withContext(Dispatchers.IO) {
+            val a = async { client.myPosts(limit = 12) }
+            val b = async { client.profileStats() }
+            val c = async { client.profile() }
+            Triple(a.await(), b.await(), c.await())
+        }
+        app.wanas.data.Perf.log("PROFILE", "parallel_done", t0)
+        if (first.first.isNotEmpty()) {
+            posts = first.first
+            app.wanas.data.TabCache.setProfilePosts(first.first)
+        }
+        first.second?.let {
+            stats = it
+            app.wanas.data.TabCache.setProfileStats(it)
+        }
+        first.third?.let {
+            me = it
+            app.wanas.data.TabCache.setProfile(it)
+        }
+        avatarUrl = sign(me?.avatarUrl)
+        coverUrl = sign(me?.coverUrl)
+        app.wanas.data.Perf.log("PROFILE", "signed_done", t0)
+        // الباقي في الخلفية — مش بيأخّر أول رسم
+        val all = withContext(Dispatchers.IO) { client.myPosts(limit = 50) }
+        if (all.isNotEmpty()) {
+            posts = all
+            app.wanas.data.TabCache.setProfilePosts(all)
+        }
+        app.wanas.data.Perf.log("PROFILE", "rest_done", t0)
     }
 
     fun upload(kind: String, uri: android.net.Uri) {

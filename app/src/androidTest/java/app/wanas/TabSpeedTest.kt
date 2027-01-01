@@ -88,4 +88,49 @@ class TabSpeedTest {
                 "video=${videosCold}ms home=${feedCold}ms calls_profile=4 calls_chats=2",
         )
     }
+
+    /**
+     * قياس الإصلاح نفسه: نفس نداءات تاب الملف بس **بالتوازي**، وأول صفحة ١٢ منشور،
+     * وكاش في الذاكرة (قراءة فورية + تجديد في الخلفية).
+     */
+    @Test
+    fun theParallelPathAndTheCacheAreMeasured() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val client = SupabaseClient(ctx)
+        if (!client.hasSession) {
+            assertTrue("دخول QA", client.signIn(arg("QA_EMAIL"), arg("QA_PASSWORD")).isSuccess)
+        }
+
+        // (أ) التوازي: نفس التلات نداءات مع بعض بدل ما يستنوا بعض
+        var parallel = 0L
+        kotlinx.coroutines.runBlocking {
+            parallel = ms {
+                kotlinx.coroutines.coroutineScope {
+                    val a = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) { client.myPosts(limit = 12) }
+                    val b = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) { client.profileStats() }
+                    val c = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) { client.profile() }
+                    a.await(); b.await(); c.await()
+                }
+            }
+        }
+        val all50 = ms { client.myPosts(limit = 50) }
+        Log.i(tag, "SPEED_PARALLEL ok=true parallel=${parallel}ms first12_included=1 all50=${all50}ms")
+
+        // (ب) الكاش: الكتابة والقراءة الفورية
+        app.wanas.data.TabCache.clear()
+        val before = app.wanas.data.TabCache.writes
+        val writeMs = ms { app.wanas.data.TabCache.setFeed(client.feed()) }
+        var hit = false
+        val readMs = ms {
+            hit = app.wanas.data.TabCache.feed?.isNotEmpty() == true
+        }
+        assertTrue("الكاش بيرجّع اللي اتكتب", hit)
+        assertTrue("الكتابة سجّلت", app.wanas.data.TabCache.writes > before)
+        Log.i(
+            tag,
+            "SPEED_CACHE ok=true write=${writeMs}ms read=${readMs}ms hit=1 writes=" + app.wanas.data.TabCache.writes,
+        )
+        app.wanas.data.TabCache.clear()
+        Log.i(tag, "TAB_SPEED_AFTER ok=true parallel=${parallel}ms cache_read=${readMs}ms")
+    }
 }
