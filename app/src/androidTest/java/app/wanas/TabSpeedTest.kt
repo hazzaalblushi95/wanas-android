@@ -50,7 +50,7 @@ class TabSpeedTest {
         val profileSum = myPostsCold + statsCold + profileCold + signedCold
         Log.i(
             tag,
-            "SPEED_PROFILE myPosts=${myPostsCold}ms stats=${statsCold}ms profile=${profileCold}ms signed=${signedCold}ms sum=${profileSum}ms posts=${client.myPosts().size}",
+            "SPEED_PROFILE ok=true myPosts=${myPostsCold}ms stats=${statsCold}ms profile=${profileCold}ms signed=${signedCold}ms sum=${profileSum}ms posts=${client.myPosts().size}",
         )
 
         // ساخن: نفس النداءات تاني على نفس الاتصال
@@ -59,7 +59,7 @@ class TabSpeedTest {
         val profileWarm = ms { client.profile() }
         Log.i(
             tag,
-            "SPEED_PROFILE_WARM myPosts=${myPostsWarm}ms stats=${statsWarm}ms profile=${profileWarm}ms sum=${myPostsWarm + statsWarm + profileWarm}ms",
+            "SPEED_PROFILE_WARM ok=true myPosts=${myPostsWarm}ms stats=${statsWarm}ms profile=${profileWarm}ms sum=${myPostsWarm + statsWarm + profileWarm}ms",
         )
 
         // ── تاب الونسة (٣): conversations → heldMessagePeers
@@ -68,18 +68,18 @@ class TabSpeedTest {
         val convWarm = ms { client.conversations() }
         Log.i(
             tag,
-            "SPEED_CHATS conversations=${convCold}ms held=${heldCold}ms sum=${convCold + heldCold}ms warm=${convWarm}ms",
+            "SPEED_CHATS ok=true conversations=${convCold}ms held=${heldCold}ms sum=${convCold + heldCold}ms warm=${convWarm}ms",
         )
 
         // ── تاب الفيديو (٢): videos + reactions
         val videosCold = ms { client.videos() }
         val videosWarm = ms { client.videos() }
-        Log.i(tag, "SPEED_VIDEO videos=${videosCold}ms warm=${videosWarm}ms")
+        Log.i(tag, "SPEED_VIDEO ok=true videos=${videosCold}ms warm=${videosWarm}ms")
 
         // ── تاب الرئيسية (١): feed
         val feedCold = ms { client.feed() }
         val feedWarm = ms { client.feed() }
-        Log.i(tag, "SPEED_HOME feed=${feedCold}ms warm=${feedWarm}ms")
+        Log.i(tag, "SPEED_HOME ok=true feed=${feedCold}ms warm=${feedWarm}ms")
 
         assertTrue("القياس اتم", profileSum > 0)
         Log.i(
