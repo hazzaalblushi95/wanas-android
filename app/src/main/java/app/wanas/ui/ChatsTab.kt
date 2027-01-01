@@ -28,6 +28,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -49,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.collectLatest
 
 /** الونسة — قائمة المحادثات الحقيقية من direct_messages. */
 @OptIn(ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -603,7 +605,29 @@ internal fun ChatsBody(
                     }
             }
             val rows = if (unreadOnly) list.filter { it.unread > 0 } else list
+            // صور الصفوف: بنوقّع اللي على الشاشة بس، وكل صف بيدخل الشاشة بيتوقّع لو مش في الكاش.
+            // كده مفيش صف ظاهر من غير صورة، والشبكة ثابتة مهما كبر عدد المحادثات.
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            var signedAvatars by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+            LaunchedEffect(rows) {
+                snapshotFlow {
+                    val info = listState.layoutInfo
+                    info.visibleItemsInfo.mapNotNull { rows.getOrNull(it.index)?.avatarUrl }
+                }.collectLatest { paths ->
+                    if (paths.isEmpty()) return@collectLatest
+                    val missing = paths.filter { app.wanas.data.TabCache.signedUrl(it) == null }.distinct()
+                    if (missing.isNotEmpty()) {
+                        withContext(Dispatchers.IO) { client.signCached(missing) }
+                    }
+                    val now = paths.mapNotNull { p -> app.wanas.data.TabCache.signedUrl(p)?.let { p to it } }.toMap()
+                    if (now.isNotEmpty()) {
+                        signedAvatars = signedAvatars + now
+                        app.wanas.data.Perf.log("CHATS", "avatars_visible n=" + now.size)
+                    }
+                }
+            }
             LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .semantics { contentDescription = "قائمة المحادثات" },
@@ -616,6 +640,7 @@ internal fun ChatsBody(
                     onLongPress,
                     typing = typingIds.contains(chat.peerId),
                     online = onlineIds.contains(chat.peerId),
+                    avatarUrl = chat.avatarUrl?.let { signedAvatars[it] },
                 )
             }
             }
@@ -631,6 +656,7 @@ internal fun ChatRow(
     onLongPress: (Conversation) -> Unit = {},
     typing: Boolean = false,
     online: Boolean = false,
+    avatarUrl: String? = null,
 ) {
     val c = LocalWanasColors.current
     val initial = chat.name.trim().firstOrNull()?.toString() ?: "و"
@@ -652,9 +678,9 @@ internal fun ChatRow(
                 contentAlignment = Alignment.Center,
             ) {
                 // زي RN: صورة الطرف التاني (موقّعة مجمّعة)، والحرف الأول بديل لو مفيش صورة
-                if (chat.avatarUrl != null) {
+                if (avatarUrl != null) {
                     coil.compose.AsyncImage(
-                        model = chat.avatarUrl,
+                        model = avatarUrl,
                         contentDescription = "صورة " + chat.name,
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),

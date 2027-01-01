@@ -2309,12 +2309,7 @@ class SupabaseClient(context: Context) {
         } catch (e: Exception) {
             // الاسم مش شرط لعرض المحادثة
         }
-        // صور كل الأطراف في **نداء توقيع واحد** (مش صف‑بصف) — وتترجع من الكاش بعد كده
-        val signedAvatars = try {
-            signCached(people.values.mapNotNull { it.third })
-        } catch (e: Exception) {
-            emptyMap()
-        }
+        // مسار الصورة بس — التوقيع بيحصل للصفوف اللي على الشاشة في ChatsTab (مش للقايمة كلها)
         return latest.map { (peer, m) ->
             val person = people[peer]
             val type = m.optString("media_type")
@@ -2340,7 +2335,7 @@ class SupabaseClient(context: Context) {
                 unread = unread[peer] ?: 0,
                 mine = m.optString("sender_id") == uid,
                 lastType = type.ifEmpty { null },
-                avatarUrl = person?.third?.let { signedAvatars[it] },
+                avatarUrl = person?.third,
             )
         }
     }
@@ -2950,9 +2945,20 @@ class SupabaseClient(context: Context) {
     }
 
     /** توقيع مسارات الميديا في نداء واحد عبر دالة media-sign (نفس اللي التطبيق الحالي بيعمله). */
+    /**
+     * توقيع الميديا. مفيش حد أقصى بيقصّ المسارات في صمت: اللي أكتر من ٦٠ بيتقسّم دفعات
+     * كل واحدة نداء واحد، والنتايج بتتجمع. أي مسار داخل لازم يرجع بـURL أو يبان في اللوج.
+     */
     fun signMedia(token: String, paths: List<String>): Map<String, String> {
-        val want = paths.filter { it.isNotBlank() && !it.startsWith("http") }.distinct().take(60)
+        val want = paths.filter { it.isNotBlank() && !it.startsWith("http") }.distinct()
         if (want.isEmpty()) return paths.filter { it.startsWith("http") }.associateWith { it }
+        if (want.size > 60) {
+            val out = LinkedHashMap<String, String>()
+            want.chunked(60).forEach { chunk -> out.putAll(signMedia(token, chunk)) }
+            val missing = want.filter { !out.containsKey(it) }
+            if (missing.isNotEmpty()) netLog("signMedia", "missing ${missing.size} of ${want.size}")
+            return out
+        }
         // المسارات اللي اتنقلت لـB2 بترجع من media_map كتحويل من نفس الدالة — الباقي بيتوقّع من Supabase.
         val onB2 = b2Refs(want)
         val rest = want.filter { !onB2.containsKey(it) }

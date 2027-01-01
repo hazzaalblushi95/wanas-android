@@ -148,7 +148,7 @@ class ChatsScaleTest {
             WanasTheme {
                 WanasDirection {
                     LazyColumn(modifier = Modifier.fillMaxWidth().testTag("scale-list")) {
-                        items(convs) { chat -> ChatRow(chat = chat, onOpen = {}) }
+                        items(convs) { chat -> ChatRow(chat = chat, onOpen = {}, avatarUrl = chat.avatarUrl) }
                     }
                 }
             }
