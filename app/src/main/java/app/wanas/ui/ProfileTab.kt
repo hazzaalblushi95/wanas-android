@@ -74,6 +74,8 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
     var tab by remember { mutableStateOf("all") }
     var peopleKind by remember { mutableStateOf<String?>(null) }
     var badgesOpen by remember { mutableStateOf(false) }
+    // بند ٤٧: أبرز الونسات (دواير على الركن)
+    var highlights by remember { mutableStateOf<List<app.wanas.data.HighlightRow>>(emptyList()) }
 
     /**
      * صور الركن: الغلاف والأفاتار في **نداء توقيع واحد** ومن الكاش بعد أول مرة
@@ -84,6 +86,12 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
         val signed = withContext(Dispatchers.IO) { client.signCached(paths) }
         avatarUrl = me?.avatarUrl?.let { signed[it] }
         coverUrl = me?.coverUrl?.let { signed[it] }
+    }
+
+    LaunchedEffect(me?.id) {
+        val id = me?.id ?: return@LaunchedEffect
+        highlights = withContext(Dispatchers.IO) { client.highlights(id, app.wanas.ui.HIGHLIGHT_LIMIT) }
+        android.util.Log.i("WanasHighlights", "HIGHLIGHTS_STRIP n=" + highlights.size + " mine=true")
     }
 
     suspend fun reload() {
@@ -317,6 +325,15 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                     )
                     Spacer(Modifier.height(18.dp))
                 }
+            }
+            // أبرز الونسات (بند ٤٧) — زي RN: تحت الهيدر مباشرة
+            item {
+                HighlightsStrip(
+                    rows = highlights,
+                    mine = true,
+                    onNew = { Nav.to("/highlight/new") },
+                    onOpen = { id -> Nav.to("/highlight/" + id) },
+                )
             }
             // أدوات
             item {

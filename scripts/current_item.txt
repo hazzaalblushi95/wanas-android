@@ -1,2 +1,2 @@
-ITEM=41
-CLASSES=app.wanas.GifPickerTest
+ITEM=47
+CLASSES=app.wanas.HighlightsStripTest
