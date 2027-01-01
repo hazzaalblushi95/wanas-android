@@ -277,5 +277,7 @@ class MessageLockTest {
         assertEquals("الإلغاء مش فتح", 1, gate)
         assertEquals("رمز PIN بديل", 1, pinField)
         assertEquals("المحتوى لسه مستور", 0, content)
+        // تنظيف: رمز الاختبار مايفضلش على الجهاز فيأثر على اختبارات تانية
+        app.wanas.data.PinStore(ctx0).clear()
     }
 }
