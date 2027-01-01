@@ -1,2 +1,2 @@
-ITEM=60
-CLASSES=app.wanas.MentionSuggestTest
+ITEM=61
+CLASSES=app.wanas.MessageLockTest
