@@ -78,6 +78,9 @@ fun ComposerSheet(
     // موسيقى المنشور — نفس MusicPicker/MusicChip في RN
     var music by remember { mutableStateOf<app.wanas.data.MusicMeta?>(null) }
     var musicOpen by remember { mutableStateOf(false) }
+    // «بيحس إنه …» — نفس feelings-sheet في RN
+    var feeling by remember { mutableStateOf<String?>(null) }
+    var feelingsOpen by remember { mutableStateOf(false) }
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
@@ -265,7 +268,8 @@ fun ComposerSheet(
                                 withContext(Dispatchers.IO) {
                                     UploadQueue.enqueue(
                                         context,
-                                        body,
+                                        // «بيحس إنه …» زي RN: بادئة على نص المنشور
+                                        feeling?.let { "— بيحس إنه " + it + " —\n" + body.trim() } ?: body,
                                         sharedPost?.id,
                                         prepared,
                                         itemId,
@@ -338,6 +342,29 @@ fun ComposerSheet(
                         )
                     }
                 }
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(c.surface2)
+                        .clickable { feelingsOpen = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .testTag("composer-feeling")
+                        .semantics { contentDescription = "شعور" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+                    ) {
+                        IonIcon("happy-outline", size = 18.dp, tint = c.goldText)
+                        Text(
+                            feeling?.let { "بيحس إنه " + it } ?: "شعور",
+                            color = c.goldText,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
                 music?.let { m ->
                     MusicChip(m, compact = true)
                     Box(
@@ -351,6 +378,7 @@ fun ComposerSheet(
                     }
                 }
             }
+            FeelingsSheet(visible = feelingsOpen, onClose = { feelingsOpen = false }, onSelect = { feeling = it })
             MusicPicker(visible = musicOpen, onClose = { musicOpen = false }, onPick = {
                 music = it
                 musicOpen = false
