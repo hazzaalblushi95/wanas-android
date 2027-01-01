@@ -148,6 +148,8 @@ class MessageLockTest {
         val pinField = rule.onAllNodesWithTag("message-lock-pin").fetchSemanticsNodes().size
         val bioBtn = rule.onAllNodesWithTag("message-lock-bio").fetchSemanticsNodes().size
         val errorNode = rule.onAllNodesWithTag("message-lock-error").fetchSemanticsNodes().size
+        rule.onAllNodesWithTag("message-lock-pin")[0].performClick()
+        rule.waitForIdle()
         rule.onAllNodesWithTag("message-lock-pin")[0].performTextInput("1234")
         rule.waitForIdle()
         rule.onAllNodesWithTag("message-lock-pin-ok")[0].performClick()
