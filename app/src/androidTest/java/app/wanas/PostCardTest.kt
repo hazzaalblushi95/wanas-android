@@ -76,7 +76,8 @@ class PostCardTest {
         rule.waitForIdle()
         // صاحب المنشور + اليوزرنيم + علامة التوثيق
         rule.onNodeWithText("عبدالله زهير").assertExists()
-        rule.onNodeWithText("@abdullah").assertExists()
+        // LtrText بيحيط اليوزرنيم بعلامات اتجاه، فالمطابقة بالاحتواء
+        rule.onNodeWithText("abdullah", substring = true).assertExists()
         rule.onNodeWithContentDescription("موثّق").assertExists()
         // النص (بند ٥٤ + ٩٧): الروابط جوّاه بتتفتح
         rule.onNodeWithText(post.body, substring = true).assertExists()
