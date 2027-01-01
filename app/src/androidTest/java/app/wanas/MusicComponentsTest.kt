@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wanas.data.FeedPost
 import app.wanas.data.MusicMeta
@@ -116,8 +117,8 @@ class MusicComponentsTest {
         val cats = MUSIC_CATEGORIES.count {
             rule.onAllNodesWithTag("music-cat-" + it.first).fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithTag("music-play-t1").performClick()
-        rule.onNodeWithTag("music-use-t1").performClick()
+        rule.onNodeWithTag("music-play-t1").performScrollTo().performClick()
+        rule.onNodeWithTag("music-use-t1").performScrollTo().performClick()
         rule.waitForIdle()
         val ok = cats == 8 && picked?.id == "t1" && fake.plays == 1
         Log.i(tag, "MUSIC_PICKER ok=$ok cats=$cats picked=${picked?.id} plays=${fake.plays} rows=${rows.size}")

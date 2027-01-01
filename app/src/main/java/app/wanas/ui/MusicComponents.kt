@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -353,6 +354,7 @@ fun MusicPickerSheet(onClose: () -> Unit, onPick: (MusicMeta) -> Unit) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .fillMaxHeight(0.92f)
                     .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                     .background(c.background)
                     .padding(14.dp),
@@ -423,7 +425,7 @@ fun MusicPickerSheet(onClose: () -> Unit, onPick: (MusicMeta) -> Unit) {
                 error?.let {
                     Text(it, color = c.red, fontSize = 11.5.sp)
                 }
-                LazyColumn(modifier = Modifier.heightIn(max = 380.dp)) {
+                LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
                     items(tracks, key = { it.id ?: it.preview }) { t ->
                         val isPlaying = playing?.id == t.id
                         Row(
