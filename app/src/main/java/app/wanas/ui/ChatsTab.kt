@@ -331,7 +331,8 @@ fun ChatsTab(client: SupabaseClient) {
             else -> null
         }
         ChatsBody(
-            shown,
+            chats = shown,
+            signAvatars = { paths -> withContext(Dispatchers.IO) { client.signCached(paths) } },
             onOpen = { openPeer = it },
             onLongPress = { lockTarget = it },
             emptyText = emptyText,
@@ -526,6 +527,7 @@ internal fun ChatsBody(
     emptySub: String? = null,
     typingIds: Set<String> = emptySet(),
     onlineIds: Set<String> = emptySet(),
+    signAvatars: (suspend (List<String>) -> Map<String, String>)? = null,
 ) {
     val c = LocalWanasColors.current
     var unreadOnly by remember { mutableStateOf(false) }
@@ -616,8 +618,8 @@ internal fun ChatsBody(
                 }.collectLatest { paths ->
                     if (paths.isEmpty()) return@collectLatest
                     val missing = paths.filter { app.wanas.data.TabCache.signedUrl(it) == null }.distinct()
-                    if (missing.isNotEmpty()) {
-                        withContext(Dispatchers.IO) { client.signCached(missing) }
+                    if (missing.isNotEmpty() && signAvatars != null) {
+                        signAvatars(missing)
                     }
                     val now = paths.mapNotNull { p -> app.wanas.data.TabCache.signedUrl(p)?.let { p to it } }.toMap()
                     if (now.isNotEmpty()) {

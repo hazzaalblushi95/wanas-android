@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -169,7 +170,8 @@ class ChatsScaleTest {
 
         var colors = 0
         runCatching {
-            val bmp = rule.onNodeWithTag("chats-avatar", useUnmergedTree = true)
+            // ٣٥٠ صف = ٣٥٠ عقدة بنفس الـtag، فبنتختار الأولى (الصف الظاهر فوق)
+            val bmp = rule.onAllNodesWithTag("chats-avatar", useUnmergedTree = true)[0]
                 .captureToImage().asAndroidBitmap()
             val set = HashSet<Int>()
             var x = 0
