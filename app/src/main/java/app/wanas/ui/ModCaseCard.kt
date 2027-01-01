@@ -122,7 +122,7 @@ fun ModCaseCard(
             }
         } else if (videos > 0) {
             Text(
-                "فيديو ($videos)",
+                "فيديو (" + videos + ")",
                 color = col.muted,
                 fontSize = 11.sp,
                 textAlign = TextAlign.Right,

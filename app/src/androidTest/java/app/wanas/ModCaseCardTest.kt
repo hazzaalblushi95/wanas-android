@@ -132,11 +132,11 @@ class ModCaseCardTest {
         val meta = rule.onAllNodesWithTag("modcase-meta").fetchSemanticsNodes().size
         val body = rule.onAllNodesWithTag("modcase-body").fetchSemanticsNodes().size
         val img = rule.onAllNodesWithTag("modcase-image").fetchSemanticsNodes().size
-        val hint = rule.onAllNodesWithTag("modcase-hint").fetchSemanticsNodes().size
+        val hint = rule.onAllNodesWithTag("modcase-hint", useUnmergedTree = true).fetchSemanticsNodes().size
         val appeal = rule.onAllNodesWithTag("modcase-appeal").fetchSemanticsNodes().size
         rule.onAllNodesWithTag("modcase-image")[0].performClick()
         rule.waitForIdle()
-        val hintAfter = rule.onAllNodesWithTag("modcase-hint").fetchSemanticsNodes().size
+        val hintAfter = rule.onAllNodesWithTag("modcase-hint", useUnmergedTree = true).fetchSemanticsNodes().size
         rule.onAllNodesWithTag("modcase-action-uphold")[0].performClick()
         rule.waitForIdle()
         val ok = card == 1 && title == 1 && meta == 1 && body == 1 && img == 1 && hint == 1 &&
