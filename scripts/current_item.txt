@@ -1,2 +1,2 @@
 ITEM=SPEED
-CLASSES=app.wanas.TabSpeedTest
+CLASSES=app.wanas.TabRenderTest
