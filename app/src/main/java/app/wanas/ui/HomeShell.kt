@@ -369,13 +369,19 @@ fun HomeShell(client: SupabaseClient, onSignOut: () -> Unit) {
                 MajlisTab(client = client)
             } else if (selected == 3) {
                 // بند ٦١: قفل الونسة — تاب المحادثات بيتقفل لو «قفل الونسة» مفعّل
-                val lockCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
-                val lockPrefs = androidx.compose.runtime.remember(lockCtx) { app.wanas.data.GlobalChatSettings(lockCtx) }
-                val pinStore = androidx.compose.runtime.remember(lockCtx) { app.wanas.data.PinStore(lockCtx) }
+                val lockCtx = androidx.compose.ui.platform.LocalContext.current
+                val lockApp = lockCtx.applicationContext
+                val lockActivity = app.wanas.data.Biometrics.activityOf(lockCtx)
+                val lockPrefs = androidx.compose.runtime.remember(lockApp) { app.wanas.data.GlobalChatSettings(lockApp) }
+                val pinStore = androidx.compose.runtime.remember(lockApp) { app.wanas.data.PinStore(lockApp) }
                 MessageLockHost(
                     enabled = lockPrefs.appLock(),
                     pin = pinStore,
-                    bioAvailable = { false },
+                    bioAvailable = { lockActivity != null && app.wanas.data.Biometrics.canUse(lockApp) },
+                    onBioRequest = { cb ->
+                        val act = lockActivity
+                        if (act == null) cb(false, true) else app.wanas.data.Biometrics.prompt(act, cb)
+                    },
                 ) {
                     ChatsTab(client = client)
                 }

@@ -209,4 +209,54 @@ class MessageLockTest {
         assertEquals(1, gateOn)
         assertEquals("المحادثات ظاهرة ورا القفل", 0, chatsOn)
     }
+
+    @Test
+    fun theFingerprintPathUnlocksAndCancellingIsNotAnError() {
+        val ctx = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val pin = app.wanas.data.PinStore(ctx)
+        val device = app.wanas.data.Biometrics.canUse(ctx)
+        val decision = listOf(
+            app.wanas.data.Biometrics.path(34, true, true),
+            app.wanas.data.Biometrics.path(34, true, false),
+            app.wanas.data.Biometrics.path(34, false, true),
+            app.wanas.data.Biometrics.path(26, true, true),
+        )
+        val paths = decision == listOf("bio", "pin", "pin", "pin")
+        var succeed = true
+        val seen = mutableListOf<String>()
+        rule.setContent {
+            WanasTheme {
+                WanasDirection {
+                    Box(Modifier.fillMaxSize()) {
+                        app.wanas.ui.MessageLockHost(
+                            enabled = true,
+                            pin = pin,
+                            bioAvailable = { true },
+                            onBioRequest = { cb -> cb(succeed, false) },
+                        ) {
+                            androidx.compose.material3.Text(
+                                "شاشة المحادثات",
+                                modifier = Modifier.testTag("chats-content"),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val bioBtn = rule.onAllNodesWithTag("message-lock-bio").fetchSemanticsNodes().size
+        seen.add("bio_btn=$bioBtn")
+        rule.onAllNodesWithTag("message-lock-bio")[0].performClick()
+        rule.waitForIdle()
+        val opened = rule.onAllNodesWithTag("chats-content").fetchSemanticsNodes().size
+        val gateGone = rule.onAllNodesWithTag("message-lock").fetchSemanticsNodes().size
+        seen.add("after_bio_content=$opened gate=$gateGone")
+        val ok = paths && bioBtn == 1 && opened == 1 && gateGone == 0
+        Log.i(tag, "LOCK_BIO ok=$ok paths=$paths device=$device ${seen.joinToString(" ")}")
+        Log.i(tag, "LOCK_BIO_DEVICE available=$device sdk=${android.os.Build.VERSION.SDK_INT}")
+        assertEquals("اختيار المسار", listOf("bio", "pin", "pin", "pin"), decision)
+        assertEquals("زرار البصمة", 1, bioBtn)
+        assertEquals("البصمة الناجحة بتفتح", 1, opened)
+        assertEquals("القفل بيتشال بعد البصمة", 0, gateGone)
+    }
 }
