@@ -1,2 +1,2 @@
-ITEM=64
-CLASSES=app.wanas.ModNoticeTest
+ITEM=69
+CLASSES=app.wanas.OnThisDayCardTest

@@ -43,10 +43,24 @@ fun NotificationsScreen(client: SupabaseClient, onBack: () -> Unit) {
     val c = LocalWanasColors.current
     val context = LocalContext.current
     var list by remember { mutableStateOf<List<AppNotification>?>(null) }
+    // بند ٦٩: عدّاد «في مثل هذا اليوم» — بيظهر بس لو فيه ذكريات النهاردة
+    var memoriesToday by remember { mutableStateOf(0) }
+    var onThisDayOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         list = withContext(Dispatchers.IO) { client.notifications() }
         withContext(Dispatchers.IO) { client.markNotificationsRead() }
+        val dates = withContext(Dispatchers.IO) { client.memories() }.map { it.date }
+        val today = java.time.LocalDate.now()
+        memoriesToday = app.wanas.data.OnThisDayCardRules.countToday(
+            dates,
+            today.monthValue,
+            today.dayOfMonth,
+        )
+        android.util.Log.i(
+            "WanasOnThisDayCard",
+            "ONTHISDAY_CARD memories=" + dates.size + " today=" + memoriesToday,
+        )
     }
 
     Column(modifier = Modifier.fillMaxSize().semantics { contentDescription = "الإشعارات" }) {
@@ -76,6 +90,12 @@ fun NotificationsScreen(client: SupabaseClient, onBack: () -> Unit) {
                 Text("مفيش إشعارات دلوقتي", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
             else -> LazyColumn(Modifier.fillMaxSize()) {
+                item {
+                    app.wanas.ui.OnThisDayCard(
+                        count = memoriesToday,
+                        onOpen = { onThisDayOpen = true },
+                    )
+                }
                 items(rows, key = { it.id }) { n ->
                     Row(
                         modifier = Modifier
