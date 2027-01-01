@@ -45,7 +45,9 @@ class MfaGateTest {
             currentDefault == "aal1" && currentFromClaim == "aal2"
         Log.i(tag, "MFA_RULES ok=$ok next=$nextWithFactor/$nextWithout current=$currentDefault/$currentFromClaim")
         assertTrue(needsWhenAal2)
-        assertFalse(noNeedAtAal2)
+        assertTrue(noNeedWithoutSession)
+        assertTrue(noNeedWhenNextAal1)
+        assertTrue(noNeedAtAal2)
         assertEquals("aal2", nextWithFactor)
         assertEquals("aal1", currentDefault)
     }

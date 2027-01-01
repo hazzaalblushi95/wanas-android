@@ -95,10 +95,7 @@ fun MfaGateScreen(
             }
             BasicTextField(
                 value = code,
-                onValueChange = { raw ->
-                    code = MfaGate.codeDigits(raw)
-                    onCode(code)
-                },
+                onValueChange = { raw -> code = MfaGate.codeDigits(raw) },
                 singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(
                     color = c.text,
