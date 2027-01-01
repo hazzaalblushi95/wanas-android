@@ -2,6 +2,10 @@ package app.wanas
 
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
 import androidx.test.platform.app.InstrumentationRegistry
 import app.wanas.data.SupabaseClient
 import org.junit.Assert.assertTrue
@@ -103,12 +107,12 @@ class TabSpeedTest {
 
         // (أ) التوازي: نفس التلات نداءات مع بعض بدل ما يستنوا بعض
         var parallel = 0L
-        kotlinx.coroutines.runBlocking {
+        runBlocking {
             parallel = ms {
-                kotlinx.coroutines.coroutineScope {
-                    val a = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) { client.myPosts(limit = 12) }
-                    val b = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) { client.profileStats() }
-                    val c = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) { client.profile() }
+                coroutineScope {
+                    val a = async(Dispatchers.IO) { client.myPosts(limit = 12) }
+                    val b = async(Dispatchers.IO) { client.profileStats() }
+                    val c = async(Dispatchers.IO) { client.profile() }
                     a.await(); b.await(); c.await()
                 }
             }
