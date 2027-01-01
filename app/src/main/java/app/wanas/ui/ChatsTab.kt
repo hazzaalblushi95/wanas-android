@@ -625,7 +625,7 @@ internal fun ChatsBody(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ChatRow(
+internal fun ChatRow(
     chat: Conversation,
     onOpen: (Conversation) -> Unit,
     onLongPress: (Conversation) -> Unit = {},
@@ -644,7 +644,11 @@ private fun ChatRow(
     ) {
         Box {
             Box(
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(c.surface2),
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(c.surface2)
+                    .testTag("chats-avatar"),
                 contentAlignment = Alignment.Center,
             ) {
                 // زي RN: صورة الطرف التاني (موقّعة مجمّعة)، والحرف الأول بديل لو مفيش صورة
