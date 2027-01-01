@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wanas.data.HighlightRow
@@ -164,7 +163,7 @@ class HighlightsStripTest {
         rule.waitForIdle()
         val newCircle = rule.onAllNodesWithTag("hl-new").fetchSemanticsNodes().size
         val items = rule.onAllNodesWithTag("hl-item").fetchSemanticsNodes().size
-        val title = rule.onNodeWithTag("hl-title").fetchSemanticsNodes().size
+        val title = rule.onAllNodesWithTag("hl-title").fetchSemanticsNodes().size
         Log.i(tag, "HIGHLIGHTS_EMPTY_OWNER ok=${newCircle == 1 && items == 0 && title == 1} new=$newCircle items=$items title=$title")
         assertEquals(1, newCircle)
         assertEquals(0, items)
