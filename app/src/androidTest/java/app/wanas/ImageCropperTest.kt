@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -149,32 +150,32 @@ class ImageCropperTest {
             }
         }
         rule.waitForIdle()
-        fun pct(): Int = rule.onAllNodesWithTag("crop-zoom-pct")[0].fetchSemanticsNode().config
-            .let { cfg ->
-                cfg.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") { it.text }
-                    ?.removeSuffix("%")?.toIntOrNull() ?: -1
-            }
-        val start = pct()
+        fun pct(expected: String): Boolean = runCatching {
+            rule.onAllNodesWithTag("crop-zoom-pct")[0].assertTextEquals(expected)
+            true
+        }.getOrDefault(false)
+        val start = pct("100%")
         rule.onAllNodesWithTag("crop-zoom-in")[0].performClick()
         rule.waitForIdle()
-        val afterZoom = pct()
+        val afterZoom = pct("115%")
         rule.onAllNodesWithTag("crop-rotate")[0].performClick()
         rule.waitForIdle()
-        val afterRotate = pct()
+        val afterRotate = pct("100%")
         rule.onAllNodesWithTag("crop-zoom-out")[0].performClick()
         rule.waitForIdle()
-        val afterOut = pct()
+        val afterOut = pct("100%")
         rule.onAllNodesWithTag("crop-reset")[0].performClick()
         rule.waitForIdle()
-        val afterReset = pct()
+        val afterReset = pct("100%")
         rule.onAllNodesWithTag("crop-done")[0].performClick()
         rule.waitForIdle()
-        val ok = start == 100 && afterZoom == 115 && afterRotate == 100 && afterOut == 100 && afterReset == 100 &&
+        val ok = start && afterZoom && afterRotate && afterOut && afterReset &&
             done != null && done!!.width == 300 && done!!.height == 300 && !cancelled
         Log.i(tag, "CROP_BUTTONS ok=$ok start=$start zoom=$afterZoom rotate=$afterRotate out=$afterOut reset=$afterReset out_bitmap=${done?.width}x${done?.height}")
-        assertEquals(100, start)
-        assertEquals(115, afterZoom)
-        assertEquals(100, afterReset)
+        assertTrue("شريط التكبير مابدأش على ١٠٠٪", start)
+        assertTrue("زرار التكبير مش +١٥٪", afterZoom)
+        assertTrue("التدوير مارجّعش المقياس", afterRotate)
+        assertTrue("إعادة الضبط مش ١٠٠٪", afterReset)
         assertTrue("مخرج القص مش ٣٠٠×٣٠٠", done != null && done!!.width == 300 && done!!.height == 300)
     }
 
