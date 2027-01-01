@@ -1083,6 +1083,24 @@ class SupabaseClient(context: Context) {
     }
 
     /** مسح بوست الاختبار وصفوف جمهوره — الاختبار ميسيبش أثر. */
+    /** posts.music لمنشور — خصوصية التنزيل بتقرا منها (dl / dlt / wm) زي RN. */
+    fun postMusicJson(postId: String): JSONObject? {
+        val body = authedGet("/rest/v1/posts?select=music&id=eq." + postId) ?: return null
+        return runCatching {
+            val arr = JSONArray(body)
+            if (arr.length() == 0) null else arr.getJSONObject(0).optJSONObject("music")
+        }.getOrNull()
+    }
+
+    /** patch_post_music — نفس الـRPC اللي RN بينده؛ بيرجّع posts.music الجديد. */
+    fun patchPostMusic(postId: String, patch: JSONObject): JSONObject? {
+        val payload = JSONObject().put("p_post", postId).put("p_patch", patch).toString()
+        val (code, body) = authedSend("POST", "/rest/v1/rpc/patch_post_music", payload)
+        android.util.Log.i("WanasDownloadPrivacy", "DL_PRIVACY_PATCH code=" + code + " post=" + postId)
+        if (code !in 200..299) return null
+        return runCatching { JSONObject(body) }.getOrNull()
+    }
+
     fun deletePostRow(postId: String): Boolean {
         val token = prefs.getString(KEY_TOKEN, null) ?: return false
         fun del(path: String): Boolean = runCatching {

@@ -54,20 +54,25 @@ data class PostActionItem(
 fun PostActionsSheet(
     visible: Boolean,
     isMine: Boolean,
+    /** المنشور اللي بنظبط خصوصية تنزيله — بيستخدمها سِت «خصوصية التنزيل». */
+    postId: String = "",
     onClose: () -> Unit,
     onCopyLink: () -> Unit,
     onCopyText: () -> Unit,
     onShare: () -> Unit,
     onRemix: () -> Unit,
     onDownload: () -> Unit,
+    onDownloadPrivacy: () -> Unit = {},
     onUnfollow: () -> Unit,
     onReport: (String) -> Unit,
     onDelete: () -> Unit,
 ) {
     if (!visible) return
+    var privacy by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onClose) {
         PostActionsContent(
             isMine = isMine,
+            onDownloadPrivacy = { privacy = true },
             onCopyLink = onCopyLink,
             onCopyText = onCopyText,
             onShare = onShare,
@@ -77,6 +82,14 @@ fun PostActionsSheet(
             onReport = onReport,
             onDelete = onDelete,
         )
+        // سِت خصوصية التنزيل — نفس DownloadPrivacySheet في RN
+        if (postId.isNotBlank()) {
+            DownloadPrivacySheet(
+                visible = privacy,
+                postId = postId,
+                onClose = { privacy = false },
+            )
+        }
     }
 }
 
@@ -89,6 +102,7 @@ fun PostActionsContent(
     onShare: () -> Unit,
     onRemix: () -> Unit,
     onDownload: () -> Unit,
+    onDownloadPrivacy: () -> Unit = {},
     onUnfollow: () -> Unit,
     onReport: (String) -> Unit,
     onDelete: () -> Unit,
@@ -104,7 +118,10 @@ fun PostActionsContent(
         PostActionItem("share", "مشاركة على صفحتي", "send-outline") { onShare() },
         PostActionItem("remix", "ريميكس", "git-compare-outline") { onRemix() },
     )
-    val actions = listOf(PostActionItem("dl", "تنزيل", "download-outline") { onDownload() })
+    val actions = listOf(
+        PostActionItem("dl", "تنزيل", "download-outline") { onDownload() },
+        PostActionItem("dlpriv", "خصوصية التنزيل", "lock-closed-outline") { onDownloadPrivacy() },
+    )
     val manage = if (isMine) listOf(PostActionItem("delete", "حذف المنشور", "trash-outline", danger = true) { onDelete() }) else emptyList()
     val safety = listOf(
         PostActionItem("unfollow", "إلغاء المتابعة", "person-outline") { onUnfollow() },

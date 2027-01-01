@@ -128,6 +128,7 @@ fun PostCard(
     PostActionsSheet(
         visible = actionsOpen,
         isMine = post.authorId.isNotBlank() && post.authorId == client?.myUserId(),
+        postId = post.id,
         onClose = { actionsOpen = false },
         onCopyLink = { copyToClipboard("رابط المنشور", app.wanas.data.Links.webLink("/post/" + post.id)) },
         onCopyText = { copyToClipboard("نص المنشور", post.body) },
