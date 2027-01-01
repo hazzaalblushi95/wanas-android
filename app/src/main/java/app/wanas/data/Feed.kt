@@ -35,6 +35,8 @@ data class FeedPost(
     val views: Int = 0,
     /** تصنيف الفيديو (posts.category) — معناة بس لما media_type = video. */
     val category: String? = null,
+    /** المقطع الموسيقي المختار (posts.music) — نفس MusicChip في RN. */
+    val music: MusicMeta? = null,
 )
 
 internal const val FEED_SELECT =
@@ -75,6 +77,7 @@ internal fun parsePost(o: JSONObject): FeedPost {
         ),
         views = o.optInt("views_count"),
         category = o.optString("category").ifEmpty { null },
+        music = musicFromJson(o.optJSONObject("music")),
 
     )
 }

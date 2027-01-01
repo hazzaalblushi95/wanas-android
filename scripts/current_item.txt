@@ -1,2 +1,2 @@
-ITEM=SPEED
-CLASSES=app.wanas.TabRenderTest,app.wanas.ChatsScaleTest
+ITEM=65
+CLASSES=app.wanas.MusicComponentsTest

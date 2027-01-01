@@ -227,6 +227,12 @@ fun PostCard(
             )
         }
 
+        // الموسيقى المختارة — نفس مكان MusicChip في RN (تحت النص)
+        post.music?.let {
+            Spacer(Modifier.height(8.dp))
+            MusicChip(it)
+        }
+
         when {
             post.media.size > 1 -> {
                 Spacer(Modifier.height(10.dp))

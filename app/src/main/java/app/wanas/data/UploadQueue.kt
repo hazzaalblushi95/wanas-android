@@ -112,6 +112,8 @@ object UploadQueue {
         forcedId: String? = null,
         /** مرجع ريميكس ({remix_of, remix_credit}) — بيتحط في posts.music وقت النشر. */
         remix: JSONObject? = null,
+        /** المقطع الموسيقي المختار (id,title,artist,preview,artwork) — نفس posts.music في RN. */
+        track: JSONObject? = null,
         /** بند ٢٣: ناس معيّنين + وقت الاختفاء — بيتنفذوا وقت النشر. */
         audience: List<String> = emptyList(),
         expiresAt: String? = null,
@@ -156,6 +158,7 @@ object UploadQueue {
                     .put("shared_post_id", sharedPostId)
                     .put("media", mediaArr)
                     .put("remix", remix ?: JSONObject.NULL)
+                    .put("track", track ?: JSONObject.NULL)
                     .put("audience", if (audience.isEmpty()) JSONObject.NULL else JSONArray(audience))
                     .put("expires_at", expiresAt ?: JSONObject.NULL)
                     .put("created_at", System.currentTimeMillis())
@@ -346,10 +349,19 @@ object UploadQueue {
             write(ctx, remaining)
             // الريميكس بيروح في posts.music زي RN — من غير عمود جديد ومن غير لمس الأصل
             val remixRef = item.optJSONObject("remix")
-            val finalMusic = if (remixRef == null) music else {
-                (music ?: JSONObject()).apply {
-                    remixRef.optString("remix_of").takeIf { it.isNotEmpty() }?.let { put("remix_of", it) }
-                    if (remixRef.has("remix_credit")) put("remix_credit", remixRef.optString("remix_credit"))
+            val trackRef = item.optJSONObject("track")
+            val finalMusic = run {
+                var base = music
+                if (trackRef != null) {
+                    base = (base ?: JSONObject()).apply {
+                        trackRef.keys().asSequence().forEach { k -> put(k, trackRef.opt(k)) }
+                    }
+                }
+                if (remixRef == null) base else {
+                    (base ?: JSONObject()).apply {
+                        remixRef.optString("remix_of").takeIf { it.isNotEmpty() }?.let { put("remix_of", it) }
+                        if (remixRef.has("remix_credit")) put("remix_credit", remixRef.optString("remix_credit"))
+                    }
                 }
             }
             if (remixRef != null) Log.i(TAG, "remix_of=" + remixRef.optString("remix_of") + " id=$id")

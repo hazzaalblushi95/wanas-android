@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import app.wanas.ui.icons.IonIcon
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -72,6 +74,9 @@ fun ComposerSheet(
     /** حقن للاختبار: مولّد الكابشن. الافتراضي بيروح لدالة ai-chat على السيرفر. */
     aiGenerate: (suspend (String) -> String?)? = null,
 ) {
+    // موسيقى المنشور — نفس MusicPicker/MusicChip في RN
+    var music by remember { mutableStateOf<app.wanas.data.MusicMeta?>(null) }
+    var musicOpen by remember { mutableStateOf(false) }
     val c = LocalWanasColors.current
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
@@ -264,6 +269,7 @@ fun ComposerSheet(
                                         prepared,
                                         itemId,
                                         remix = remixOf?.let { app.wanas.data.Remix.music(it, remixHandle) },
+                                        track = music?.let { app.wanas.data.toMusicJson(it) },
                                     )
                                     // الرفع في الخلفية بياخد الطابور لو المستخدم قفل التطبيق
                                     app.wanas.data.UploadScheduler.schedule(context)
@@ -301,6 +307,53 @@ fun ComposerSheet(
                     )
                 }
             }
+            Spacer(Modifier.height(10.dp))
+            // الموسيقى: زر «موسيقى» + الشريط المختار (زي RN)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(c.surface2)
+                        .clickable { musicOpen = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .testTag("composer-music")
+                        .semantics { contentDescription = "موسيقى" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+                    ) {
+                        IonIcon("musical-notes-outline", size = 18.dp, tint = c.goldText)
+                        Text(
+                            music?.title?.take(16) ?: "موسيقى",
+                            color = c.goldText,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+                music?.let { m ->
+                    MusicChip(m, compact = true)
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clickable { music = null }
+                            .semantics { contentDescription = "شيل الموسيقى" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        IonIcon("close-circle-outline", size = 18.dp, tint = c.muted)
+                    }
+                }
+            }
+            MusicPicker(visible = musicOpen, onClose = { musicOpen = false }, onPick = {
+                music = it
+                musicOpen = false
+            })
             Spacer(Modifier.height(18.dp))
         }
     }
