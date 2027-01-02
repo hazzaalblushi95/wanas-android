@@ -8,6 +8,7 @@
 الاستخدام: typing_sender.py <QA1_uid> [ثواني]
 """
 import base64, json, os, socket, ssl, struct, sys, time, urllib.request, urllib.error
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open(
@@ -20,14 +21,7 @@ HOLD = int(sys.argv[2]) if len(sys.argv) > 2 else 6
 
 
 def login():
-    req = urllib.request.Request(
-        BASE + "/auth/v1/token?grant_type=password",
-        data=json.dumps({"email": EMAIL, "password": PASSWORD}).encode(),
-        headers={"apikey": ANON, "Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=60) as r:
-        tok = json.loads(r.read().decode())
+    _st, tok = ci_auth.sign_in(EMAIL, PASSWORD, timeout=60)
     return tok["access_token"], tok["user"]["id"]
 
 

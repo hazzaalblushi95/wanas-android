@@ -4,6 +4,7 @@
 بيطبع PAGE_FOLLOWERS_DB=<عدد> للصفحة @wanasqa2page بحساب QA1.
 """
 import json, os, sys, urllib.request, urllib.error
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open("app/src/main/java/app/wanas/data/Supabase.kt", encoding="utf8").read().split('SUPABASE_ANON = "')[1].split('"')[0]
@@ -30,7 +31,7 @@ if not EMAIL or not PASSWORD:
     print("SKIP: QA_EMAIL/QA_PASSWORD مش موجودين")
     sys.exit(0)
 
-s, tok = call("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+s, tok = ci_auth.sign_in(EMAIL, PASSWORD)
 if s != 200:
     print("LOGIN_FAILED", s, str(tok)[:160])
     sys.exit(1)

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """بند ٢٨٢: بوست كاروسيل بصورتين حقيقيتين — عشان لقطة الموجز تبان فيها صور فعلية."""
 import json, os, sys, time, urllib.request, urllib.error
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open("app/src/main/java/app/wanas/data/Supabase.kt", encoding="utf8").read().split('SUPABASE_ANON = "')[1].split('"')[0]
@@ -27,7 +28,7 @@ def req(path, data=None, headers=None, method=None, raw=False):
         return e.code, e.read().decode("utf8", "ignore")
 
 
-s, d = req("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+s, d = ci_auth.sign_in(EMAIL, PASSWORD)
 if s != 200:
     print("SEED_MEDIA_LOGIN_FAILED", s, str(d)[:160])
     sys.exit(1)

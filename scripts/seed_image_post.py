@@ -5,6 +5,7 @@
 عن طريق media-sign قبل الـinsert. كله على حساب الاختبار، مش بيلمس أي مستخدم حقيقي.
 """
 import json, os, sys, urllib.request, urllib.error, urllib.parse
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open("app/src/main/java/app/wanas/data/Supabase.kt", encoding="utf8").read().split('SUPABASE_ANON = "')[1].split('"')[0]
@@ -32,7 +33,7 @@ if not EMAIL or not PASSWORD:
     print("SKIP: QA_EMAIL/QA_PASSWORD مش موجودين")
     sys.exit(0)
 
-status, tok = call("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+status, tok = ci_auth.sign_in(EMAIL, PASSWORD)
 if status != 200:
     print("LOGIN_FAILED", status, str(tok)[:200]); sys.exit(1)
 token = tok["access_token"]

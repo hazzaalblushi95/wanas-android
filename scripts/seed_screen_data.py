@@ -13,6 +13,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWh5cGZnaHR0aXR5"
@@ -40,7 +41,7 @@ def call(path, method="GET", payload=None, token=None):
 
 
 def signin(email, password):
-    auth = call("/auth/v1/token?grant_type=password", "POST", {"email": email, "password": password})
+    auth = ci_auth.sign_in(email, password)
     return auth.get("access_token"), (auth.get("user") or {}).get("id")
 
 

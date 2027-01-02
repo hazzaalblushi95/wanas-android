@@ -5,6 +5,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open(
@@ -31,7 +32,7 @@ if not EMAIL or not PASSWORD:
     print("")
     sys.exit(0)
 
-s, tok = call("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+s, tok = ci_auth.sign_in(EMAIL, PASSWORD)
 if s != 200:
     print("LOGIN_FAILED", s, file=sys.stderr)
     sys.exit(1)

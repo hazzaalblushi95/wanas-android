@@ -12,6 +12,7 @@
 كل حاجة على حساب الاختبار: مفيش لمس لأي بيانات مستخدم حقيقي، ومفيش أي حذف.
 """
 import json, os, sys, urllib.request, urllib.error
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open(
@@ -42,7 +43,7 @@ if not EMAIL or not PASSWORD:
     print("REACTION_SEED skip=no_credentials")
     sys.exit(0)
 
-status, tok = call("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+status, tok = ci_auth.sign_in(EMAIL, PASSWORD)
 if status != 200:
     print("REACTION_SEED ok=false reason=login_failed http=%s" % status)
     sys.exit(1)

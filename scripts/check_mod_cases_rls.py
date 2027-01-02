@@ -10,6 +10,7 @@
 التنظيف بيشتغل في finally — يعني حتى لو حاجة وقعت في النص، صف الأدمن بيتشال ويتأكد إنه رجع صفر.
 """
 import json, os, sys, urllib.request, urllib.error
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open(
@@ -38,7 +39,7 @@ def call(path, data=None, headers=None, method=None, timeout=60):
 def login(email, password):
     if not email or not password:
         return None, None
-    s, tok = call("/auth/v1/token?grant_type=password", {"email": email, "password": password})
+    s, tok = ci_auth.sign_in(email, password)
     if s != 200 or not isinstance(tok, dict):
         return None, None
     return {"Authorization": "Bearer " + tok["access_token"]}, tok.get("user", {}).get("id")

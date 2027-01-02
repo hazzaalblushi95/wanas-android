@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """بيطبع access_token لحساب QA على سطر واحد — لاختبار رجوع الدخول (`wanas://auth-callback`)."""
 import json, os, sys, urllib.error, urllib.request
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open(
@@ -16,17 +17,10 @@ else:
 if not EMAIL or not PASSWORD:
     sys.exit(0)
 
-body = json.dumps({"email": EMAIL, "password": PASSWORD}).encode()
-r = urllib.request.Request(
-    BASE + "/auth/v1/token?grant_type=password", data=body,
-    headers={"apikey": ANON, "Content-Type": "application/json"},
-)
-try:
-    with urllib.request.urlopen(r, timeout=45) as resp:
-        j = json.loads(resp.read().decode())
-    tok = j.get("access_token") or ""
-    if tok:
-        print(tok)
-except urllib.error.HTTPError as e:
+_st, j = ci_auth.sign_in(EMAIL, PASSWORD, timeout=45)
+tok = (j.get("access_token") or "") if isinstance(j, dict) else ""
+if tok:
+    print(tok)
+elif _st != 200:
     print("", end="")
-    sys.stderr.write("token http %s\n" % e.code)
+    sys.stderr.write("token http %s\n" % _st)

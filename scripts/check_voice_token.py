@@ -7,6 +7,7 @@
   VOICE_TOKEN ok=false reason=…          — مفيش توكن (وده اللي بيخلي «الصوت لسه ما اتوصلش»)
 """
 import json, os, sys, urllib.request, urllib.error
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open(
@@ -32,7 +33,7 @@ def call(path, data=None, headers=None, method=None):
         return e.code, e.read().decode("utf8", "ignore")
 
 
-s, d = call("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+s, d = ci_auth.sign_in(EMAIL, PASSWORD)
 if s != 200:
     print("VOICE_LOGIN_FAILED", s, str(d)[:160])
     sys.exit(1)

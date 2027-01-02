@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """بند ٢٨٢: البوست اللي اترفع في الخلفية لازم يكون محفوظ **مرة واحدة** بالنص بتاعه."""
 import os, sys, json, urllib.request, urllib.parse, urllib.error
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open("app/src/main/java/app/wanas/data/Supabase.kt", encoding="utf8").read().split('SUPABASE_ANON = "')[1].split('"')[0]
@@ -25,7 +26,7 @@ def call(path, data=None, headers=None):
         return e.code, e.read().decode("utf8", "ignore")
 
 
-s, d = call("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+s, d = ci_auth.sign_in(EMAIL, PASSWORD)
 if s != 200:
     print("POST_ONCE_LOGIN_FAILED", s, str(d)[:160])
     sys.exit(1)

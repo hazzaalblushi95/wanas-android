@@ -9,6 +9,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWh5cGZnaHR0aXR5"
@@ -83,7 +84,7 @@ def main():
     if not email or not password:
         print("RW6_NO_CREDS")
         return 0
-    st, auth = call("/auth/v1/token?grant_type=password", "POST", {"email": email, "password": password})
+    st, auth = ci_auth.sign_in(email, password)
     TOKEN = auth.get("access_token") if isinstance(auth, dict) else None
     UID = (auth.get("user") or {}).get("id") if isinstance(auth, dict) else None
     if not TOKEN or not UID:
@@ -133,7 +134,7 @@ def main():
             # إثبات إن صاحب البروفايل بيشوف الزيارة: QA2 يزور QA، وQA يقرا
             q2e, q2p = os.environ.get("QA2_EMAIL"), os.environ.get("QA2_PASSWORD")
             if q2e and q2p:
-                stq, auth2 = call("/auth/v1/token?grant_type=password", "POST", {"email": q2e, "password": q2p})
+                stq, auth2 = ci_auth.sign_in(q2e, q2p)
                 tok2 = auth2.get("access_token") if isinstance(auth2, dict) else None
                 if tok2:
                     call("/rest/v1/profile_visits", "POST", {"visitor_id": (auth2.get("user") or {}).get("id"),

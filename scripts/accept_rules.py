@@ -6,6 +6,7 @@
 """
 import json, os, sys, urllib.error, urllib.request
 from datetime import datetime, timezone
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open(
@@ -18,16 +19,10 @@ if not EMAIL or not PASSWORD:
     print("RULES_ACCEPT ok=skip (no credentials)")
     sys.exit(0)
 
-body = json.dumps({"email": EMAIL, "password": PASSWORD}).encode()
-req = urllib.request.Request(
-    BASE + "/auth/v1/token?grant_type=password", data=body,
-    headers={"apikey": ANON, "Content-Type": "application/json"},
-)
-try:
-    with urllib.request.urlopen(req, timeout=45) as resp:
-        tok = json.loads(resp.read().decode()).get("access_token") or ""
-except urllib.error.HTTPError as e:
-    print("RULES_ACCEPT ok=false reason=login_http_%s" % e.code)
+_st, _auth = ci_auth.sign_in(EMAIL, PASSWORD, timeout=45)
+tok = (_auth.get("access_token") or "") if isinstance(_auth, dict) else ""
+if _st != 200:
+    print("RULES_ACCEPT ok=false reason=login_http_%s" % _st)
     sys.exit(0)
 
 if not tok:

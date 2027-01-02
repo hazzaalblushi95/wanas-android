@@ -7,6 +7,7 @@
 مش بيخرج بفشل عشان مايلوّنش الران، بس العلامة بتفضل ظاهرة في اللوج.
 """
 import json, os, sys, urllib.request, urllib.error
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open(
@@ -36,7 +37,7 @@ if not EMAIL or not PASSWORD:
 
 def sign_in():
     for attempt in range(1, 4):
-        st, out = call("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+        st, out = ci_auth.sign_in(EMAIL, PASSWORD)
         if st == 200 and isinstance(out, dict):
             return st, out
         print("REVOKE_SIGNIN_ATTEMPT attempt=" + str(attempt) + " http=" + str(st))

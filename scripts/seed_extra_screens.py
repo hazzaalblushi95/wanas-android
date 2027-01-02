@@ -5,6 +5,7 @@
 الماركرز: SEED_STAMP · SEED_STICKER · SEED_MEMORY_POST · SEED_EXTRA_DONE
 """
 import json, os, sys, time, urllib.parse, urllib.request, urllib.error
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open(
@@ -30,7 +31,7 @@ def req(path, data=None, headers=None, method=None):
         return e.code, e.read().decode("utf8", "ignore")
 
 
-s, d = req("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+s, d = ci_auth.sign_in(EMAIL, PASSWORD)
 if s != 200:
     print("SEED_EXTRA_LOGIN_FAILED", s, str(d)[:160])
     sys.exit(0)

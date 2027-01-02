@@ -9,6 +9,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWh5cGZnaHR0aXR5"
@@ -34,8 +35,7 @@ def main():
         print("POSTS_NO_CREDS")
         return 0
     try:
-        _, auth = call("/auth/v1/token?grant_type=password", "POST",
-                       {"email": email, "password": password})
+        _, auth = ci_auth.sign_in(email, password)
         token = auth.get("access_token")
         uid = (auth.get("user") or {}).get("id")
         if not token:

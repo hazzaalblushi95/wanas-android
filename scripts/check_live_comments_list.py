@@ -11,6 +11,7 @@
   LIVE_COMMENTS_LIST_OK=1|0
 """
 import json, os, sys, urllib.error, urllib.parse, urllib.request
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open(
@@ -41,7 +42,7 @@ if not EMAIL or not PASSWORD:
     print("SKIP: محتاج QA_EMAIL/QA_PASSWORD")
     sys.exit(0)
 
-s, d = req("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+s, d = ci_auth.sign_in(EMAIL, PASSWORD)
 if s != 200:
     print("LCL_LOGIN_FAILED", s, str(d)[:140])
     print("LIVE_COMMENTS_LIST_OK=0")

@@ -21,6 +21,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWh5cGZn"
@@ -58,7 +59,7 @@ def login():
     if not email or not password:
         print("SKIP: QA_EMAIL/QA_PASSWORD مش موجودين")
         sys.exit(0)
-    s, tok = call("/auth/v1/token?grant_type=password", "POST", {"email": email, "password": password})
+    s, tok = ci_auth.sign_in(email, password)
     if s != 200 or not isinstance(tok, dict):
         print("SEED_EXTRA ok=false reason=login_failed http=" + str(s))
         sys.exit(1)

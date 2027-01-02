@@ -4,6 +4,7 @@
 بند main ٣٠/١٢: أي بذرة تتشال في نفس الران، والحذف بالمعرّف، وبعدها قراءة تأكيد.
 """
 import json, os, sys, urllib.request, urllib.error
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open(
@@ -42,7 +43,7 @@ if not ids:
     print("REACTION_CLEAN skip=no_ids")
     sys.exit(0)
 
-status, tok = call("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+status, tok = ci_auth.sign_in(EMAIL, PASSWORD)
 if status != 200:
     print("REACTION_CLEAN ok=false reason=login_failed http=%s" % status)
     sys.exit(1)

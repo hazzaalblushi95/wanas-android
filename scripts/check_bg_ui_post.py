@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """هل وصل بوست فيديو من الواجهة في آخر ١٥ دقيقة؟"""
 import json, os, sys, time, urllib.request, urllib.error
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("SUPABASE_ANON") or open("app/src/main/java/app/wanas/data/Supabase.kt", encoding="utf8").read().split('SUPABASE_ANON = "')[1].split('"')[0]
@@ -22,7 +23,7 @@ def req(path, data=None, headers=None):
         return e.code, e.read().decode("utf8", "ignore")
 
 
-s, d = req("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+s, d = ci_auth.sign_in(EMAIL, PASSWORD)
 if s != 200:
     print("BG_UI_LOGIN_FAILED", s, str(d)[:120])
     sys.exit(1)

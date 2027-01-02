@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """بيطلع معرّفات حقيقية (غرفة مجلس + بوست) عشان لقطات الراوتس الجديدة."""
 import json, os, urllib.request, urllib.error
+import ci_auth
 
 BASE = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWh5cGZnaHR0aXR5"
@@ -20,10 +21,8 @@ def main():
         print("ROOM=")
         print("POST=")
         return
-    body = json.dumps({"email": email, "password": pw}).encode()
-    req = urllib.request.Request(BASE + "/auth/v1/token?grant_type=password", data=body,
-                                 headers={"apikey": ANON, "Content-Type": "application/json"})
-    token = json.loads(urllib.request.urlopen(req, timeout=30).read().decode())["access_token"]
+    _st, _auth = ci_auth.sign_in(email, pw, timeout=30)
+    token = _auth["access_token"] if isinstance(_auth, dict) else ""
     fixed = os.environ.get("ROOM", "").strip()
     rooms = get("/rest/v1/majlis_rooms?select=id&status=neq.ended&limit=1", token) if not fixed else [{"id": fixed}]
     posts = get("/rest/v1/posts?select=id&deleted_at=is.null&limit=1", token)
