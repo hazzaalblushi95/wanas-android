@@ -27,6 +27,14 @@ object WanasPrefs {
         }
     }
 
+    /** الهدوء اليدوي — نفس مفتاح RN (quiet.manual) اللي بيقراه قمر الهدوء. */
+    fun isManualQuiet(ctx: Context): Boolean = sp(ctx).getBoolean(QuietMoon.MANUAL_KEY, false)
+
+    fun setManualQuiet(ctx: Context, on: Boolean) {
+        sp(ctx).edit().putBoolean(QuietMoon.MANUAL_KEY, on).apply()
+        android.util.Log.i("WanasPrefs", "QUIET_MANUAL on=$on")
+    }
+
     fun quietHours(ctx: Context): QuietHours = QuietHours(
         enabled = sp(ctx).getBoolean("quiet.enabled", false),
         fromHour = sp(ctx).getInt("quiet.from", 23),

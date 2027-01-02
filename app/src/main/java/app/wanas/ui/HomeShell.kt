@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import app.wanas.ui.icons.IonIcon
 import app.wanas.R
 import app.wanas.data.FeedPost
+import app.wanas.data.WanasPrefs
 import app.wanas.data.Profile
 import app.wanas.data.SupabaseClient
 import app.wanas.data.UploadQueue
@@ -432,7 +433,7 @@ fun TabHeader(title: String, actions: @Composable androidx.compose.foundation.la
 }
 
 @Composable
-private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}, onAssistant: () -> Unit = {}) {
+private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}, onAssistant: () -> Unit = {}, onQuietSettings: () -> Unit = {}) {
     val c = LocalWanasColors.current
     Row(
         modifier = Modifier
@@ -456,6 +457,28 @@ private fun WanasHeader(unread: Int = 0, onBell: () -> Unit = {}, onAssistant: (
         )
         Spacer(Modifier.weight(1f))
         HeaderIcon("sparkles-outline", onClick = onAssistant, label = Lang.t("shell.assistant"))
+        // بند ٨٣: قمر الهدوء — ضغطة تقلّب الهدوء اليدوي، وضغطة طويلة تفتح الإعدادات.
+        val quietCtx = androidx.compose.ui.platform.LocalContext.current
+        var quietManual by remember { mutableStateOf(WanasPrefs.isManualQuiet(quietCtx)) }
+        var quietHour by remember { mutableStateOf(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) }
+        var quietHours by remember { mutableStateOf(WanasPrefs.quietHours(quietCtx)) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                kotlinx.coroutines.delay(60_000)
+                quietHour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                quietHours = WanasPrefs.quietHours(quietCtx)
+            }
+        }
+        val quietReason = app.wanas.data.QuietMoon.reasonNow(quietManual, quietHours, quietHour, false)
+        QuietMoonButton(
+            on = quietReason != null,
+            description = app.wanas.data.QuietMoon.description(quietReason),
+            onToggle = {
+                quietManual = !quietManual
+                WanasPrefs.setManualQuiet(quietCtx, quietManual)
+            },
+            onLongPress = { onQuietSettings() },
+        )
         Box {
             HeaderIcon("notifications-outline", onClick = onBell, label = Lang.t("shell.notifications"))
             if (unread > 0) {
