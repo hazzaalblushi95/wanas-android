@@ -17,6 +17,8 @@ data class PostMedia(
     val w: Int? = null,
     val h: Int? = null,
     val dur: Int? = null,
+    /** وسوم الأشخاص على العنصر (بند ٧٧) — نفس `item.tags` في RN. */
+    val tags: List<TaggedPerson> = emptyList(),
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("url", url)
@@ -25,6 +27,24 @@ data class PostMedia(
             w?.let { put("w", it) }
             h?.let { put("h", it) }
             dur?.let { put("dur", it) }
+            if (tags.isNotEmpty()) {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        tags.forEach { t ->
+                            put(
+                                JSONObject()
+                                    .put("id", t.id)
+                                    .put("username", t.username)
+                                    .apply {
+                                        t.name?.let { n -> put("name", n) }
+                                        t.avatar?.let { a -> put("avatar", a) }
+                                    },
+                            )
+                        }
+                    },
+                )
+            }
         }
 
     companion object {
@@ -40,12 +60,29 @@ data class PostMedia(
                 t.startsWith("image") || t == "photo" -> "image"
                 else -> return null
             }
+            val tagsArr = o.optJSONArray("tags")
+            val tags = ArrayList<TaggedPerson>()
+            if (tagsArr != null) {
+                for (i in 0 until tagsArr.length()) {
+                    val t = tagsArr.optJSONObject(i) ?: continue
+                    val id = t.optString("id")
+                    val username = t.optString("username")
+                    if (id.isEmpty() || username.isEmpty()) continue
+                    tags += TaggedPerson(
+                        id = id,
+                        username = username,
+                        name = t.optString("name").takeIf { n -> n.isNotEmpty() && n != "null" },
+                        avatar = t.optString("avatar").takeIf { a -> a.isNotEmpty() && a != "null" },
+                    )
+                }
+            }
             return PostMedia(
                 url = url,
                 type = type,
                 w = o.optInt("w", 0).takeIf { it > 0 },
                 h = o.optInt("h", 0).takeIf { it > 0 },
                 dur = o.optInt("dur", 0).takeIf { it > 0 },
+                tags = tags,
             )
         }
 

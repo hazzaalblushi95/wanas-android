@@ -625,6 +625,8 @@ private fun MediaCarousel(post: FeedPost) {
     val c = LocalWanasColors.current
     val items = post.media
     val pager = rememberPagerState(pageCount = { items.size })
+    // بند ٧٧: كارت الحساب اللي بيفتح من شيب الوسم
+    var tagPerson by remember { mutableStateOf<app.wanas.data.TaggedPerson?>(null) }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -647,6 +649,15 @@ private fun MediaCarousel(post: FeedPost) {
                 )
             }
         }
+        // بند ٧٧: شيب الوسم فوق الميديا — أول وسم + «+N» لما فيه ناس زيادة
+        val tags = items.getOrNull(pager.currentPage)?.tags.orEmpty()
+        if (app.wanas.data.PostTagsRules.chipVisible(tags)) {
+            app.wanas.ui.TagChip(
+                person = tags.first(),
+                extra = tags.size - 1,
+                onPress = { tagPerson = tags.first() },
+            )
+        }
         Text(
             arDigits((pager.currentPage + 1).toString() + "/" + items.size),
             style = MaterialTheme.typography.bodySmall,
@@ -658,4 +669,9 @@ private fun MediaCarousel(post: FeedPost) {
                 .padding(horizontal = 8.dp, vertical = 2.dp),
         )
     }
+    app.wanas.ui.AccountCard(
+        person = tagPerson,
+        onClose = { tagPerson = null },
+        onOpenProfile = { id -> tagPerson = null; Nav.to("/user/" + id) },
+    )
 }

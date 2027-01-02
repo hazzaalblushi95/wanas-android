@@ -1,2 +1,2 @@
-ITEM=72
-CLASSES=app.wanas.PollBoxTest
+ITEM=77
+CLASSES=app.wanas.PostTagsTest
