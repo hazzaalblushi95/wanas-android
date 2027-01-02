@@ -72,11 +72,11 @@ class PrayerIconTest {
         }
         rule.waitForIdle()
         val icons = rule.onAllNodesWithTag("prayer-icon").fetchSemanticsNodes().size
+        val descKey = androidx.compose.ui.semantics.SemanticsProperties.ContentDescription
         val described = rule.onAllNodesWithTag("prayer-icon").fetchSemanticsNodes()
             .firstOrNull()
             ?.config
-            ?.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)
-            ?.firstOrNull()
+            ?.let { cfg -> if (cfg.contains(descKey)) cfg[descKey].firstOrNull() else null }
         val ok = icons == 1 && described == "أيقونة المغرب"
         Log.i(tag, "PRAYERICON_RENDER ok=$ok icons=$icons desc=$described")
         assertEquals(1, icons)
