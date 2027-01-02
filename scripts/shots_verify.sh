@@ -83,7 +83,9 @@ if [ "$LOGIN_OK" = "1" ]; then
     adb shell am force-stop $PKG
     sleep 2
     adb shell am start -a android.intent.action.VIEW -d "wanas://u/wanasskel062697" $PKG >/dev/null 2>&1 && echo "DEEPLINK_PROFILE_LAUNCHED attempt=$d"
-    for w in $(seq 1 8); do
+    # نافذة الانتظار ١٠٠ ثانية مش ٣٢: الشاشة بتعمل ٣ نداءات ورا بعض (البروفايل · منشوراته · المتابَعين)
+    # وكل نداء ليه ٣٠ ثانية قراءة، فتحت الحمل ٣٢ ثانية مش كفاية واللقطة تطلع حمرا وهي شغالة.
+    for w in $(seq 1 25); do
       sleep 4
       adb logcat -d | grep -a "WanasDeepLink" | tail -8 > shots/deeplink-profile-log.txt || true
       if grep -q "DEEPLINK_PROFILE username=wanasskel062697 .*found=true" shots/deeplink-profile-log.txt; then

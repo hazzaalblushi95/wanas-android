@@ -24,8 +24,24 @@ name="${name%.sh}"
 mkdir -p /tmp/ci
 log="/tmp/ci/${name}.log"
 
-bash -c "$*" 2>&1 | tee "$log"
-rc="${PIPESTATUS[0]}"
+# تسجيل الدخول لـSupabase بيرجع 504 ساعات (الخدمة تحت الحمل) والسكربت بيموت من الباب
+# قبل ما يكتب أي صف. إعادة المحاولة هنا مش بتخفي فشل: نفس الماركر لو 504 فضل موجود،
+# ومش بنعيد غير لما اللوج ميبقاش فيه أي علامة إن حاجة اتكتبت فعلًا.
+attempt=1
+while : ; do
+  bash -c "$*" 2>&1 | tee "$log"
+  rc="${PIPESTATUS[0]}"
+  if [ "$attempt" -lt 3 ] &&
+     grep -qE '[A-Z][A-Z0-9_]*_SIGNIN_FAILED http_5' "$log" &&
+     ! grep -qE '_OK=1|_CREATED|_READBACK|_CLEAN|_DELETED' "$log"; then
+    attempt=$((attempt+1))
+    echo "RUN_CHECK_RETRY attempt=$attempt reason=signin_5xx"
+    sleep 20
+    continue
+  fi
+  break
+done
+echo "RUN_CHECK_ATTEMPTS script=${name} attempts=${attempt}"
 
 markers="$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' "$log" | sort -u | tr '\n' ' ' || true)"
 if [ -n "${markers// /}" ]; then
