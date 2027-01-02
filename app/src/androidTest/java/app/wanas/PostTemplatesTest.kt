@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import app.wanas.data.PostTemplates
 import app.wanas.data.TemplateSpec
@@ -105,19 +106,19 @@ class PostTemplatesTest {
         }
         rule.waitForIdle()
         val studio = rule.onAllNodesWithTag("template-studio").fetchSemanticsNodes().size
-        rule.onAllNodesWithTag("template-grad-night")[0].performClick()
+        rule.onAllNodesWithTag("template-grad-night")[0].performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onAllNodesWithTag("template-pattern-waves")[0].performClick()
+        rule.onAllNodesWithTag("template-pattern-waves")[0].performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onAllNodesWithTag("template-font-serif")[0].performClick()
+        rule.onAllNodesWithTag("template-font-serif")[0].performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onAllNodesWithTag("template-align-right")[0].performClick()
+        rule.onAllNodesWithTag("template-align-right")[0].performScrollTo().performClick()
         rule.waitForIdle()
         rule.onAllNodesWithTag("template-input")[0].performClick()
         rule.waitForIdle()
         rule.onAllNodesWithTag("template-input")[0].performTextInput("جملة")
         rule.waitForIdle()
-        rule.onAllNodesWithTag("template-use")[0].performClick()
+        rule.onAllNodesWithTag("template-use")[0].performScrollTo().performClick()
         rule.waitForIdle()
         val ok = studio == 1 && usedSpec.grad == "night" && usedSpec.pattern == "waves" &&
             usedSpec.font == "serif" && usedSpec.align == "right" && usedText.isNotBlank()
