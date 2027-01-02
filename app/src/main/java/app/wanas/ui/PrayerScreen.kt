@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -158,6 +159,9 @@ fun PrayerScreen(onBack: () -> Unit) {
                     .semantics { contentDescription = "وقت ${PrayerTimesCalc.PRAYER_LABELS[key]}" },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // بند ٧٩: أيقونة الوقت بالرسمة المميزة قبل الاسم
+                PrayerIcon(name = key, size = 20)
+                Spacer(Modifier.width(10.dp))
                 Text(
                     PrayerTimesCalc.PRAYER_LABELS[key] ?: key,
                     style = MaterialTheme.typography.bodyMedium,
