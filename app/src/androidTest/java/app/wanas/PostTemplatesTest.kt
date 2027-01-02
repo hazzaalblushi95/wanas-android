@@ -118,7 +118,7 @@ class PostTemplatesTest {
         rule.waitForIdle()
         rule.onAllNodesWithTag("template-input")[0].performTextInput("جملة")
         rule.waitForIdle()
-        rule.onAllNodesWithTag("template-use")[0].performScrollTo().performClick()
+        rule.onAllNodesWithTag("template-use")[0].performClick()
         rule.waitForIdle()
         val ok = studio == 1 && usedSpec.grad == "night" && usedSpec.pattern == "waves" &&
             usedSpec.font == "serif" && usedSpec.align == "right" && usedText.isNotBlank()
