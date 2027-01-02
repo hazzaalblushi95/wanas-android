@@ -155,6 +155,19 @@ object PostTemplates {
         return bmp
     }
 
+    /** بيرسم البطاقة ويحفظها PNG في الكاش — ده اللي الكومپوزر بيضيفه كميديا. */
+    fun saveCard(context: android.content.Context, text: String, spec: TemplateSpec, px: Int = EXPORT_PX): java.io.File? {
+        return runCatching {
+            val bmp = renderCard(text, spec, px)
+            val f = java.io.File(context.cacheDir, "wanas-card-" + System.currentTimeMillis() + ".png")
+            java.io.FileOutputStream(f).use { out ->
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            bmp.recycle()
+            f
+        }.getOrNull()
+    }
+
     private fun typefaceFor(key: String): Typeface = when (key) {
         "bold" -> Typeface.DEFAULT_BOLD
         "black" -> Typeface.create(Typeface.DEFAULT, Typeface.BOLD)

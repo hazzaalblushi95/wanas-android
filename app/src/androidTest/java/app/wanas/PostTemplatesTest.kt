@@ -152,4 +152,22 @@ class PostTemplatesTest {
         assertTrue("الصورة فيها رسم مش لون واحد", painted > 50)
         bmp.recycle()
     }
+
+    @Test
+    fun theStudioOutputBecomesARealImageFile() {
+        val ctx = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val spec = TemplateSpec(grad = "rose", pattern = "dots", font = "black", align = "right", size = 1f)
+        val file = PostTemplates.saveCard(ctx, "بطاقة من الاستوديو", spec, px = 540)
+        val bytes = file?.length() ?: 0L
+        val decoded = file?.let { android.graphics.BitmapFactory.decodeFile(it.absolutePath) }
+        val w = decoded?.width ?: 0
+        val h = decoded?.height ?: 0
+        val ok = file != null && file.exists() && bytes > 1000 && w == 540 && h == 540
+        Log.i(tag, "TEMPLATES_SAVE ok=$ok file=" + (file?.name ?: "null") + " bytes=" + bytes + " size=" + w + "x" + h)
+        assertEquals(540, w)
+        assertEquals(540, h)
+        assertTrue("الملف مكتوب", bytes > 1000)
+        decoded?.recycle()
+        file?.delete()
+    }
 }

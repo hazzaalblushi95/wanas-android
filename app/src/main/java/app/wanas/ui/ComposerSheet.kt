@@ -114,6 +114,8 @@ fun ComposerSheet(
         mentionLoading = false
     }
     var busy by remember { mutableStateOf(false) }
+    // بند ٧٨: استوديو قوالب الكتابة — البطاقة بتتحوّل PNG وتتضاف كميديا للمنشور
+    var templatesOpen by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var picked by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var progress by remember { mutableIntStateOf(-1) }
@@ -122,6 +124,31 @@ fun ComposerSheet(
         ActivityResultContracts.PickMultipleVisualMedia(PostMedia.MAX),
     ) { uris ->
         if (uris.isNotEmpty()) picked = (picked + uris).take(PostMedia.MAX)
+    }
+
+    if (templatesOpen) {
+        app.wanas.ui.TemplateStudio(
+            visible = true,
+            initialText = text,
+            onClose = { templatesOpen = false },
+            onUse = { t, spec ->
+                text = t
+                scope.launch {
+                    val file = withContext(Dispatchers.IO) {
+                        app.wanas.data.PostTemplates.saveCard(context, t, spec)
+                    }
+                    if (file == null) {
+                        error = "مقدرناش نحوّل القالب لصورة. جرّب تاني أو قصّر النص."
+                        android.util.Log.i("WanasTemplates", "TEMPLATES_WIRED ok=false")
+                    } else {
+                        picked = (picked + android.net.Uri.fromFile(file)).take(PostMedia.MAX)
+                        templatesOpen = false
+                        android.util.Log.i("WanasTemplates", "TEMPLATES_WIRED ok=true media=" + picked.size)
+                    }
+                }
+            },
+        )
+        return
     }
 
     ModalBottomSheet(
@@ -259,6 +286,18 @@ fun ComposerSheet(
                         .semantics { contentDescription = "أرفق ميديا" },
                 ) {
                     Text("ميديا", style = MaterialTheme.typography.labelLarge, color = c.text)
+                }
+                Spacer(Modifier.size(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(c.surface2)
+                        .clickable(enabled = !busy && picked.size < PostMedia.MAX) { templatesOpen = true }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .testTag("composer-templates")
+                        .semantics { contentDescription = "قوالب كتابة" },
+                ) {
+                    Text("قوالب كتابة", style = MaterialTheme.typography.labelLarge, color = c.text)
                 }
                 Spacer(Modifier.size(8.dp))
                 AiCaptionChip(
