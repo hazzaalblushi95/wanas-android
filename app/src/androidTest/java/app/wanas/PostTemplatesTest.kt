@@ -122,11 +122,14 @@ class PostTemplatesTest {
         rule.waitForIdle()
         val ok = studio == 1 && usedSpec.grad == "night" && usedSpec.pattern == "waves" &&
             usedSpec.font == "serif" && usedSpec.align == "right" && usedText.isNotBlank()
-        Log.i(tag, "TEMPLATES_STUDIO ok=$ok studio=$studio spec=$usedSpec text=$usedText")
+        Log.i(tag, "TEMPLATES_STUDIO ok=$ok studio=$studio")
+        Log.i(tag, "TEMPLATES_STUDIO_PICK grad=" + usedSpec.grad + " pattern=" + usedSpec.pattern + " font=" + usedSpec.font + " align=" + usedSpec.align)
+        Log.i(tag, "TEMPLATES_STUDIO_TEXT len=" + usedText.length)
         assertEquals(1, studio)
         assertEquals("night", usedSpec.grad)
         assertEquals("waves", usedSpec.pattern)
         assertEquals("serif", usedSpec.font)
+        assertEquals("right", usedSpec.align)
         assertTrue(usedText.isNotBlank())
     }
 
