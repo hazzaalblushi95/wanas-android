@@ -1,2 +1,2 @@
-ITEM=80
-CLASSES=app.wanas.PremiumUiTest
+ITEM=81
+CLASSES=app.wanas.ProfilePhotoActionsTest

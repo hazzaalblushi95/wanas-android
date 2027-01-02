@@ -781,6 +781,33 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    /**
+     * بند ٨١ — تغيير صورة الملف + منشور اختياري في خطوة واحدة على السيرفر (`set_profile_image` زي RN).
+     * بيرجّع true لو السيرفر قبل النداء.
+     */
+    fun setProfileImage(
+        kind: String,
+        path: String,
+        media: String?,
+        caption: String?,
+        asPost: Boolean,
+        hideProfile: Boolean,
+    ): Boolean {
+        if (path.isBlank()) return false
+        val body = JSONObject()
+        for ((k, v) in ProfilePhotoActions.payload(kind, path, media, caption, asPost, hideProfile)) {
+            body.put(k, v ?: JSONObject.NULL)
+        }
+        val (code, text) = authedSend("POST", "/rest/v1/rpc/set_profile_image", body.toString())
+        val ok = code in 200..299
+        android.util.Log.i(
+            "WanasProfile",
+            "set_profile_image kind=" + ProfilePhotoActions.kindOf(kind) + " as_post=" + asPost + " ok=" + ok + " code=" + code,
+        )
+        if (!ok) android.util.Log.e("WanasProfile", "set_profile_image body=" + text.take(200))
+        return ok
+    }
+
     /** بيوقّع مسار الميديا الواحد وكل عناصر الكاروسيل في نداء واحد. */
     private fun withSignedMedia(token: String, posts: List<FeedPost>): List<FeedPost> {
         val paths = posts.flatMap { p ->

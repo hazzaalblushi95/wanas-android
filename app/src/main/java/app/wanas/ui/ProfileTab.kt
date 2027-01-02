@@ -142,29 +142,66 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
         app.wanas.data.Perf.log("PROFILE", "rest_done", t0)
     }
 
-    fun upload(kind: String, uri: android.net.Uri) {
+    // بند ٨١: بعد القص بتظهر نافذة «صورتك الشخصية الجديدة» (منشور اختياري) وبعدها الرفع + set_profile_image
+    var pendingPhoto by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+    var asPost by remember { mutableStateOf(true) }
+    var hideOnProfile by remember { mutableStateOf(false) }
+    var photoCaption by remember { mutableStateOf("") }
+    var savingPhoto by remember { mutableStateOf(false) }
+    var photoError by remember { mutableStateOf<String?>(null) }
+
+    fun extFor(mime: String): String = when {
+        mime.contains("png") -> "png"
+        mime.contains("webp") -> "webp"
+        else -> "jpg"
+    }
+
+    fun uploadPhoto(kind: String, croppedUri: String, originalUri: String, asPost: Boolean, caption: String, hide: Boolean) {
         scope.launch {
             uploading = kind
-            val bytes = withContext(Dispatchers.IO) {
-                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            savingPhoto = true
+            photoError = null
+            val cropped = android.net.Uri.parse(croppedUri)
+            val path = withContext(Dispatchers.IO) {
+                val bytes = context.contentResolver.openInputStream(cropped)?.use { it.readBytes() }
+                if (bytes == null) {
+                    null
+                } else {
+                    val mime = context.contentResolver.getType(cropped) ?: "image/jpeg"
+                    client.uploadProfileImage(bytes, extFor(mime), mime)
+                }
             }
-            if (bytes == null) {
-                uploading = null
-                return@launch
+            var media: String? = null
+            if (path != null && asPost && originalUri != croppedUri) {
+                media = withContext(Dispatchers.IO) {
+                    val original = android.net.Uri.parse(originalUri)
+                    val bytes = context.contentResolver.openInputStream(original)?.use { it.readBytes() }
+                    if (bytes == null) {
+                        null
+                    } else {
+                        val mime = context.contentResolver.getType(original) ?: "image/jpeg"
+                        client.uploadProfileImage(bytes, extFor(mime), mime)
+                    }
+                }
             }
-            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-            val ext = when {
-                mime.contains("png") -> "png"
-                mime.contains("webp") -> "webp"
-                else -> "jpg"
+            val ok = if (path == null) {
+                false
+            } else {
+                withContext(Dispatchers.IO) {
+                    // النداء الواحد بتاع RN: الصورة + المنشور مع بعض
+                    client.setProfileImage(kind, path, media, caption, asPost, hide) ||
+                        (!asPost && client.updateProfile(mapOf((if (kind == "cover") "cover_url" else "avatar_url") to path)))
+                }
             }
-            val path = withContext(Dispatchers.IO) { client.uploadProfileImage(bytes, ext, mime) }
-            if (path != null) {
-                val field = if (kind == "cover") "cover_url" else "avatar_url"
-                val ok = withContext(Dispatchers.IO) { client.updateProfile(mapOf(field to path)) }
-                android.util.Log.i("WanasProfile", "image kind=$kind saved=$ok path=$path")
-                if (ok) reload()
+            android.util.Log.i("WanasProfile", "photo_actions kind=$kind as_post=$asPost media=${media != null} ok=$ok")
+            if (ok) {
+                pendingPhoto = null
+                photoCaption = ""
+                reload()
+            } else {
+                photoError = app.wanas.data.ProfilePhotoActions.errorTitle()
             }
+            savingPhoto = false
             uploading = null
         }
     }
@@ -224,7 +261,32 @@ fun ProfileTab(client: SupabaseClient, profile: Profile?, onOpenCutout: () -> Un
                 onDone = { picked ->
                     cropping = null
                     android.util.Log.i("WanasCrop", "CROP_DONE kind=" + crop.first + " uri=" + picked.uri.takeLast(24))
-                    upload(crop.first, android.net.Uri.parse(picked.uri))
+                    asPost = true
+                    hideOnProfile = false
+                    photoCaption = ""
+                    photoError = null
+                    pendingPhoto = Triple(crop.first, picked.uri, crop.second.uri)
+                },
+            )
+        }
+        val pend = pendingPhoto
+        if (pend != null) {
+            ProfilePhotoDialog(
+                kind = pend.first,
+                saving = savingPhoto,
+                asPost = asPost,
+                hideOnProfile = hideOnProfile,
+                caption = photoCaption,
+                error = photoError,
+                onAsPost = { asPost = it },
+                onHide = { hideOnProfile = it },
+                onCaption = { photoCaption = app.wanas.data.ProfilePhotoActions.clampCaption(it) },
+                onConfirm = { uploadPhoto(pend.first, pend.second, pend.third, asPost, photoCaption, hideOnProfile) },
+                onCancel = {
+                    if (!savingPhoto) {
+                        pendingPhoto = null
+                        photoError = null
+                    }
                 },
             )
         }
