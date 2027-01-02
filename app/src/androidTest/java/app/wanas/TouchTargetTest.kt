@@ -56,7 +56,9 @@ class TouchTargetTest {
         rule.onNodeWithContentDescription("كلمة المرور").performClick()
         rule.onNodeWithContentDescription("كلمة المرور").performTextInput(password)
         rule.onNodeWithText("دخول").performClick()
-        rule.waitUntil(90_000) {
+        // ١٨٠ ثانية مش ٩٠ (قرار main ٢/١): دخول التطبيق على المحاكي ساعات بياخد وقت تحت
+        // الحمل على Supabase، والاختبار ده بيقيس مساحات اللمس مش سرعة الدخول.
+        rule.waitUntil(180_000) {
             runCatching {
                 rule.onNodeWithContentDescription("اكتب بوست").assertIsDisplayed(); true
             }.getOrDefault(false)
