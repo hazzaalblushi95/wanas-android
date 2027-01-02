@@ -44,7 +44,9 @@ login_once() {
   bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
   python3 scripts/find_and_tap.py "دخول"
   # بنستنى لحد ٦٠ ثانية بدل ١٦ — المحاكي بيبطأ وبيمرّ بـANR، والدخول محتاج وقته
-  for i in $(seq 1 12); do
+  # ١٢٠ ثانية مش ٦٠ (٢/١): تسجيل الدخول تحت حمل Supabase بياخد وقت، والاختبار ده بيقيس
+  # إن الدخول الجديد بيوصل للموجز — مش سرعة الرد.
+  for i in $(seq 1 24); do
     sleep 5
     bash scripts/clear_dialog.sh >/dev/null 2>&1 || true
     kind=$(screen_kind)
