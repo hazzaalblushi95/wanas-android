@@ -18,6 +18,16 @@ QA_ARGS=(
   "-Pandroid.testInstrumentationRunnerArguments.REQ_PHASE=$REQ_PHASE"
 )
 
+# جلسة QA جاهزة للاختبارات: التوكن المشترك بيتحقن في تخزين التطبيق قبل ما النشاط يفتح،
+# فاختبار الدخان (بند ٧) يقيس مساحات اللمس بدل ما يستنى دخول جديد تحت حمل Supabase.
+SESSION_ARGS=()
+while IFS= read -r line; do
+  [ -n "$line" ] && SESSION_ARGS+=("$line")
+done < <(python3 scripts/ci_session_args.py 2>>/tmp/ci_session_args.log || true)
+cat /tmp/ci_session_args.log 2>/dev/null || true
+QA_ARGS+=("${SESSION_ARGS[@]}")
+echo "SESSION_ARGS count=${#SESSION_ARGS[@]}"
+
 # نطاق الران (scripts/item_scope.sh): كلاسات البند + دخان ثابت، أو السويت كله.
 # shellcheck source=scripts/item_scope.sh
 source scripts/item_scope.sh
