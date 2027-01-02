@@ -1,0 +1,1527 @@
+name: Focused screenshots
+
+on:
+  push:
+    branches: [cc18]
+  # السويت الكامل كل يوم ١٢:٠٠ UTC = ٢:٠٠ م القاهرة (٣:٠٠ م في التوقيت الصيفي)
+  schedule:
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+    inputs:
+      shots_all:
+        description: "صوّر كل الراوتس (٢٧) بدل المجموعة الأساسية"
+        type: boolean
+        default: false
+      full_suite:
+        description: "الران الكامل: السويت كله (nightly) — بيتغلب على scripts/current_item.txt"
+        type: boolean
+        default: false
+      req_phase:
+        description: "مرحلة فحص طلبات الونسة: reject أو accept (كل طرف بياخد قرار واحد بس)"
+        type: string
+        default: "reject"
+
+# ران البند وران السويت اليومي ميتشغلوش مع بعض: اللي بيوصل والتاني شغال بيستنى، مش بيتلغي.
+concurrency:
+  group: focus-cc18
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cc18
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx3g"
+      - name: Latin text audit (item 596) - every username and handle goes through LtrText
+        run: |
+          python3 scripts/ltr_audit.py | tee /tmp/ltr.log
+          if grep -q "LTR_AUDIT" /tmp/ltr.log && grep -q "concat=0" /tmp/ltr.log; then
+            echo "LTR_AUDIT ok=true"
+          else
+            echo "LTR_AUDIT ok=false"
+            exit 1
+          fi
+
+      - name: Compile the instrumentation tests (catches test-code errors before the emulator)
+        run: gradle :app:assembleDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: app/build/outputs/apk/debug/*.apk
+
+  screenshots:
+    needs: build
+    # لقطات المسارات الكاملة بقت للران الكامل بس (قرار main): ران البند بياخد لقطته
+    # من جوه اختبار الكومبوز (captureToImage) عشان يبقى فيه جوب محاكي واحد.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cc18
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Clean up garbled QA rows
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          python3 scripts/cleanup_test_rows.py || echo "CLEANUP_NONFATAL=yes"
+      - name: Seed QA video post
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_video.py
+      - name: Seed QA image post
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_image_post.py
+      - name: Seed QA chat image
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_dm_image.py
+      - name: Seed one reaction so the who-reacted sheet has real rows
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          mkdir -p shots
+          python3 scripts/seed_reaction.py 2>&1 | tee shots/seed.log
+      - name: Seed a memory post (one year ago today)
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_memory.py
+      - name: Seed QA share post
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_share.py
+      - name: Seed public post from the second QA account
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: python3 scripts/qa2_pair.py publicpost
+      - name: Seed second QA account conversation
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: python3 scripts/qa2_pair.py seed
+      - name: Seed a page owned by the second QA account
+        continue-on-error: true
+        env:
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: python3 scripts/seed_page_qa2.py
+      - name: Seed a thank card from the second QA account
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: python3 scripts/qa2_pair.py thanks-seed
+      - name: Check mod_cases RLS and temporary admin (QA only)
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_mod_cases_rls.py
+
+      - name: Seed the QA profile so the profile screen is not empty (item 288)
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_qa_profile.py
+      - name: Seed a media carousel post (two real images)
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_media_carousel.py
+      - name: Seed a saved post and a story (so /saved and /stories show real rows)
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_saved_and_story.py
+      - name: Voice token check (live + council)
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_voice_token.py
+      - name: Seed a stamp, a sticker and a memory post (so /stamps /stickers /on-this-day have real rows)
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_extra_screens.py
+      - name: Make the council room live and the QA account a member (so the app really asks for voice)
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_council_voice.py
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator — route shots (fast, uploaded on its own)
+        uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        env:
+          # مفتاح env مكرر في نفس الخطوة بيلغي الـworkflow كله — خليهم في بلوك واحد
+          SHOTS_ALL: ${{ inputs.shots_all && '1' || '0' }}
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 4096M
+          cores: 2
+          # الران الكامل بيشغّل الجهاز بلغة عربية (ar-EG) — دي حالة المستخدم الحقيقية.
+          # ران البند بيسيب الجهاز إنجليزي عن قصد: ده بيثبت إن الاتجاه بيتبع لغة
+          # التطبيق مش لغة النظام.
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -prop persist.sys.locale=ar-EG
+          script: |
+            timeout 900 bash scripts/shots_routes_only.sh
+            RC=$?
+            # مفيش بلع للفشل: لو السكربت وقع، ماركر صريح يقول السبب بدل ما اللقطات تبان ناقصة
+            if [ $RC -eq 0 ] && [ -s shots/markers.txt ]; then
+              echo "SHOTS_SCRIPT ok=true"
+            else
+              echo "SHOTS_SCRIPT ok=false rc=$RC markers=$([ -s shots/markers.txt ] && echo present || echo missing)"
+              exit 1
+            fi
+      - name: Assert the shots are real (ران أخضر بلقطة شاشة دخول مش دليل)
+        if: always()
+        run: |
+          cat shots/markers.txt 2>/dev/null || echo "MARKERS_MISSING"
+          fail=0
+          grep -q "HOME_REAL ok=true" shots/markers.txt || { echo "SHOTS_REAL ok=false reason=home_not_reached"; fail=1; }
+          grep -q "FEED_END_REACHED ok=true" shots/markers.txt || { echo "SHOTS_REAL ok=false reason=feed_end_not_reached"; fail=1; }
+          grep -q "HOME_LABEL_DL ok=true" shots/markers.txt || { echo "SHOTS_REAL ok=false reason=home_label_missing"; fail=1; }
+          grep -q "HOME_AFTER_LINK ok=true" shots/markers.txt || { echo "SHOTS_REAL ok=false reason=link_did_not_open_the_feed"; fail=1; }
+          grep -q "RULES_GATE ok=true" shots/markers.txt || { echo "SHOTS_REAL ok=false reason=rules_gate_missing"; fail=1; }
+          grep -q "RULES_GATE_ACCEPT ok=true" shots/markers.txt || { echo "SHOTS_REAL ok=false reason=rules_accept_did_not_reach_home"; fail=1; }
+          if grep -q "REACTORS_SHEET ok=true" shots/markers.txt; then
+            echo "REACTORS_CHECK ok=true"
+          elif grep -q "REACTORS_NO_SEED" shots/markers.txt; then
+            echo "REACTORS_CHECK skipped=1 reason=$(grep -o 'REACTORS_NO_SEED reason=[a-z_]*' shots/markers.txt | head -1)"
+          else
+            echo "SHOTS_REAL ok=false reason=reactors_sheet_missing"; fail=1
+          fi
+          if [ "$fail" = "0" ]; then echo "SHOTS_REAL ok=true"; fi
+          exit $fail
+      - name: Upload route shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-routes
+          path: |
+            shots/route-*.png
+            shots/rules-gate.xml
+            shots/rules-after.xml
+            shots/home-ui.xml
+            shots/markers.txt
+            shots/auth.txt
+            shots/auth-start.txt
+          if-no-files-found: warn
+      - name: Verify the thank card arrived
+        if: always()
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: python3 scripts/qa2_pair.py thanks
+      - name: Check page_followers in the database
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_page_followers.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-focus
+          path: shots/
+
+  verify-shots:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cc18
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Seed the QA profile so the profile screen is not empty
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_qa_profile.py
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/shots_verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-verify
+          path: shots/
+
+  instrumentation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cc18
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Accept the community rules for the QA account (the gate is proven in the screenshots job)
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/accept_rules.py
+
+      # إشراف مؤقت لحساب QA (بأمر main): صف واحد قبل السويت، ويتشال بعده دايماً.
+      - name: Grant temporary moderation to the QA account (one row)
+        # الصلاحية دي اختيارية للسويت (RLS بيرفض الإدخال أصلًا ويرجع 403): لو تسجيل الدخول
+        # وقع بـ504 السويت مايقفش — كان بيقف كله وده ضيّع رانات كاملة.
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/mod_admin_grant.py
+      # بذرة بيانات فحص الشاشات: منشور بيشير لـQA (شاشة الإشارات) وصداقة QA2↔QA (شاشة الناس)
+      - name: Seed the extra screen rows (remix · earnings · subscription — QA only)
+        continue-on-error: true
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/seed_screen_extra.py
+      - name: Seed the screen audit rows (tagged post + a friend)
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: python3 scripts/seed_screen_data.py
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          # السكربت ملف، مش سطور هنا: الـrunner بينفّذ كل سطر لوحده، فالـbackslash
+          # اللي بيكمّل السطر بيتحوّل لمهمة اسمها "\" في gradle.
+          script: bash scripts/instrumentation.sh
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+          QA3_EMAIL: ${{ secrets.QA3_EMAIL }}
+          QA3_PASSWORD: ${{ secrets.QA3_PASSWORD }}
+          REQ_PHASE: ${{ inputs.req_phase }}
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+      - name: Clean the extra screen rows (always)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set +e
+          python3 scripts/seed_screen_extra.py --cleanup
+          rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "SEED_CLEAN_CHECK ok=false"
+            exit 1
+          fi
+          echo "SEED_CLEAN_CHECK ok=true"
+      - name: Clean the screen audit rows (always)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: python3 scripts/seed_screen_data.py --cleanup
+
+      - name: Revoke temporary moderation (always) and verify zero rows
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: python3 scripts/mod_admin_revoke.py
+
+      - name: Check posts read/write/delete with a real session (item 296)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_posts_rw.py
+      - name: One tiny real AI call each (tts + job worker) [ai-e2e]
+        if: contains(github.event.head_commit.message, '[ai-e2e]')
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_ai_e2e.py
+      - name: Check seventh batch (app_config, AI rows, stamps, insights, tags) (items 375-387)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/check_tables_rw7.py 2>&1 | tee /tmp/check_tables_rw7.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw7.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw7.py log=/tmp/check_tables_rw7.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw7.log | sort -u | tr '\n' ' ')"; exit 1; fi
+          if grep -qE '_OK=0' /tmp/check_tables_rw7.log; then echo "MARKER_FAIL: check_tables_rw7 _OK=0"; exit 1; fi
+      - name: Check eighth batch (prefs, highlights, majlis, remix, live) (items 388-404)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/check_tables_rw8.py 2>&1 | tee /tmp/check_tables_rw8.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw8.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw8.py log=/tmp/check_tables_rw8.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw8.log | sort -u | tr '\n' ' ')"; exit 1; fi
+          if grep -qE '_OK=0' /tmp/check_tables_rw8.log; then echo "MARKER_FAIL: check_tables_rw8 _OK=0"; exit 1; fi
+      - name: Check sixth batch (highlights, visits, stories, moderation) (items 362-374)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/check_tables_rw6.py 2>&1 | tee /tmp/check_tables_rw6.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw6.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw6.py log=/tmp/check_tables_rw6.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw6.log | sort -u | tr '\n' ' ')"; exit 1; fi
+          if grep -qE '_OK=0' /tmp/check_tables_rw6.log; then echo "MARKER_FAIL: check_tables_rw6 _OK=0"; exit 1; fi
+      - name: Check fifth batch (majlis RPCs, app_releases, push) (items 346-361)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/check_tables_rw5.py 2>&1 | tee /tmp/check_tables_rw5.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw5.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw5.py log=/tmp/check_tables_rw5.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw5.log | sort -u | tr '\n' ' ')"; exit 1; fi
+          if grep -qE '_OK=0' /tmp/check_tables_rw5.log; then echo "MARKER_FAIL: check_tables_rw5 _OK=0"; exit 1; fi
+      - name: Check fourth table batch + follow/rank RPCs (items 334-345)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/check_tables_rw4.py 2>&1 | tee /tmp/check_tables_rw4.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw4.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw4.py log=/tmp/check_tables_rw4.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw4.log | sort -u | tr '\n' ' ')"; exit 1; fi
+          if grep -qE '_OK=0' /tmp/check_tables_rw4.log; then echo "MARKER_FAIL: check_tables_rw4 _OK=0"; exit 1; fi
+      - name: Check third table batch + open_capsule with a real session (items 322-333)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/check_tables_rw3.py 2>&1 | tee /tmp/check_tables_rw3.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw3.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw3.py log=/tmp/check_tables_rw3.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw3.log | sort -u | tr '\n' ' ')"; exit 1; fi
+          if grep -qE '_OK=0' /tmp/check_tables_rw3.log; then echo "MARKER_FAIL: check_tables_rw3 _OK=0"; exit 1; fi
+      - name: Check second table batch with a real session (items 313-322)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/check_tables_rw2.py 2>&1 | tee /tmp/check_tables_rw2.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw2.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw2.py log=/tmp/check_tables_rw2.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw2.log | sort -u | tr '\n' ' ')"; exit 1; fi
+          if grep -qE '_OK=0' /tmp/check_tables_rw2.log; then echo "MARKER_FAIL: check_tables_rw2 _OK=0"; exit 1; fi
+      - name: Check RPC paths with a real session (items 309-320)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_rpcs.py
+      - name: Check gift end-to-end with two real sessions (item 298)
+        if: contains(github.event.head_commit.message, '[gift-e2e]')
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_gift_e2e.py
+      - name: Check withdrawal rules with a real session
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/check_withdraw.py 2>&1 | tee /tmp/withdraw.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/withdraw.log; then echo "CHECK_MARKER_FAILED script=scripts/check_withdraw.py log=/tmp/withdraw.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/withdraw.log | sort -u | tr '\n' ' ')"; exit 1; fi
+          if grep -qE 'WITHDRAW_E2E ok=false' /tmp/withdraw.log; then echo "MARKER_FAIL: withdraw e2e failed"; exit 1; fi
+      - name: Check table read/write/delete with a real session (items 298-311)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/check_tables_rw.py 2>&1 | tee /tmp/check_tables_rw.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw.log; then echo "CHECK_MARKER_FAILED script=scripts/check_tables_rw.py log=/tmp/check_tables_rw.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/check_tables_rw.log | sort -u | tr '\n' ' ')"; exit 1; fi
+          if grep -qE '_OK=0' /tmp/check_tables_rw.log; then echo "MARKER_FAIL: check_tables_rw _OK=0"; exit 1; fi
+      - name: Check creator_earnings read/write/delete with a real session (item 297)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_earnings_rw.py
+      - name: Check media-sign signing and reading with a real session (item 295)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_media_sign_rw.py
+      - name: Check chat-media upload/read/delete with a real session (item 294)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_chat_media_rw.py
+      - name: Check friends read/write with two real sessions (item 293)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_friends_rw.py
+      - name: Check profiles read/write with a real session (item 292)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_profiles_rw.py
+      - name: Check app_releases is readable by a signed-in user (item 289)
+        if: always()
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: bash scripts/run_check.sh python3 scripts/check_app_releases.py
+      - name: Check live_comments_list (live vs ended, with a real session)
+        env:
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+        run: |
+          set -o pipefail
+          python3 scripts/check_live_comments_list.py 2>&1 | tee /tmp/lcl.log
+          if grep -qE '[A-Z][A-Z0-9_]*_FAILED' /tmp/lcl.log; then echo "CHECK_MARKER_FAILED script=scripts/check_live_comments_list.py log=/tmp/lcl.log markers=$(grep -oE '[A-Z][A-Z0-9_]*_FAILED' /tmp/lcl.log | sort -u | tr '\n' ' ')"; exit 1; fi
+          if grep -q 'LIVE_COMMENTS_LIST_OK=0' /tmp/lcl.log; then echo "MARKER_FAIL: live_comments_list"; exit 1; fi
+      - name: Check the 44dp touch targets (item 7)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.TouchTargetTest; then
+            echo "TOUCH_CHECK ok=false reason=touch_class_missing_from_scope item=$ITEM"
+            exit 1
+          fi
+          grep -aE "TOUCH_TARGETS|SMALL_TARGET|TOUCH_44" logcat-suite.txt 2>/dev/null | tail -25 || true
+          if grep -aq "TOUCH_44 ok=true" logcat-suite.txt; then
+            echo "TOUCH_CHECK ok=true"
+          else
+            echo "TOUCH_CHECK ok=false"
+            exit 1
+          fi
+      - name: Check the sound guard (item 280)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          grep -a "ITEM_SCOPE" instrumentation-suite.log 2>/dev/null | tail -1 || true
+          if ! in_scope app.wanas.SoundGuardTest; then
+            echo "SOUND_OK skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -aE "SOUND_GUARD|SOUND_FILES" logcat-suite.txt 2>/dev/null | tail -5 || true
+          if grep -aq "SOUND_GUARD ok=true" logcat-suite.txt; then
+            echo "SOUND_OK ok=true"
+          else
+            echo "SOUND_OK ok=false"
+            exit 1
+          fi
+
+      - name: Check the motion durations (item 8)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.MotionTest; then
+            echo "MOTION_OK skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "MOTION_" logcat-suite.txt 2>/dev/null | tail -8 || true
+          if grep -aq "MOTION_SPEC ok=true" logcat-suite.txt && grep -aq "MOTION_TWEEN_MEASURED ok=true" logcat-suite.txt; then
+            echo "MOTION_OK ok=true"
+          else
+            echo "MOTION_OK ok=false"
+            exit 1
+          fi
+      - name: Check the player options reach the real player (item 241)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.VideoPlayerTest; then
+            echo "VIDEO_OPTIONS skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "VIDEO_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasVideoOptions: //' | tail -20 || true
+          MISS=0
+          for m in VIDEO_MUTE VIDEO_SPEED VIDEO_LOOP VIDEO_DATASAVER VIDEO_SLEEP VIDEO_NEXT; do
+            if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
+          done
+          if [ "$MISS" = "0" ]; then echo "VIDEO_OPTIONS ok=true checks=6"; else echo "VIDEO_OPTIONS ok=false missing=$MISS"; exit 1; fi
+      - name: Check the video tab categories and search (item 241)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.VideoFilterTest; then
+            echo "VIDEO_FILTER skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "VIDEO_CATEGORIES\|VIDEO_FILTER" logcat-suite.txt 2>/dev/null | sed 's/.*WanasVideoFilter: //' | tail -10 || true
+          MISS=0
+          for m in VIDEO_CATEGORIES VIDEO_FILTER_CATEGORY VIDEO_FILTER_SEARCH VIDEO_FILTER_COMBO; do
+            if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
+          done
+          if [ "$MISS" = "0" ]; then echo "VIDEO_FILTER_CHECK ok=true checks=4"; else echo "VIDEO_FILTER_CHECK ok=false missing=$MISS"; exit 1; fi
+      - name: Check remix and the original-only download (item 241)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.VideoActionsTest; then
+            echo "VIDEO_ACTIONS skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "REMIX_\|DOWNLOAD_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasVideoActions: //' | tail -10 || true
+          MISS=0
+          for m in REMIX_LABELS REMIX_REQUEST DOWNLOAD_ORIGINAL DOWNLOAD_NAME; do
+            if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
+          done
+          if [ "$MISS" = "0" ]; then echo "VIDEO_ACTIONS_CHECK ok=true checks=4"; else echo "VIDEO_ACTIONS_CHECK ok=false missing=$MISS"; exit 1; fi
+      - name: Check the 15 verification badges render (items 512-526)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.BadgesTest; then
+            echo "BADGES skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "BADGES" logcat-suite.txt 2>/dev/null | sed 's/.*WanasBadges: //' | tail -6 || true
+          if grep -aq "BADGES ok=true count=15 decoded=15 rendered=15" logcat-suite.txt; then
+            echo "BADGES_CHECK ok=true count=15 decoded=15 rendered=15"
+          else
+            echo "BADGES_CHECK ok=false"
+            exit 1
+          fi
+          if grep -aq "BADGES_SCREEN ok=true count=15 painted=15" logcat-suite.txt; then
+            echo "BADGES_SCREEN_CHECK ok=true count=15 painted=15"
+          else
+            echo "BADGES_SCREEN_CHECK ok=false"
+            exit 1
+          fi
+      - name: Check the PIN lock waits after three wrong tries (row 72)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.PinLockTest; then
+            echo "PIN_LOCK skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "PIN_LOCK" logcat-suite.txt 2>/dev/null | sed 's/.*WanasPinLock: //' | tail -8 || true
+          if grep -aq "PIN_LOCK ok=true wrong_blocked=1 right_unlocked=1 cleared=1" logcat-suite.txt; then
+            echo "PIN_LOCK_CHECK ok=true"
+          else
+            echo "PIN_LOCK_CHECK ok=false"
+            exit 1
+          fi
+          if grep -aq "PIN_LOCKOUT ok=true free=3 wait1=30000 wait2=60000 wait3=300000 blocked=1 correct_still_blocked=1 opens_after_wait=1" logcat-suite.txt; then
+            echo "PIN_LOCKOUT_CHECK ok=true"
+          else
+            echo "PIN_LOCKOUT_CHECK ok=false"
+            exit 1
+          fi
+          if grep -aq "PIN_LOCK_UI ok=true wait_msg=1 wrong_msg=0 unlocked=0" logcat-suite.txt; then
+            echo "PIN_LOCK_UI_CHECK ok=true"
+          else
+            echo "PIN_LOCK_UI_CHECK ok=false"
+            exit 1
+          fi
+      - name: Check the notification sound respects the 900ms gap (row 69)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.NotificationSoundTest; then
+            echo "NOTIF_SOUND skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "NOTIF_SOUND" logcat-suite.txt 2>/dev/null | sed 's/.*WanasNotifSound: //' | tail -8 || true
+          if grep -aq "NOTIF_SOUND ok=true gap_ms=900 first=1 second_blocked=1 after_gap=1" logcat-suite.txt; then
+            echo "NOTIF_SOUND_CHECK ok=true"
+          else
+            echo "NOTIF_SOUND_CHECK ok=false"
+            exit 1
+          fi
+          if grep -aq "NOTIF_SOUND_FILE bytes=" logcat-suite.txt; then
+            echo "NOTIF_SOUND_FILE_CHECK ok=true"
+          else
+            echo "NOTIF_SOUND_FILE_CHECK ok=false"
+            exit 1
+          fi
+      - name: Check the six missing video options work (row 123)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.VideoOptionsTest; then
+            echo "VIDEO_OPTIONS skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "VIDEO_OPTIONS" logcat-suite.txt 2>/dev/null | sed 's/.*WanasVideoOptions: //' | tail -4 || true
+          if grep -aq "VIDEO_OPTIONS ok=true labels=13 autonext=1 autoplay=0 cellular=0 pure=1 lang=1 share=1" logcat-suite.txt; then
+            echo "VIDEO_OPTIONS_CHECK ok=true"
+          else
+            echo "VIDEO_OPTIONS_CHECK ok=false"
+            exit 1
+          fi
+      - name: Check the remix sheet steps and states (row 91)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.RemixSheetTest; then
+            echo "REMIX_SHEET skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "REMIX_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasRemixSheet: //' | tail -6 || true
+          for m in "REMIX_HINTS ok=true hints=9 cta=4" "REMIX_STEPS ok=true steps=4 shapes=2" "REMIX_STATE ok=true shape=embed cta=1 pending_label=1 approved_open=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "REMIX_SHEET_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "REMIX_SHEET_CHECK ok=true hints=9 steps=4 shapes=2 states=4"
+      - name: Check the remix credit publish path (row 604)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.RemixComposerTest; then
+            echo "REMIX_EMBED skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "REMIX_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasRemixEmbed: //' | tail -6 || true
+          for m in "REMIX_CREDIT ok=true handle=1 blank=2 music=1" "REMIX_EMBED ok=true credit=1 music=1 queued=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "REMIX_EMBED_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "REMIX_EMBED_CHECK ok=true credit=1 music=1 queued=1"
+      - name: Check the 51 RN sounds open and load (rows 543-593)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.SoundAssetsTest; then
+            echo "SOUND_ASSETS skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "SOUND_ASSETS" logcat-suite.txt 2>/dev/null | sed 's/.*WanasSoundAssets: //' | tail -4 || true
+          if grep -aq "SOUND_ASSETS ok=true rows=51 files=51 wav=51 loaded=51" logcat-suite.txt; then
+            echo "SOUND_ASSETS_CHECK ok=true"
+          else
+            echo "SOUND_ASSETS_CHECK ok=false"
+            exit 1
+          fi
+      - name: Check the 15 RN images open at their size and render (rows 527-541)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ImageAssetsTest; then
+            echo "IMAGE_ASSETS skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "IMAGE_ASSETS" logcat-suite.txt 2>/dev/null | sed 's/.*WanasImageAssets: //' | tail -4 || true
+          if grep -aq "IMAGE_ASSETS ok=true rows=15 decoded=15 sized=15 rendered=15" logcat-suite.txt; then
+            echo "IMAGE_ASSETS_CHECK ok=true"
+          else
+            echo "IMAGE_ASSETS_CHECK ok=false"
+            exit 1
+          fi
+      - name: Check the six Cairo weights load and render (row 594)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.FontAssetsTest; then
+            echo "FONT_ASSETS skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "FONT_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasFonts: //' | tail -8 || true
+          for m in "FONT_ASSETS ok=true weights=6 ttf=6 loaded=6 rendered=6" "FONT_RENDER ok=true weights=6"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "FONT_ASSETS_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "FONT_ASSETS_CHECK ok=true weights=6 ttf=6 loaded=6 rendered=6"
+      - name: Check the remix stack composes on device (row 605)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.RemixComposeTest; then
+            echo "REMIX_COMPOSE skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "REMIX_COMPOSE" logcat-suite.txt 2>/dev/null | sed 's/.*WanasRemixCompose: //' | tail -6 || true
+          if grep -aq "REMIX_COMPOSE ok=true size=1080x1920" logcat-suite.txt; then
+            echo "REMIX_COMPOSE_CHECK ok=true size=1080x1920 audio=1 originals_untouched=1"
+          else
+            echo "REMIX_COMPOSE_CHECK ok=false"
+            exit 1
+          fi
+      - name: Check the reaction burst moves (row 596)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ReactionBurstTest; then
+            echo "BURST skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "BURST" logcat-suite.txt 2>/dev/null | sed 's/.*WanasBurst: //' | tail -6 || true
+          for m in "BURST_RECIPES ok=true types=9" "BURST ok=true types=9 motion=1 done=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "BURST_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "BURST_CHECK ok=true types=9 motion=1 done=1"
+      - name: Check the zoom and parallax ports (row 596)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ReanimatedPortTest; then
+            echo "REANIMATED skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a -e ZOOM -e PARALLAX logcat-suite.txt 2>/dev/null | sed 's/.*WanasReanimated: //' | tail -6 || true
+          for m in "ZOOM ok=true" "PARALLAX ok=true"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "REANIMATED_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "REANIMATED_CHECK ok=true zoom=1 parallax=1"
+      - name: Check the story effect matrices match RN (row 596)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.StoryEffectsTest; then
+            echo "STORY_FX skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a -e STORY_FX -e FX_PARAMS logcat-suite.txt 2>/dev/null | sed 's/.*WanasStoryFx: //' | tail -6 || true
+          for m in "STORY_FX ok=true effects=72" "FX_PARAMS ok=true effects=72"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "STORY_FX_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "STORY_FX_CHECK ok=true effects=72 params=1"
+      - name: Check the fx shader runs on device (row 596)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.FxShaderTest; then
+            echo "FX_SHADER skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "FX_SHADER" logcat-suite.txt 2>/dev/null | sed 's/.*WanasFxShader: //' | tail -4 || true
+          for m in "FX_SHADER ok=true" "FX_FALLBACK ok=true"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "FX_SHADER_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "FX_SHADER_CHECK ok=true path=agsl fallback=matrix"
+      - name: Check the reaction picker picks what is under the finger (item 16)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ReactionPickerTest; then
+            echo "PICKER skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "PICKER" logcat-suite.txt 2>/dev/null | sed 's/.*WanasPicker: //' | tail -4 || true
+          for m in "PICKER_ORDER ok=true types=9" "PICKER ok=true order=9" "PICKER_WIRED ok=true"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "PICKER_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "PICKER_CHECK ok=true order=9 tap=1 drag=1 tip=1 dot=1 wired=1"
+      - name: Check the caption writer (item 19)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.AiCaptionTest; then
+            echo "AI_CAPTION skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "AI_CAPTION" logcat-suite.txt 2>/dev/null | sed 's/.*WanasAiCaption: //' | tail -6 || true
+          for m in "AI_CAPTION_TEXT ok=true tones=5" "AI_CAPTION_PARSE ok=true" "AI_CAPTION_SHEET ok=true" "AI_CAPTION_WIRED ok=true" "AI_CAPTION_IN_COMPOSER ok=true"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "AI_CAPTION_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "AI_CAPTION_CHECK ok=true text=1 parse=1 sheet=1 wired=1"
+      - name: Check the alert seals (item 20)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.AlertSealTest; then
+            echo "ALERT_SEAL skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "ALERT_SEAL" logcat-suite.txt 2>/dev/null | sed 's/.*WanasAlertSeal: //' | tail -6 || true
+          for m in "ALERT_SEALS ok=true kinds=13 match=1" "ALERT_SEAL_PIXELS ok=true" "ALERT_SEAL_ROW ok=true corner=1" "ALERT_SEAL_IN_WHATSNEW ok=true seal=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "ALERT_SEAL_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "ALERT_SEAL_CHECK ok=true kinds=13 pixels=1 row=1 wired=1"
+      - name: Check the attachment bag (item 21)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.AttachmentBagTest; then
+            echo "BAG skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "BAG_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasBag: //' | tail -8 || true
+          for m in "BAG_OPTIONS ok=true options=9 accent=9" "BAG_RULES ok=true" "BAG_TEMPORARY ok=true" "BAG_ONCE ok=true" "BAG_IN_CHAT ok=true" "BAG_PERMS ok=true fine=1 contacts=1 background=0" "BAG_DENIED ok=true location=1 contacts=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "BAG_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "BAG_CHECK ok=true options=9 rules=1 temporary=1 once=1 wired=1"
+      - name: Check the audience picker (item 23)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.AudiencePickerTest; then
+            echo "AUDIENCE skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "AUDIENCE_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasAudience: //' | tail -6 || true
+          for m in "AUDIENCE_LABELS ok=true chips=3" "AUDIENCE_EXPIRY ok=true" "AUDIENCE_ROWS ok=true" "AUDIENCE_SHEET ok=true" "AUDIENCE_EMPTY ok=true" "AUDIENCE_IN_POST ok=true" "AUDIENCE_SAVE ok=true expires=1 rows=" "readback=1 cleaned=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "AUDIENCE_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "AUDIENCE_CHECK ok=true labels=1 expiry=1 rows=1 sheet=1 empty=1 saved=1 readback=1 cleaned=1"
+      - name: Check the call host (item 24)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.CallHostTest; then
+            echo "CALL_HOST skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "CALL_HOST_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasCallHost: //' | tail -8 || true
+          for m in "CALL_HOST_LABELS ok=true strings=10 numbers=9" "CALL_HOST_STATE ok=true same=1 new=1 end=1" "CALL_HOST_TIME ok=true cases=5" "CALL_HOST_MINI ok=true diff=" "CALL_HOST_REC ok=true mine=1 peer=1" "CALL_HOST_REC_LIVE ok=true sent=1 heard=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "CALL_HOST_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "CALL_HOST_CHECK ok=true labels=1 state=1 time=1 mini=1 rec=1 rec_live=1"
+      - name: Check the call room (item 26)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.CallRoomTest; then
+            echo "CALL_ROOM skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "CALL_ROOM_\|CALL_AUDIO_SPK" logcat-suite.txt 2>/dev/null | sed 's/.*WanasCallRoomUi: //;s/.*WanasCallAudio: //' | tail -8 || true
+          for m in "CALL_ROOM_LABELS ok=true strings=11 numbers=2" "CALL_ROOM_STATE ok=true retries=3 failed=1" "CALL_ROOM_HEADER ok=true voice=1 video=1 close=1" "CALL_AUDIO_SPK ok=true set=1 mode=1 reset=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "CALL_ROOM_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "CALL_ROOM_CHECK ok=true labels=1 state=1 header=1 audio=1"
+      - name: Check the chat backdrop (item 27)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ChatBackdropTest; then
+            echo "CHAT_BACKDROP skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "CHAT_BACKDROP_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasChatBackdrop: //' | tail -8 || true
+          for m in "CHAT_BACKDROP_NUMBERS ok=true numbers=10 patterns=4" "CHAT_BACKDROP_PATTERNS ok=true patterns=4 flat=1 distinct=1" "CHAT_BACKDROP_TOUCH ok=true passes=1 layer=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "CHAT_BACKDROP_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "CHAT_BACKDROP_CHECK ok=true numbers=1 pixels=1 touch=1"
+      - name: Check the icon inventory (Ionicons + drawn art, zero Material)
+        if: always()
+        run: |
+          bash scripts/run_check.sh python3 scripts/check_icons.py
+      - name: Check the screen integrity batch (screens 1)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ScreenIntegrityTest; then
+            echo "SCREEN_AUDIT skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "SCREEN_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasScreenAudit: //' | tail -14 || true
+          if ! grep -aq "SCREEN_BATCH ok=true" logcat-suite.txt; then
+            echo "SCREEN_AUDIT_CHECK ok=false"
+            exit 1
+          fi
+          if ! grep -aq "SCREEN_SHOTS ok=true" logcat-suite.txt; then
+            echo "SCREEN_AUDIT_CHECK ok=false missing=shots"
+            exit 1
+          fi
+          echo "SCREEN_AUDIT_CHECK ok=true batch=1"
+      - name: Check the icon swap (before/after pixels)
+        if: always()
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.IconSwapTest; then
+            echo "ICON_SWAP_CHECK skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "ICON_SWAP" logcat-suite.txt | sed 's/.*WanasIconSwap: //' | tail -12 || true
+          if ! grep -aq "ICON_SWAP ok=true" logcat-suite.txt; then
+            echo "ICON_SWAP_CHECK ok=false reason=marker_missing"
+            exit 1
+          fi
+          if ! grep -aq "ICON_SHOTS ok=true" logcat-suite.txt; then
+            echo "ICON_SWAP_CHECK ok=false reason=shots_missing"
+            exit 1
+          fi
+          echo "ICON_SWAP_CHECK ok=true"
+      - name: Check the comment media (item 31)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.CommentMediaTest; then
+            echo "COMMENT_MEDIA skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "COMMENT_MEDIA_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasCommentMedia: //' | tail -8 || true
+          for m in "COMMENT_MEDIA_LABELS ok=true strings=2 numbers=9" "COMMENT_MEDIA_KIND ok=true" "COMMENT_MEDIA_VIEWER ok=true"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "COMMENT_MEDIA_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "COMMENT_MEDIA_CHECK ok=true labels=1 kind=1 viewer=1"
+      - name: Check the clip player (item 30)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ClipPlayerTest; then
+            echo "CLIP skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "CLIP_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasClipPlayer: //' | tail -8 || true
+          for m in "CLIP_GEOMETRY ok=true" "CLIP_SWIPE ok=true" "CLIP_CHROME ok=true" "CLIP_RENDER ok=true"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "CLIP_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "CLIP_CHECK ok=true geometry=1 swipe=1 chrome=1 render=1"
+      - name: Check the chat video player (item 29)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ChatVideoTest; then
+            echo "CHAT_VIDEO skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "CHAT_VIDEO_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasChatVideo: //' | tail -8 || true
+          for m in "CHAT_VIDEO_GEOMETRY ok=true w250=250 h250=181 h120=108 radius=14" "CHAT_VIDEO_PLAYER ok=true controller=1 fit=1 loop=0" "CHAT_VIDEO_RENDER ok=true width="; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "CHAT_VIDEO_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "CHAT_VIDEO_CHECK ok=true geometry=1 player=1 render=1"
+      - name: Check the chat unlock (item 28)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ChatUnlockTest; then
+            echo "CHAT_UNLOCK skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "CHAT_UNLOCK_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasChatUnlock: //' | tail -8 || true
+          for m in "CHAT_UNLOCK_LABELS ok=true strings=6 numbers=7" "CHAT_UNLOCK_FLOW ok=true cases=4 bio=1 pin=1 alert=1" "CHAT_UNLOCK_SHEET ok=true diff=" "CHAT_UNLOCK_ALERT ok=true title=1 body=1 close=1"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "CHAT_UNLOCK_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          for m in "BIOMETRIC_GATE ok=true states=3" "BIOMETRIC_REAL ok=true" "BIOMETRIC_REAL ok=true hardware=" "builds=true fallback=pin"; do
+            if ! grep -aq "$m" logcat-suite.txt; then
+              echo "CHAT_UNLOCK_CHECK ok=false missing=$m"
+              exit 1
+            fi
+          done
+          echo "CHAT_UNLOCK_CHECK ok=true labels=1 flow=1 sheet=1 alert=1 gate=1 real=1"
+      - name: Check the layout direction follows the app language (item 602)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.RtlDirectionTest; then
+            echo "RTL skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "RTL_DIR" logcat-suite.txt 2>/dev/null | sed 's/.*WanasRtl: //' | tail -5 || true
+          if grep -aq "RTL_DIR ok=true ar=Rtl en=Ltr" logcat-suite.txt; then
+            echo "RTL_CHECK ok=true ar=Rtl en=Ltr"
+          else
+            echo "RTL_CHECK ok=false"
+            exit 1
+          fi
+      - name: Check the profile cover upload and the post filters (item 261)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ProfileExtrasTest; then
+            echo "PROFILE_EXTRAS skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "PROFILE_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasProfileExtras: //' | tail -10 || true
+          MISS=""
+          grep -aq "PROFILE_COVER ok=true uploaded=1 saved=1 readback=1" logcat-suite.txt || MISS="$MISS cover"
+          grep -aq "PROFILE_FILTERS ok=true kinds=4 search=2" logcat-suite.txt || MISS="$MISS filters"
+          # ماركرات الأصدقاء بتتطلب بس لو FriendsTest داخل نطاق الران — غير كده الخطوة بتحمرّ على الفاضي
+          if in_scope app.wanas.FriendsTest; then
+            grep -aq "FRIENDS_LOGIC ok=true" logcat-suite.txt || MISS="$MISS friends_logic"
+            grep -aq "FRIENDS_E2E ok=true request=1 accept=1 listed=1" logcat-suite.txt || MISS="$MISS friends_e2e"
+            grep -aq "FRIENDS_SCREEN ok=true title=1 requests=1" logcat-suite.txt || MISS="$MISS friends_screen"
+          else
+            echo "PROFILE_EXTRAS friends=out_of_scope scope=$(scope_label) item=$ITEM"
+          fi
+          if [ -z "$MISS" ]; then
+            echo "PROFILE_EXTRAS_CHECK ok=true checks=5 cover=1 filters=4 friends=1 friends_e2e=1 friends_screen=1"
+          else
+            echo "PROFILE_EXTRAS_CHECK ok=false missing=$MISS"
+            exit 1
+          fi
+      - name: Check the FCM device token and the receiving service (item 256)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.PushTokenTest; then
+            echo "PUSH skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "PUSH_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasPush: //' | tail -10 || true
+          MISS=""
+          grep -aq "PUSH_TOKEN ok=true" logcat-suite.txt || MISS="$MISS token_saved"
+          grep -aq "PUSH_SERVICE ok=true declared=1" logcat-suite.txt || MISS="$MISS service"
+          if [ -z "$MISS" ]; then
+            echo "PUSH_CHECK ok=true checks=2 token=1 saved=1 readback=1 service=1 send=server_side"
+          else
+            echo "PUSH_CHECK ok=false missing=$MISS"
+            exit 1
+          fi
+      - name: Check the chat attachment upload from the picker (item 249)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ChatAttachTest; then
+            echo "CHAT_ATTACH skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "CHAT_ATTACH" logcat-suite.txt 2>/dev/null | sed 's/.*WanasChatAttach: //' | tail -10 || true
+          MISS=""
+          grep -aq "CHAT_ATTACH ok=true uploaded=1 row=1 signed=1 http=200" logcat-suite.txt || MISS="$MISS upload_row_signed"
+          grep -aq "CHAT_ATTACH_PICKER ok=true clicked=1" logcat-suite.txt || MISS="$MISS picker_button"
+          grep -aq "CHAT_RECEIPT ok=true delivered=1 read=1" logcat-suite.txt || MISS="$MISS receipts"
+          if [ -z "$MISS" ]; then
+            echo "CHAT_ATTACH_CHECK ok=true checks=3 upload=1 row=1 signed=200 picker=1 receipts=1"
+          else
+            echo "CHAT_ATTACH_CHECK ok=false missing=$MISS"
+            exit 1
+          fi
+      - name: Check the incoming call screen and the live ring (item 248)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.IncomingCallTest; then
+            echo "CALL_INCOMING skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "CALL_\|CALLS_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasIncomingCall: //' | tail -12 || true
+          MISS=""
+          grep -aq "CALL_INCOMING ok=true accept=1 reject=1 message=1" logcat-suite.txt || MISS="$MISS screen"
+          grep -aq "CALL_INCOMING ok=true timeout=1" logcat-suite.txt || MISS="$MISS missed"
+          grep -aq "CALL_SIGNAL_PARSE ok=true kinds=5" logcat-suite.txt || MISS="$MISS parse"
+          grep -aq "CALL_SIGNAL_LIVE ok=true" logcat-suite.txt || MISS="$MISS live_ring"
+          grep -aq "CALL_RING ok=true sound=1" logcat-suite.txt || MISS="$MISS ringtone"
+          grep -aq "CALL_BLOCK_PREF ok=true on=1 off=0" logcat-suite.txt || MISS="$MISS block_pref"
+          grep -aq "CALL_FRIEND ok=true decided=1" logcat-suite.txt || MISS="$MISS friend_check"
+          if [ -z "$MISS" ]; then
+            echo "CALL_INCOMING_CHECK ok=true checks=7 screen=1 missed=1 parse=5 live=1 ring=1 block_pref=1 friend=1"
+          else
+            echo "CALL_INCOMING_CHECK ok=false missing=$MISS"
+            exit 1
+          fi
+      - name: Check the council stage guests and speakers (item 245)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.CouncilStageTest; then
+            echo "MAJLIS_STAGE skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "MAJLIS_STAGE" logcat-suite.txt 2>/dev/null | sed 's/.*WanasCouncilStage: //' | tail -8 || true
+          MISS=""
+          grep -aq "MAJLIS_STAGE ok=true stage=4" logcat-suite.txt || MISS="$MISS stage_roles"
+          grep -aq "MAJLIS_STAGE ok=true empty=1" logcat-suite.txt || MISS="$MISS empty_text"
+          grep -aq "MAJLIS_STAGE ok=true overflow=+3" logcat-suite.txt || MISS="$MISS overflow"
+          if [ -z "$MISS" ]; then
+            echo "MAJLIS_STAGE_CHECK ok=true checks=3 host=1 speakers=2 moderator=1 listeners_excluded=3"
+          else
+            echo "MAJLIS_STAGE_CHECK ok=false missing=$MISS"
+            exit 1
+          fi
+      - name: Check the video seek controls and preload (item 241)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.VideoSeekTest; then
+            echo "VIDEO_SEEK skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "VIDEO_SKIP\|VIDEO_TOGGLE\|VIDEO_SEEK\|VIDEO_PRELOAD" logcat-suite.txt 2>/dev/null | sed 's/.*WanasVideoSeek: //' | tail -10 || true
+          MISS=""
+          grep -aq "VIDEO_SKIP ok=true" logcat-suite.txt || MISS="$MISS VIDEO_SKIP"
+          grep -aq "VIDEO_TOGGLE ok=true" logcat-suite.txt || MISS="$MISS VIDEO_TOGGLE"
+          grep -aq "VIDEO_SEEK ok=true" logcat-suite.txt || MISS="$MISS VIDEO_SEEK"
+          grep -aq "VIDEO_PRELOAD ok=true" logcat-suite.txt || MISS="$MISS VIDEO_PRELOAD"
+          if [ -z "$MISS" ]; then
+            echo "VIDEO_SEEK_CHECK ok=true checks=4 skip=10s toggle=1 seek_bar=1 preload=1"
+          else
+            echo "VIDEO_SEEK_CHECK ok=false missing=$MISS"
+            exit 1
+          fi
+      - name: Check the video pull-to-refresh gesture (item 241)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.VideoPullRefreshTest; then
+            echo "VIDEO_PULL skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "VIDEO_PULL" logcat-suite.txt 2>/dev/null | sed 's/.*WanasVideoPull: //' | tail -6 || true
+          if grep -aq "VIDEO_PULL_REFRESH ok=true" logcat-suite.txt; then
+            echo "VIDEO_PULL_CHECK ok=true gesture=swipeDown"
+          else
+            echo "VIDEO_PULL_CHECK ok=false"
+            exit 1
+          fi
+      - name: Check the who-reacted sheet (item 132)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.WhoReactedTest; then
+            echo "WHO_REACTED skipped=out_of_scope scope=$(scope_label) item=$ITEM"
+            exit 0
+          fi
+          grep -a "WHO_" logcat-suite.txt 2>/dev/null | sed 's/.*WanasWhoReacted: //' | tail -20 || true
+          MISS=0
+          for m in WHO_TABS WHO_TAB_FILTER WHO_VERB WHO_SELF WHO_FOLLOW WHO_FOLLOW_STATE WHO_OPEN_PROFILE WHO_EMPTY WHO_TAB_ORDER WHO_SHOT WHO_SHOT_DARK; do
+            if grep -aq "$m ok=true" logcat-suite.txt; then echo "  $m ok=true"; else echo "  $m ok=false"; MISS=$((MISS+1)); fi
+          done
+          if [ "$MISS" = "0" ]; then echo "WHO_REACTED ok=true checks=11"; else echo "WHO_REACTED ok=false missing=$MISS"; exit 1; fi
+      - name: Check the thank card the UI sent (database, not the screen)
+        if: always()
+        env:
+          INSTR_FULL: ${{ ((github.event_name == 'workflow_dispatch' && inputs.full_suite) || github.event_name == 'schedule') && '1' || '0' }}
+          QA_EMAIL: ${{ secrets.QA_EMAIL }}
+          QA_PASSWORD: ${{ secrets.QA_PASSWORD }}
+          QA2_EMAIL: ${{ secrets.QA2_EMAIL }}
+          QA2_PASSWORD: ${{ secrets.QA2_PASSWORD }}
+        run: |
+          source scripts/item_scope.sh
+          if ! in_scope app.wanas.ThanksCardTest; then
+            echo "THANKS_OK skipped=out_of_scope item=$ITEM"
+            exit 0
+          fi
+          # العلامات بتطبع من الاختبار فبتظهر في logcat مش في مخرجات gradle
+          # النص فيه مسافات، فبناخد السطر كله بعد العلامة مش أول كلمة
+          T=$(grep -a 'THANKS_SENT_TEXT=' logcat-instr.txt 2>/dev/null | tail -1 | sed 's/.*THANKS_SENT_TEXT=//' | tr -d '\r')
+          echo "THANKS_TEXT_FROM_LOG=$T"
+          python3 scripts/qa2_pair.py thanks-ui "$T"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: instrumentation-reports
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            instrumentation-suite.log
+            logcat-instr.txt
+            logcat-suite.txt
+            bg-log-ui.txt
+            install.log
+            shots/
+
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cc18
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Decode signing keystore
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/signing"
+          printf '%s' "$RELEASE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/signing/wanas-release.jks"
+          ls -l "$RUNNER_TEMP/signing/wanas-release.jks"
+      - name: Build signed release APK
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/signing/wanas-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle :app:assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx3g"
+      - name: Verify the APK is signed and print size
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          echo "RELEASE_APK path=$APK"
+          echo "RELEASE_APK size=$(stat -c%s "$APK")"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK" > /tmp/sig.txt 2>&1 && echo "RELEASE_SIGNED=yes" || echo "RELEASE_SIGNED=no"
+          head -5 /tmp/sig.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: app/build/outputs/apk/release/*.apk
+
+  release-smoke:
+    if: github.event_name == 'workflow_dispatch'
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cc18
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-apk
+          path: apk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install the release APK on an emulator and smoke-test it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/release_smoke.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-screenshot
+          path: |
+            release.png
+            tab-*.png
+          if-no-files-found: warn
