@@ -1,5 +1,7 @@
 package app.wanas.ui.pkg_b
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -162,10 +164,13 @@ fun OnThisDayScreen(client: SupabaseClient, onBack: () -> Unit) {
         val list = rows
         when {
             list == null -> BState(StringsB.s("common.loading"), "بنشوف منشوراتك القديمة")
-            list.isEmpty() -> BState(
-                if (failed) "مفيش ذكريات متاحة دلوقتي." else "مفيش حاجة نشرتها في اليوم ده من سنين فاتت.",
-                "مفيش ذكريات النهاردة",
-            )
+            // بند ٨٠: الحالة الفاضية بأيقونة كبيرة ونص (EmptyState من premium-ui)
+            list.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                app.wanas.ui.EmptyState(
+                    icon = "time-outline",
+                    text = if (failed) "مفيش ذكريات متاحة دلوقتي." else "مفيش حاجة نشرتها في اليوم ده من سنين فاتت.",
+                )
+            }
             else -> Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -174,6 +179,8 @@ fun OnThisDayScreen(client: SupabaseClient, onBack: () -> Unit) {
                     .semantics { contentDescription = "شاشة في مثل هذا اليوم" },
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                // بند ٨٠: عنوان القسم بأيقونة في بلاطة
+                app.wanas.ui.SectionTitle(icon = "time-outline", title = "في مثل هذا اليوم")
                 Text(
                     text = "اللي نشرته في " + arNum(LocalDate.now().dayOfMonth) + " من سنين فاتت:",
                     style = MaterialTheme.typography.bodySmall,

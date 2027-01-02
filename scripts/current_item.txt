@@ -1,2 +1,2 @@
-ITEM=79
-CLASSES=app.wanas.PrayerIconTest
+ITEM=80
+CLASSES=app.wanas.PremiumUiTest
