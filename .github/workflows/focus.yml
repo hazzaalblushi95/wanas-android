@@ -357,6 +357,9 @@ jobs:
 
       # إشراف مؤقت لحساب QA (بأمر main): صف واحد قبل السويت، ويتشال بعده دايماً.
       - name: Grant temporary moderation to the QA account (one row)
+        # الصلاحية دي اختيارية للسويت (RLS بيرفض الإدخال أصلًا ويرجع 403): لو تسجيل الدخول
+        # وقع بـ504 السويت مايقفش — كان بيقف كله وده ضيّع رانات كاملة.
+        continue-on-error: true
         env:
           QA_EMAIL: ${{ secrets.QA_EMAIL }}
           QA_PASSWORD: ${{ secrets.QA_PASSWORD }}

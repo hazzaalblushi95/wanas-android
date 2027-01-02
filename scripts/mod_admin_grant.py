@@ -31,7 +31,22 @@ if not EMAIL or not PASSWORD:
     print("SKIP: QA_EMAIL/QA_PASSWORD مش موجودين")
     sys.exit(0)
 
-s, tok = call("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+def sign_in():
+    # 504 من بوابة Supabase = الخدمة مش متاحة دلوقتي مش بيانات غلط. بنعيد 3 مرات.
+    for attempt in range(1, 4):
+        st, out = call("/auth/v1/token?grant_type=password", {"email": EMAIL, "password": PASSWORD})
+        if st == 200 and isinstance(out, dict):
+            return st, out
+        print("GRANT_SIGNIN_ATTEMPT attempt=" + str(attempt) + " http=" + str(st))
+        if st in (400, 401):
+            return st, out
+        if attempt < 3:
+            import time
+            time.sleep(15)
+    return st, out
+
+
+s, tok = sign_in()
 if s != 200 or not isinstance(tok, dict):
     print("LOGIN_FAILED", s)
     sys.exit(1)
@@ -41,6 +56,9 @@ uid = tok.get("user", {}).get("id")
 s, out = call("/rest/v1/admins", {"user_id": uid, "role": "moderator"}, headers=auth)
 ok = s in (200, 201)
 print("MOD_ADMIN_GRANT http=" + str(s) + " ok=" + str(ok).lower() + " out=" + str(out)[:160])
+if ok:
+    # علامة للخطوة اللي بعدها: الصف اتكتب فعلًا، فالسحب لازم يتأكد إنه راح
+    open("/tmp/qa_admin_granted", "w").write("1")
 if not ok:
     # مفيش صلاحية إدخال من العميل — بنكمّل من غير إشراف ونقولها بصراحة
     sys.exit(0)
