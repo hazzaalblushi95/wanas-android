@@ -1,2 +1,2 @@
-ITEM=77
-CLASSES=app.wanas.PostTagsTest
+ITEM=78
+CLASSES=app.wanas.PostTemplatesTest
