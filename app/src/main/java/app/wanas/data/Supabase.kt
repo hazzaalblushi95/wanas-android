@@ -808,6 +808,30 @@ class SupabaseClient(context: Context) {
         return ok
     }
 
+    /**
+     * بند ٨٢ — تعليق صوتي سريع: يرفع الملف على dm-media ويكتب صف في comments بنفس أعمدة RN
+     * (post_id · author_id · audio_path).
+     */
+    fun addVoiceComment(postId: String, file: java.io.File): Boolean {
+        if (postId.isBlank() || !file.exists() || file.length() < 512L) return false
+        val bytes = try {
+            file.readBytes()
+        } catch (e: Exception) {
+            null
+        } ?: return false
+        val uid = prefs.getString(KEY_USER, null) ?: return false
+        val path = uploadDmMedia(bytes, "m4a", QuickVoiceComment.MIME) ?: return false
+        val body = JSONObject()
+            .put("post_id", postId)
+            .put("author_id", uid)
+            .put("audio_path", path)
+        val (code, text) = authedSend("POST", "/rest/v1/comments", body.toString(), "return=minimal")
+        val ok = code in 200..299
+        android.util.Log.i("WanasVoice", "quick_voice post=" + postId + " path=" + path + " ok=" + ok + " code=" + code)
+        if (!ok) android.util.Log.e("WanasVoice", "quick_voice body=" + text.take(200))
+        return ok
+    }
+
     /** بيوقّع مسار الميديا الواحد وكل عناصر الكاروسيل في نداء واحد. */
     private fun withSignedMedia(token: String, posts: List<FeedPost>): List<FeedPost> {
         val paths = posts.flatMap { p ->

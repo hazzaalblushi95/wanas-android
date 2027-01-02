@@ -46,6 +46,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import app.wanas.data.QuickVoiceComment
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -107,6 +112,54 @@ fun PostCard(
     var pickerOpen by remember { mutableStateOf(false) }
     /** انفجار التفاعل (بند ٨٨): النوع وإحداثياته بالبكسل جوّه الكارت — زي RN. */
     var burst by remember { mutableStateOf<Triple<String, Float, Float>?>(null) }
+    /** بند ٨٢ — تعليق صوتي سريع من ضغطة طويلة على أيقونة التعليق. */
+    var quickVoiceOpen by remember { mutableStateOf(false) }
+    var quickVoiceRecording by remember { mutableStateOf(false) }
+    var quickVoiceSeconds by remember { mutableStateOf(0) }
+    var quickVoiceSending by remember { mutableStateOf(false) }
+    val quickVoiceRecorder = remember { VoiceRecorder(ctx) }
+    val askMicQuick = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        android.util.Log.i("WanasVoice", "quick_voice mic granted=" + granted)
+        if (granted && quickVoiceRecorder.start()) {
+            quickVoiceSeconds = 0
+            quickVoiceRecording = true
+        }
+    }
+    fun quickVoiceCancel() {
+        quickVoiceRecorder.cancel()
+        quickVoiceRecording = false
+        quickVoiceSeconds = 0
+        quickVoiceOpen = false
+    }
+    fun quickVoiceSend() {
+        if (!quickVoiceRecording) return
+        quickVoiceRecording = false
+        val f = quickVoiceRecorder.stop()
+        if (f == null || !QuickVoiceComment.canSend(quickVoiceSeconds)) {
+            android.util.Log.i("WanasVoice", "quick_voice nothing sent seconds=" + quickVoiceSeconds)
+            quickVoiceCancel()
+            return
+        }
+        quickVoiceSending = true
+        val target = client
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { target?.addVoiceComment(post.id, f) ?: false }
+            android.util.Log.i("WanasVoice", "quick_voice sent=" + ok + " secs=" + quickVoiceSeconds)
+            quickVoiceSending = false
+            quickVoiceSeconds = 0
+            quickVoiceOpen = false
+        }
+    }
+    LaunchedEffect(quickVoiceRecording) {
+        while (quickVoiceRecording) {
+            delay(250)
+            quickVoiceSeconds += 1
+            if (QuickVoiceComment.shouldAutoStop(quickVoiceSeconds)) {
+                quickVoiceSend()
+                break
+            }
+        }
+    }
     var cardOrigin by remember { mutableStateOf(Offset.Zero) }
     var capsuleOrigin by remember { mutableStateOf(Offset.Zero) }
     var capsuleW by remember { mutableStateOf(0f) }
@@ -516,6 +569,9 @@ fun PostCard(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
+                    .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                    // بند ٨٢: ضغطة طويلة على التعليق تفتح التعليق الصوتي السريع زي RN
+                    .combinedClickable(onClick = {}, onLongClick = { quickVoiceOpen = true })
                     .semantics { contentDescription = "تعليقات" }
                     .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -560,6 +616,16 @@ fun PostCard(
             }
         }
     }
+        if (quickVoiceOpen) {
+            QuickVoiceCommentSheet(
+                recording = quickVoiceRecording,
+                seconds = quickVoiceSeconds,
+                sending = quickVoiceSending,
+                onMic = { askMicQuick.launch(android.Manifest.permission.RECORD_AUDIO) },
+                onSend = { quickVoiceSend() },
+                onCancel = { quickVoiceCancel() },
+            )
+        }
         if (pickerOpen) {
             // الخلفية بتقفل الشريط، والكبسولة بتختار التفاعل اللي تحت الصباع
             Box(
