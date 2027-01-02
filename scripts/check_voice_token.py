@@ -37,7 +37,7 @@ s, d = ci_auth.sign_in(EMAIL, PASSWORD)
 if s != 200:
     print("VOICE_LOGIN_FAILED", s, str(d)[:160])
     sys.exit(1)
-j = json.loads(d)
+j = d
 tok = j["access_token"]
 auth = {"Authorization": "Bearer " + tok}
 

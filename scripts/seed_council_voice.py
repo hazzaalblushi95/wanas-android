@@ -43,7 +43,7 @@ s, d = ci_auth.sign_in(EMAIL, PASSWORD)
 if s != 200:
     print("COUNCIL_LOGIN_FAILED", s, str(d)[:160])
     sys.exit(0)
-j = json.loads(d)
+j = d
 tok, uid = j["access_token"], j["user"]["id"]
 auth = {"Authorization": "Bearer " + tok, "Prefer": "return=representation"}
 

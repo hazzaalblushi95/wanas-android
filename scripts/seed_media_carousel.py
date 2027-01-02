@@ -32,7 +32,7 @@ s, d = ci_auth.sign_in(EMAIL, PASSWORD)
 if s != 200:
     print("SEED_MEDIA_LOGIN_FAILED", s, str(d)[:160])
     sys.exit(1)
-tok = json.loads(d)["access_token"]
+tok = d["access_token"]
 uid = json.loads(d)["user"]["id"]
 auth = {"Authorization": "Bearer " + tok}
 

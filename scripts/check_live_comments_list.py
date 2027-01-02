@@ -47,7 +47,7 @@ if s != 200:
     print("LCL_LOGIN_FAILED", s, str(d)[:140])
     print("LIVE_COMMENTS_LIST_OK=0")
     sys.exit(0)
-auth = {"Authorization": "Bearer " + json.loads(d)["access_token"]}
+auth = {"Authorization": "Bearer " + d["access_token"]}
 
 # ١) بث جديد
 s, d = req("/rest/v1/rpc/start_live", {"p_title": "لايف تعليقات CI", "p_visibility": "public"}, headers=auth)
